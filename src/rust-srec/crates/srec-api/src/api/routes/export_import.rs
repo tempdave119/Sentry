@@ -46,7 +46,7 @@ pub async fn export_config(State(state): State<AppState>) -> Result<impl IntoRes
     let json = serde_json::to_string_pretty(&export)?;
 
     let filename = format!(
-        "rust-srec-backup-{}.json",
+        "sentry-backup-{}.json",
         jiff::Timestamp::now().strftime("%Y%m%d-%H%M%S")
     );
     let content_disposition = format!("attachment; filename=\"{}\"", filename);

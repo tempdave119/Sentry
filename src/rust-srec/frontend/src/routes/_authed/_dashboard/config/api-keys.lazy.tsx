@@ -581,7 +581,7 @@ function McpQuickStart() {
       JSON.stringify(
         {
           mcpServers: {
-            'rust-srec': {
+            'sentry': {
               url: mcpUrl,
               headers: {
                 Authorization: 'Bearer srec_YOUR_API_KEY',

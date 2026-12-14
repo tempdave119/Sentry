@@ -57,7 +57,7 @@ export function formatBrowserNotification(
   title: string;
   body?: string;
 } {
-  const baseTitle = `rust-srec: ${log.event_type}`;
+  const baseTitle = `Sentry: ${log.event_type}`;
   const fields = payloadFields(log.payload);
   if (!fields) {
     return { title: baseTitle, body: log.payload?.slice(0, 200) };
@@ -156,7 +156,7 @@ export function BrowserNotificationListener() {
       try {
         const n = new Notification(title, {
           body,
-          tag: `rust-srec:${e.id}`,
+          tag: `Sentry:${e.id}`,
           requireInteraction: true,
         });
         n.onclick = () => {

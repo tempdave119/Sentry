@@ -698,7 +698,7 @@ impl WebPushPayload {
 
         let minimal = WebPushPayload {
             title: srec_core::utils::text::truncate_chars(&self.title, 80),
-            body: "Open rust-srec to view details.".to_string(),
+            body: "Open Sentry to view details.".to_string(),
             url: self.url,
             event_type: self.event_type,
             priority: self.priority,

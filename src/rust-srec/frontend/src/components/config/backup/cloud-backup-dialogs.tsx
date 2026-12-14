@@ -65,7 +65,7 @@ export function formatRecoveryKeyFile(
   createdAt = new Date(),
 ): string {
   return [
-    'rust-srec Cloud Backup Recovery Key',
+    'Sentry Cloud Backup Recovery Key',
     `Generated: ${createdAt.toISOString()}`,
     '',
     recoveryKey,
@@ -97,7 +97,7 @@ function downloadRecoveryKeyFile(recoveryKey: string): void {
   const blob = new Blob([formatRecoveryKeyFile(recoveryKey, now)], {
     type: 'text/plain;charset=utf-8',
   });
-  triggerFileDownload(blob, `rust-srec-recovery-key-${date}.txt`);
+  triggerFileDownload(blob, `sentry-recovery-key-${date}.txt`);
 }
 
 /** One-time modal presenting the generated `SRK1-...` recovery key after initial setup. */

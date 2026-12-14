@@ -202,7 +202,7 @@ export function TelegramPreview() {
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-500 text-[10px] font-bold text-white">
             S
           </span>
-          <span className="font-semibold text-foreground">rust-srec bot</span>
+          <span className="font-semibold text-foreground">Sentry bot</span>
           <span className="ml-auto font-mono text-[10px] opacity-70">
             {isZh ? 'zh-CN' : 'en'}
           </span>
@@ -600,8 +600,8 @@ function AlertScenarioBody({
               >
                 <span className={cn(!detailsOpen && 'line-clamp-2')}>
                   {isZh
-                    ? '输出目录空间已低于临界阈值。请通过 rust-srec 界面清理旧录制或扩容底层卷；空间恢复后系统将在 30 秒内自动恢复录制。'
-                    : 'Free space dropped below the critical threshold. Clean up old recordings via the rust-srec UI or expand the volume; recordings resume automatically within 30 seconds.'}
+                    ? '输出目录空间已低于临界阈值。请通过 Sentry 界面清理旧录制或扩容底层卷；空间恢复后系统将在 30 秒内自动恢复录制。'
+                    : 'Free space dropped below the critical threshold. Clean up old recordings via the Sentry UI or expand the volume; recordings resume automatically within 30 seconds.'}
                 </span>
                 {detailsOpen ? (
                   <ChevronUp className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60" />

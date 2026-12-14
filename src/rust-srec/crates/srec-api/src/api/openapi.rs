@@ -85,17 +85,17 @@ pub struct MessageResponse {
     pub message: String,
 }
 
-/// OpenAPI documentation for the rust-srec API.
+/// OpenAPI documentation for the Sentry API.
 ///
 /// This struct aggregates all documented endpoints and schemas.
 #[derive(OpenApi)]
 #[openapi(
     info(
-        title = "rust-srec API",
+        title = "Sentry API",
         version = env!("CARGO_PKG_VERSION"),
-        description = "REST API for the rust-srec streaming recorder. Provides endpoints for managing streamers, recording sessions, pipeline jobs, and system configuration.",
+        description = "REST API for Sentry, the Douyin live recording and danmaku workspace. Provides endpoints for channel monitoring, recording sessions, playback outputs, notifications, and system configuration.",
         license(name = "MIT OR Apache-2.0"),
-        contact(name = "rust-srec", url = "https://github.com/hua0512/rust-srec")
+        contact(name = "Sentry", url = "https://github.com/tempdave119/Sentry")
     ),
     servers(
         (url = "http://localhost:12555", description = "Local development server")

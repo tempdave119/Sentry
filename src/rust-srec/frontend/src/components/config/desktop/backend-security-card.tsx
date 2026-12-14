@@ -295,7 +295,7 @@ export function BackendSecurityCard({
       await onRestart();
     } catch (restartError) {
       toast.error(
-        errorMessage(restartError, i18n._(msg`Failed to restart Rust-Srec`)),
+        errorMessage(restartError, i18n._(msg`Failed to restart Sentry`)),
       );
     } finally {
       setIsSavingBackend(false);
@@ -331,7 +331,7 @@ export function BackendSecurityCard({
       description={
         <Trans>
           Choose whether to run the built-in backend or connect to a remote
-          Rust-Srec server.
+          Sentry server.
         </Trans>
       }
       icon={Server}
@@ -350,7 +350,7 @@ export function BackendSecurityCard({
             title={<Trans>Built-in local backend</Trans>}
             description={
               <Trans>
-                Run the embedded Rust-Srec backend locally on this computer.
+                Run the embedded Sentry backend locally on this computer.
               </Trans>
             }
             selected={selectedMode === 'local'}
@@ -362,10 +362,10 @@ export function BackendSecurityCard({
           <BackendModeOption
             ref={remoteRadioRef}
             icon={Globe}
-            title={<Trans>Remote rust-srec server</Trans>}
+            title={<Trans>Remote Sentry server</Trans>}
             description={
               <Trans>
-                Connect the desktop app to an existing Rust-Srec server over
+                Connect the desktop app to an existing Sentry server over
                 HTTP or HTTPS.
               </Trans>
             }
@@ -383,11 +383,11 @@ export function BackendSecurityCard({
               snapshot.backendMode === 'local' ? (
                 <Trans>
                   The built-in local backend is saved and takes effect after
-                  Rust-Srec restarts.
+                  Sentry restarts.
                 </Trans>
               ) : (
                 <Trans>
-                  The remote server is saved and takes effect after Rust-Srec
+                  The remote server is saved and takes effect after Sentry
                   restarts.
                 </Trans>
               )
@@ -427,7 +427,7 @@ export function BackendSecurityCard({
                 message={
                   <Trans>
                     Switching back to the built-in local backend requires
-                    restarting Rust-Srec.
+                    restarting Sentry.
                   </Trans>
                 }
                 buttonLabel={<Trans>Save &amp; Restart</Trans>}

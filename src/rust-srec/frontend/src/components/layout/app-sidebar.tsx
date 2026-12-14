@@ -36,7 +36,7 @@ function AppSidebarBrand({
         className="flex items-center gap-4"
       >
         <div className="w-10 h-10 bg-sidebar-primary rounded-lg border-solid [border-width:var(--control-border-width,0px)] [border-color:var(--control-border,transparent)] flex items-center justify-center shrink-0 [box-shadow:var(--control-shadow,0_10px_15px_-3px_color-mix(in_oklab,var(--sidebar-primary)_20%,transparent))]">
-          <div className="w-6 h-6 bg-sidebar-primary-foreground [mask-image:url(/stream-rec-white.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]" />
+          <div className="w-6 h-6 bg-sidebar-primary-foreground [mask-image:url(/sentry-white.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]" />
         </div>
         <h1
           className={cn(
@@ -45,7 +45,7 @@ function AppSidebarBrand({
               'opacity-0 duration-(--sidebar-fade-out) pointer-events-none',
           )}
         >
-          <Trans>Rust-Srec</Trans>
+          <Trans>Sentry</Trans>
         </h1>
       </Link>
     </Button>

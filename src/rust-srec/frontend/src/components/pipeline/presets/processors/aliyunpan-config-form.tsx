@@ -397,7 +397,7 @@ export function AliyunPanConfigForm({
                 drive root when empty.
               </Trans>
             }
-            placeholder={i18n._(msg`e.g. /rust-srec/{streamer}/%Y-%m`)}
+            placeholder={i18n._(msg`e.g. /sentry/{streamer}/%Y-%m`)}
             className="font-mono text-xs"
           />
           <TimeAnchorField

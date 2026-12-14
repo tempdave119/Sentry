@@ -71,7 +71,7 @@ export function BackupRestoreCard({ compact = false }: { compact?: boolean }) {
         type: 'application/json',
       });
       const date = new Date().toISOString().slice(0, 10);
-      triggerFileDownload(blob, `rust-srec-backup-${date}.json`);
+      triggerFileDownload(blob, `sentry-backup-${date}.json`);
       toast.success(i18n._(msg`Configuration exported successfully`));
     },
     onError: (error: Error) => {

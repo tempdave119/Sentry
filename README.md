@@ -1,81 +1,120 @@
----
-name: "Sentry README"
-description: "项目介绍：目标、使用方式与快速上手"
----
-
 # Sentry
 
-## 项目简介
+Sentry 是面向抖音单平台的自动录播与弹幕值守工具：开播自动录制、自动转 MP4、直播实时预览（画面 + 弹幕同屏）、历史回放、分时段检测、Telegram / 邮件通知与按天清理，面向个人服务器 / NAS 24×7 运行，以 Docker + Web 交付。
 
-Sentry 是面向抖音单平台的自动录播 + 弹幕采集 + 实时预览工具，面向个人服务器/NAS 24×7 常驻使用，以 Docker + Web 为主要交付形态。
+## 当前状态
 
-## 目标
+- 已完成：抖音单平台录制、弹幕采集、分时段检测、自动 MP4、30 天保留清理与回放保护、Telegram / 邮件通知。
+- 进行中：Sentry 品牌与功能收口、平台插件化、直播预览页与核心界面重做。
+- 架构与路线见 [docs/sentry-architecture.md](docs/sentry-architecture.md)。
 
-- 稳定值守关注的抖音主播，开播即录，视频与弹幕同时落盘。
-- 浏览器端完成管理、预览、历史回放与弹幕分析，不依赖桌面客户端。
-- 通过分时段检测、通知与存储保留策略，降低长期值守的运维成本。
+## 快速开始（Docker）
 
-完整目标、范围与成功标准见 `_pm/charter.md`；两者冲突时以 charter 为准。
+镜像由 GitHub Actions 构建并推送到 GHCR：
 
-## 核心功能
+- `ghcr.io/tempdave119/sentry-backend:latest`
+- `ghcr.io/tempdave119/sentry-frontend:latest`
 
-- 抖音主播管理、开播检测与自动录制。
-- 全局默认 + 房间级覆盖的分时段检测，60 秒硬下限。
-- 视频与弹幕同时采集，录制完成自动转 MP4。
-- 左画面右弹幕实时预览，与录制解耦。
-- 录制历史检索与浏览器在线回放。
-- Telegram 与邮件通知。
-- 媒体文件按保留天数自动清理，支持手动删除。
-- 弹幕 CSV/JSONL/XML 导出、统计报表、词频关键词、实时看板。
-- Docker 多架构镜像（x86_64 / ARM64）。
+服务器只需 Docker 与 Compose，无需源码和 Rust 工具链：
 
-## 快速上手
+```bash
+mkdir -p /opt/sentry && cd /opt/sentry
 
-> 当前阶段：需求与迁移规划（R0）。历史代码尚未迁入 `src/`，以下命令为迁移完成后的目标使用方式，现阶段不可直接执行。
+cat > .env <<EOF
+API_PORT=12555
+FRONTEND_PORT=15275
+TZ=Asia/Shanghai
+JWT_SECRET=$(openssl rand -hex 32)
+SESSION_SECRET=$(openssl rand -hex 32)
+EOF
+chmod 600 .env
+```
 
-环境要求：
+`docker-compose.yml` 使用两个 GHCR 镜像并挂载 `./data`、`./config`、`./output`、`./logs`；最小示例：
 
-- Docker Engine 24+ 与 Docker Compose v2。
-- x86_64 或 ARM64 Linux 主机（NAS 或服务器）。
-- 可访问抖音 Web 接口的网络环境。
+```yaml
+name: sentry
+
+services:
+  backend:
+    image: ghcr.io/tempdave119/sentry-backend:latest
+    container_name: sentry-backend
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-12555}:8080"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+      - ./output:/app/output
+      - ./logs:/app/logs
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      RUST_LOG: ${RUST_LOG:-info}
+      DATABASE_URL: sqlite:///app/data/rust-srec.db
+      OUTPUT_DIR: /app/output
+      API_PORT: "8080"
+      API_BIND_ADDRESS: 0.0.0.0
+      RUST_SREC_LOCALE: zh-CN
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: sentry
+      JWT_AUDIENCE: sentry-api
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: ghcr.io/tempdave119/sentry-frontend:latest
+    container_name: sentry-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-15275}:80"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      BACKEND_URL: http://backend:8080
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  default:
+    name: sentry-network
+```
 
 启动：
 
-```sh
-cd Sentry
-cp .env.example .env
-# 按需填写 OUTPUT_DIR、API_PORT、TELEGRAM_BOT_TOKEN、SMTP_*、RETENTION_DAYS 等
-docker compose up -d --build
+```bash
+docker compose pull
+docker compose up -d
 ```
 
-浏览器打开 `http://<host>:12555`，首次登录后立即修改默认密码。数据与录制产物通过 `/data`、`/output` 卷持久化。
+访问 `http://<服务器IP>:15275`：
+
+- 初始账号：`admin`
+- 初始密码：`admin123!`，首次登录会强制修改密码。
+
+> `SESSION_SECRET` 必须至少 32 个字符；请使用 `.env` 保存密钥，不要用命令行短密钥覆盖。
 
 ## 使用方式
 
-### 添加主播并录制
+1. **主播**：添加抖音直播间 URL，启用后按检测计划自动值守并录制。
+2. **分时段检测**：全局默认 + 房间级覆盖，格式如 `00:00-09:00=600, 09:00-13:00=300, 13:00-24:00=600`（单位秒，最低 60 秒）。
+3. **录制与转 MP4**：直播结束自动转 MP4（保留源 FLV 可配置），产物进入历史回放。
+4. **直播预览**：历史项目同款「画面 + 实时弹幕」预览页正在移植；当前播放器已具备基础弹幕能力。
+5. **历史回放**：会话页按主播/时间查看输出并播放 MP4，弹幕 XML 可查看。
+6. **通知**：通知页添加 Telegram / 邮件渠道，默认订阅开播、录制完成、下载错误、管道失败四类事件。
+7. **存储清理**：默认保留 30 天，过期自动删除媒体文件；正在录制/回放的文件受保护。
 
-1. 在「主播」页面添加抖音直播间链接。
-2. 平台自动识别为抖音并抓取头像。
-3. 开启监控后，按检测计划自动发现开播并录制。
+## 本地开发
 
-### 配置分时段检测
+- 后端：`src/` 下 Rust workspace；`cargo test` / `cargo clippy`（详见 `src/rust-srec`）。
+- 前端：`src/rust-srec/frontend`，`pnpm test`、`pnpm build`。
+- 构建镜像：推送 `main` 触发 `.github/workflows/docker-images.yml`，或使用 `docker compose build`。
+- 本地开发不要写真实凭据、token 或密钥进代码；`.env` 已忽略。
 
-- 全局默认时段表对所有主播生效，房间级配置可覆盖。
-- 例：`09:00-13:00=300, 13:00-24:00=600` 表示 9–13 点每 5 分钟检测、其余时段每 10 分钟检测。
-- 低于 60 秒的间隔会被拒绝；风控退避不可被配置绕过。
+## 许可
 
-### 查看实时预览
-
-- 在播放页左侧查看直播画面，右侧滚动弹幕。
-- 进场消息默认折叠；可在预览窗内开录、停录或调整监控状态。
-- 关闭预览不影响正在进行的录制。
-
-### 回看与导出
-
-- 在「会话」页面按主播与时间检索历史录制，直接在线播放。
-- 弹幕支持按会话导出 CSV / JSONL / XML，并生成统计报表、词频与实时看板。
-
-### 通知与清理
-
-- 在「通知」页面配置 Telegram 与邮件渠道，并选择订阅事件。
-- 媒体文件超过保留天数后自动清理；正在录制或回放的文件不会被删除。
+Sentry 基于 rust-srec 的 MIT / Apache-2.0 许可代码演进；原始版权与许可文本保留在 `src/LICENSE-MIT`、`src/LICENSE-APACHE` 与 `src/NOTICE`。

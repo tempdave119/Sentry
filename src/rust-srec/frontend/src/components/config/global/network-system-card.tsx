@@ -277,7 +277,7 @@ export const NetworkSystemCard = memo(() => {
                   />
                 </FormControl>
                 <p className={CONFIG_DESCRIPTION}>
-                  <Trans>Base URL where you reach this rust-srec Web UI.</Trans>
+                  <Trans>Base URL where you reach this Sentry Web UI.</Trans>
                 </p>
                 <FormMessage />
               </FormItem>

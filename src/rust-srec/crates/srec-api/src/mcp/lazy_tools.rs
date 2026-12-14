@@ -92,7 +92,7 @@ struct ToolSearchResponse {
 impl SrecMcpServer {
     #[tool(
         name = "tool_search",
-        description = "Discover available rust-srec MCP tools and their JSON input schemas. Call with no arguments for a compact group catalog, or filter by `query`, `group`, or exact `names` to fetch full schemas before calling `tool_call`.",
+        description = "Discover available Sentry MCP tools and their JSON input schemas. Call with no arguments for a compact group catalog, or filter by `query`, `group`, or exact `names` to fetch full schemas before calling `tool_call`.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn tool_search(
@@ -206,7 +206,7 @@ impl SrecMcpServer {
 
     #[tool(
         name = "tool_call",
-        description = "Invoke a rust-srec MCP tool by exact `name` and JSON `arguments` object. Discover tool names and parameter schemas with `tool_search` first.",
+        description = "Invoke a Sentry MCP tool by exact `name` and JSON `arguments` object. Discover tool names and parameter schemas with `tool_search` first.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,

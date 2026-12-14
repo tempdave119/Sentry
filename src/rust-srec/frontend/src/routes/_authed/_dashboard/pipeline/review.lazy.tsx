@@ -56,7 +56,7 @@ function ReviewSetupsPage() {
       <div className="pb-20 w-full max-w-4xl space-y-4">
         <Callout tone="info" icon={Info}>
           <Trans>
-            rust-srec now checks what each step can work with. Nothing has
+            Sentry now checks what each step can work with. Nothing has
             changed in how your setups run; fixing an item may start new work.
           </Trans>
         </Callout>

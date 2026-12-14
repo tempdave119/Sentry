@@ -486,11 +486,11 @@ impl SrecMcpServer {
         match options.mode {
             McpMode::Full => {
                 format!(
-                    "rust-srec live stream recorder control server. {groups_summary} {access_note}"
+                    "Sentry live recording workspace control server. {groups_summary} {access_note}"
                 )
             }
             McpMode::Lazy => format!(
-                "rust-srec live stream recorder control server (lazy tool-loading mode). \
+                "Sentry live recording workspace control server (lazy tool-loading mode). \
                  Tools are loaded on demand: call `tool_search` first to find matching tool names \
                  and JSON input schemas, then invoke them with `tool_call`. {groups_summary} {access_note}"
             ),
@@ -595,7 +595,7 @@ pub(crate) fn invalid_json_param(param: &str, error: serde_json::Error) -> Error
 impl ServerHandler for SrecMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("rust-srec", env!("CARGO_PKG_VERSION")))
+            .with_server_info(Implementation::new("Sentry", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 self.build_instructions(McpRequestOptions::default(), ToolAccess::Full),
             )

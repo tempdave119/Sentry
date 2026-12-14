@@ -200,8 +200,8 @@ function DesktopUnavailableNotice() {
             />
             <p className="leading-relaxed">
               <Trans>
-                Desktop preferences are only available in the Rust-Srec desktop
-                app. Open Rust-Srec on your computer to configure tray,
+                Desktop preferences are only available in the Sentry desktop
+                app. Open Sentry on your computer to configure tray,
                 autostart, sleep protection, and local folder shortcuts.
               </Trans>
             </p>
@@ -569,7 +569,7 @@ function DesktopSettingsContent() {
           title={<Trans>Startup &amp; Window</Trans>}
           description={
             <Trans>
-              Control how Rust-Srec launches and behaves in the system tray.
+              Control how Sentry launches and behaves in the system tray.
             </Trans>
           }
           icon={Monitor}
@@ -581,7 +581,7 @@ function DesktopSettingsContent() {
               label={<Trans>Launch at login</Trans>}
               description={
                 <Trans>
-                  Automatically start Rust-Srec when you sign in to your
+                  Automatically start Sentry when you sign in to your
                   computer.
                 </Trans>
               }

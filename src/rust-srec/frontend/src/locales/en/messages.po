@@ -2239,8 +2239,8 @@ msgid "Automatically generate a thumbnail for the first segment of each session.
 msgstr "Automatically generate a thumbnail for the first segment of each session."
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:583
-msgid "Automatically start Rust-Srec when you sign in to your computer."
-msgstr "Automatically start Rust-Srec when you sign in to your computer."
+msgid "Automatically start Sentry when you sign in to your computer."
+msgstr "Automatically start Sentry when you sign in to your computer."
 
 #: src/components/config/desktop/external-tools-card.tsx:38
 msgid "Available"
@@ -2469,8 +2469,8 @@ msgid "Base path for remote storage. Supports metadata and time placeholders."
 msgstr "Base path for remote storage. Supports metadata and time placeholders."
 
 #: src/components/config/global/network-system-card.tsx:246
-msgid "Base URL where you reach this rust-srec Web UI."
-msgstr "Base URL where you reach this rust-srec Web UI."
+msgid "Base URL where you reach this Sentry Web UI."
+msgstr "Base URL where you reach this Sentry Web UI."
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:754
 msgid "Baseline font height at 1080p (default: 38)."
@@ -2578,8 +2578,8 @@ msgid "Bigo streamers are polled until a notification arrives, so stream starts 
 msgstr "Bigo streamers are polled until a notification arrives, so stream starts are noticed late. Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 
 #: src/components/streamers/card/monitoring-method-badge.tsx:87
-msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
-msgstr "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
+msgid "BIGO tells Sentry when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
+msgstr "BIGO tells Sentry when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1055
 msgid "Bilibili smooth curve"
@@ -3111,12 +3111,12 @@ msgid "Check failed"
 msgstr "Check failed"
 
 #: src/components/config/desktop/updates-card.tsx:105
-msgid "Check for new Rust-Srec desktop app releases."
-msgstr "Check for new Rust-Srec desktop app releases."
+msgid "Check for new Sentry desktop app releases."
+msgstr "Check for new Sentry desktop app releases."
 
 #: src/components/config/desktop/updates-card.tsx:120
-msgid "Check for newer desktop releases automatically when Rust-Srec starts."
-msgstr "Check for newer desktop releases automatically when Rust-Srec starts."
+msgid "Check for newer desktop releases automatically when Sentry starts."
+msgstr "Check for newer desktop releases automatically when Sentry starts."
 
 #: src/components/config/desktop/updates-card.tsx:149
 msgid "Check for updates"
@@ -3273,8 +3273,8 @@ msgid "Choose when this streamer should be recorded."
 msgstr "Choose when this streamer should be recorded."
 
 #: src/components/config/desktop/backend-security-card.tsx:332
-msgid "Choose whether to run the built-in backend or connect to a remote Rust-Srec server."
-msgstr "Choose whether to run the built-in backend or connect to a remote Rust-Srec server."
+msgid "Choose whether to run the built-in backend or connect to a remote Sentry server."
+msgstr "Choose whether to run the built-in backend or connect to a remote Sentry server."
 
 #: src/components/config/shared/network-settings-card.tsx:43
 msgid "Choose which accounts sign in to the platform."
@@ -3881,8 +3881,8 @@ msgid "Connect an AI assistant (MCP)"
 msgstr "Connect an AI assistant (MCP)"
 
 #: src/components/config/desktop/backend-security-card.tsx:367
-msgid "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
-msgstr "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
+msgid "Connect the desktop app to an existing Sentry server over HTTP or HTTPS."
+msgstr "Connect the desktop app to an existing Sentry server over HTTP or HTTPS."
 
 #: src/components/config/engines/forms/mesio-sections.tsx:454
 msgid "Connect Timeout (ms)"
@@ -3981,8 +3981,8 @@ msgid "Continue without password"
 msgstr "Continue without password"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:571
-msgid "Control how Rust-Srec launches and behaves in the system tray."
-msgstr "Control how Rust-Srec launches and behaves in the system tray."
+msgid "Control how Sentry launches and behaves in the system tray."
+msgstr "Control how Sentry launches and behaves in the system tray."
 
 #: src/components/logging/module-log-levels-card.tsx:1086
 #: src/components/logging/module-log-levels-card.tsx:1138
@@ -5417,8 +5417,8 @@ msgid "Desktop notifications are shown by the operating system even when the app
 msgstr "Desktop notifications are shown by the operating system even when the app is minimized."
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:202
-msgid "Desktop preferences are only available in the Rust-Srec desktop app. Open Rust-Srec on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
-msgstr "Desktop preferences are only available in the Rust-Srec desktop app. Open Rust-Srec on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
+msgid "Desktop preferences are only available in the Sentry desktop app. Open Sentry on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
+msgstr "Desktop preferences are only available in the Sentry desktop app. Open Sentry on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:359
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:229
@@ -6023,8 +6023,8 @@ msgstr "e.g. /path/to/keys.txt"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:400
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:257
-msgid "e.g. /rust-srec/{streamer}/%Y-%m"
-msgstr "e.g. /rust-srec/{streamer}/%Y-%m"
+msgid "e.g. /sentry/{streamer}/%Y-%m"
+msgstr "e.g. /sentry/{streamer}/%Y-%m"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:690
 msgid "e.g. 0:v:0, 0:a:0"
@@ -7265,8 +7265,8 @@ msgid "Failed to restart listener"
 msgstr "Failed to restart listener"
 
 #: src/components/config/desktop/backend-security-card.tsx:298
-msgid "Failed to restart Rust-Srec"
-msgstr "Failed to restart Rust-Srec"
+msgid "Failed to restart Sentry"
+msgstr "Failed to restart Sentry"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:461
 msgid "Failed to restore cloud backup"
@@ -8646,8 +8646,8 @@ msgid "How often nvidia-smi is polled to confirm the GPU is still reachable."
 msgstr "How often nvidia-smi is polled to confirm the GPU is still reachable."
 
 #: src/components/config/global/concurrency-card.tsx:458
-msgid "How often rust-srec runs nvidia-smi to detect when the container loses GPU access (a known NVIDIA Container Toolkit issue on cgroup v2 hosts). Only active when nvidia-smi is available; otherwise the GPU row is not registered. Default 30 seconds. Changes apply on the next probe, with no restart required. Values below 30 seconds are discouraged."
-msgstr "How often rust-srec runs nvidia-smi to detect when the container loses GPU access (a known NVIDIA Container Toolkit issue on cgroup v2 hosts). Only active when nvidia-smi is available; otherwise the GPU row is not registered. Default 30 seconds. Changes apply on the next probe, with no restart required. Values below 30 seconds are discouraged."
+msgid "How often Sentry runs nvidia-smi to detect when the container loses GPU access (a known NVIDIA Container Toolkit issue on cgroup v2 hosts). Only active when nvidia-smi is available; otherwise the GPU row is not registered. Default 30 seconds. Changes apply on the next probe, with no restart required. Values below 30 seconds are discouraged."
+msgstr "How often Sentry runs nvidia-smi to detect when the container loses GPU access (a known NVIDIA Container Toolkit issue on cgroup v2 hosts). Only active when nvidia-smi is available; otherwise the GPU row is not registered. Default 30 seconds. Changes apply on the next probe, with no restart required. Values below 30 seconds are discouraged."
 
 #: src/components/config/shared/output-settings-card.tsx:220
 msgid "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
@@ -9616,8 +9616,8 @@ msgid "Live notifications are off"
 msgstr "Live notifications are off"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:197
-msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
-msgstr "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
+msgid "Live notifications need a signed-in BIGO account. Sentry signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects Sentry, and the other way round."
+msgstr "Live notifications need a signed-in BIGO account. Sentry signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects Sentry, and the other way round."
 
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:79
 msgid "Live page HTML"
@@ -9897,8 +9897,8 @@ msgid "Lower value = Higher Quality"
 msgstr "Lower value = Higher Quality"
 
 #: src/components/config/global/concurrency-card.tsx:227
-msgid "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value rust-srec started with takes effect after a restart."
-msgstr "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value rust-srec started with takes effect after a restart."
+msgid "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value Sentry started with takes effect after a restart."
+msgstr "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value Sentry started with takes effect after a restart."
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:48
 msgid "Lowest (0)"
@@ -12312,8 +12312,8 @@ msgid "Password sign-in is required to access this server"
 msgstr "Password sign-in is required to access this server"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:88
-msgid "Password sign-in needs a password of your own. After you set it, this session ends and Rust-Srec asks you to sign in with the new password."
-msgstr "Password sign-in needs a password of your own. After you set it, this session ends and Rust-Srec asks you to sign in with the new password."
+msgid "Password sign-in needs a password of your own. After you set it, this session ends and Sentry asks you to sign in with the new password."
+msgstr "Password sign-in needs a password of your own. After you set it, this session ends and Sentry asks you to sign in with the new password."
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:117
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:61
@@ -13779,8 +13779,8 @@ msgid "Remote destination root (optional)"
 msgstr "Remote destination root (optional)"
 
 #: src/components/config/desktop/backend-security-card.tsx:365
-msgid "Remote rust-srec server"
-msgstr "Remote rust-srec server"
+msgid "Remote Sentry server"
+msgstr "Remote Sentry server"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1022
 #: src/components/config/license/license-panel.tsx:851
@@ -14202,8 +14202,8 @@ msgid "Restart Required"
 msgstr "Restart Required"
 
 #: src/components/config/global/concurrency-card.tsx:392
-msgid "Restart rust-srec after saving for the new timeouts to take effect."
-msgstr "Restart rust-srec after saving for the new timeouts to take effect."
+msgid "Restart Sentry after saving for the new timeouts to take effect."
+msgstr "Restart Sentry after saving for the new timeouts to take effect."
 
 #: src/components/downloads/retry-download-dialog.tsx:202
 msgid "Restart the download or replace an expired stream URL and custom headers."
@@ -14446,8 +14446,8 @@ msgid "Run command"
 msgstr "Run command"
 
 #: src/components/config/desktop/backend-security-card.tsx:352
-msgid "Run the embedded Rust-Srec backend locally on this computer."
-msgstr "Run the embedded Rust-Srec backend locally on this computer."
+msgid "Run the embedded Sentry backend locally on this computer."
+msgstr "Run the embedded Sentry backend locally on this computer."
 
 #: src/components/pipeline/status-config.ts:177
 msgid "Running"
@@ -14512,16 +14512,16 @@ msgid "Rust regex syntax supported."
 msgstr "Rust regex syntax supported."
 
 #: src/components/layout/app-sidebar.tsx:48
-msgid "Rust-Srec"
-msgstr "Rust-Srec"
+msgid "Sentry"
+msgstr "Sentry"
 
 #: src/components/shared/bigo-notifications.tsx:293
-msgid "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
-msgstr "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
+msgid "Sentry keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
+msgstr "Sentry keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
 
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:58
-msgid "rust-srec now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
-msgstr "rust-srec now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
+msgid "Sentry now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
+msgstr "Sentry now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
 
 #: src/components/danmu/danmu-viewer.tsx:373
 msgid "RUST-SREC PRO VIEWER"
@@ -14529,12 +14529,12 @@ msgstr "RUST-SREC PRO VIEWER"
 
 #. placeholder {0}: info.latestVersion
 #: src/desktop/desktop-update-listener.tsx:35
-msgid "Rust-Srec v{0} is available"
-msgstr "Rust-Srec v{0} is available"
+msgid "Sentry v{0} is available"
+msgstr "Sentry v{0} is available"
 
 #: src/components/config/desktop/updates-card.tsx:185
-msgid "Rust-Srec v{latestVersion}"
-msgstr "Rust-Srec v{latestVersion}"
+msgid "Sentry v{latestVersion}"
+msgstr "Sentry v{latestVersion}"
 
 #: src/components/filters/filter-types.ts:108
 msgctxt "Saturday initial"
@@ -16461,8 +16461,8 @@ msgid "Switched default drive to {0}"
 msgstr "Switched default drive to {0}"
 
 #: src/components/config/desktop/backend-security-card.tsx:428
-msgid "Switching back to the built-in local backend requires restarting Rust-Srec."
-msgstr "Switching back to the built-in local backend requires restarting Rust-Srec."
+msgid "Switching back to the built-in local backend requires restarting Sentry."
+msgstr "Switching back to the built-in local backend requires restarting Sentry."
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:158
 msgid "Switching modes clears the previous command or program and arguments."
@@ -16724,8 +16724,8 @@ msgid "The browser could not decode this stream. Choose another quality or forma
 msgstr "The browser could not decode this stream. Choose another quality or format."
 
 #: src/components/config/desktop/backend-security-card.tsx:384
-msgid "The built-in local backend is saved and takes effect after Rust-Srec restarts."
-msgstr "The built-in local backend is saved and takes effect after Rust-Srec restarts."
+msgid "The built-in local backend is saved and takes effect after Sentry restarts."
+msgstr "The built-in local backend is saved and takes effect after Sentry restarts."
 
 #: src/components/proxies/proxy-test.tsx:39
 msgid "The check failed"
@@ -16824,8 +16824,8 @@ msgid "The recording ended before the cut completed."
 msgstr "The recording ended before the cut completed."
 
 #: src/components/config/desktop/backend-security-card.tsx:389
-msgid "The remote server is saved and takes effect after Rust-Srec restarts."
-msgstr "The remote server is saved and takes effect after Rust-Srec restarts."
+msgid "The remote server is saved and takes effect after Sentry restarts."
+msgstr "The remote server is saved and takes effect after Sentry restarts."
 
 #: src/components/streamers/unrecordable-reason.ts:39
 msgid "The room is live, but no playable stream is accessible (such as a membership-only broadcast)."
@@ -18702,8 +18702,8 @@ msgid "When a part's chat is ready"
 msgstr "When a part's chat is ready"
 
 #: src/components/config/global/concurrency-card.tsx:246
-msgid "When a recording has been waiting in the concurrency queue longer than this, rust-srec re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
-msgstr "When a recording has been waiting in the concurrency queue longer than this, rust-srec re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
+msgid "When a recording has been waiting in the concurrency queue longer than this, Sentry re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
+msgstr "When a recording has been waiting in the concurrency queue longer than this, Sentry re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
 
 #: src/components/config/global/output-retention-fields.tsx:71
 #: src/components/config/global/output-retention-fields.tsx:74

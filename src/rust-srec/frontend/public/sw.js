@@ -1,4 +1,4 @@
-/* Web Push Service Worker for rust-srec */
+/* Web Push Service Worker for Sentry */
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -20,16 +20,16 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = data.title || 'rust-srec';
+  const title = data.title || 'Sentry';
   const body = data.body || '';
   const url = data.url || '/notifications/events';
 
-  const tag = data.event_log_id ? `rust-srec:${data.event_log_id}` : undefined;
+  const tag = data.event_log_id ? `sentry:${data.event_log_id}` : undefined;
 
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: '/stream-rec-128.png',
+      icon: '/sentry-128.png',
       tag,
       data: { url },
       requireInteraction: true,

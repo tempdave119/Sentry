@@ -102,7 +102,7 @@ export function UpdatesCard({
   return (
     <SettingsCard
       title={<Trans>Updates</Trans>}
-      description={<Trans>Check for new Rust-Srec desktop app releases.</Trans>}
+      description={<Trans>Check for new Sentry desktop app releases.</Trans>}
       icon={Download}
       iconColor="text-violet-500"
       iconBgColor="bg-violet-500/10"
@@ -118,7 +118,7 @@ export function UpdatesCard({
           label={<Trans>Check for updates automatically</Trans>}
           description={
             <Trans>
-              Check for newer desktop releases automatically when Rust-Srec
+              Check for newer desktop releases automatically when Sentry
               starts.
             </Trans>
           }
@@ -182,7 +182,7 @@ export function UpdatesCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">
-                  <Trans>Rust-Srec v{latestVersion}</Trans>
+                  <Trans>Sentry v{latestVersion}</Trans>
                 </span>
                 <Badge>
                   <Trans>Update available</Trans>

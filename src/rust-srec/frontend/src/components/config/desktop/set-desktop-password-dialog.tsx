@@ -87,7 +87,7 @@ export function SetDesktopPasswordDialog({
           <DialogDescription>
             <Trans>
               Password sign-in needs a password of your own. After you set it,
-              this session ends and Rust-Srec asks you to sign in with the new
+              this session ends and Sentry asks you to sign in with the new
               password.
             </Trans>
           </DialogDescription>

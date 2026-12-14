@@ -72,7 +72,7 @@ impl Default for DiscordConfig {
             name: None,
             enabled: false,
             webhook_url: String::new(),
-            username: Some("rust-srec".to_string()),
+            username: Some("Sentry".to_string()),
             avatar_url: None,
             min_priority: NotificationPriority::Normal,
             locale: None,

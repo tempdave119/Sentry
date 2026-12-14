@@ -69,11 +69,11 @@ export function AuthShell({
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary shadow-md shadow-primary/25 ring-1 ring-inset ring-white/20 dark:ring-white/15">
                     <div
                       aria-hidden="true"
-                      className="size-5 bg-primary-foreground [mask-image:url(/stream-rec-white.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]"
+                      className="size-5 bg-primary-foreground [mask-image:url(/sentry-white.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]"
                     />
                   </div>
                   <span className="text-lg font-semibold tracking-tight text-foreground">
-                    Rust-Srec
+                    Sentry
                   </span>
                 </div>
 

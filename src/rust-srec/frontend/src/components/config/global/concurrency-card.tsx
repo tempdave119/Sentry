@@ -226,7 +226,7 @@ export const ConcurrencyCard = memo(() => {
                 <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
                 <Trans>
                   Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies
-                  right away. Raising one above the value rust-srec started with
+                  right away. Raising one above the value Sentry started with
                   takes effect after a restart.
                 </Trans>
               </div>
@@ -245,7 +245,7 @@ export const ConcurrencyCard = memo(() => {
                     >
                       <Trans>
                         When a recording has been waiting in the concurrency
-                        queue longer than this, rust-srec re-checks the streamer
+                        queue longer than this, Sentry re-checks the streamer
                         to refresh stream URLs and headers before starting.
                         Below this threshold the URLs captured at the original
                         live event are reused. Default 60 seconds. Set to 0 to
@@ -390,7 +390,7 @@ export const ConcurrencyCard = memo(() => {
               >
                 <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
                 <Trans>
-                  Restart rust-srec after saving for the new timeouts to take
+                  Restart Sentry after saving for the new timeouts to take
                   effect.
                 </Trans>
               </div>
@@ -456,7 +456,7 @@ export const ConcurrencyCard = memo(() => {
                       theme="violet"
                     >
                       <Trans>
-                        How often rust-srec runs nvidia-smi to detect when the
+                        How often Sentry runs nvidia-smi to detect when the
                         container loses GPU access (a known NVIDIA Container
                         Toolkit issue on cgroup v2 hosts). Only active when
                         nvidia-smi is available; otherwise the GPU row is not

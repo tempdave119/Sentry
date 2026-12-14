@@ -105,7 +105,7 @@ export function parseBootFailure(value: unknown): FatalFailure | null {
       origin: 'native',
       stage: 'backend',
       kind: 'unknown',
-      title: 'Rust-Srec could not finish starting',
+      title: 'Sentry could not finish starting',
       message:
         'Restart the application. If the problem continues, copy the details and review the logs.',
       details: value,
@@ -200,9 +200,9 @@ function getTroubleshootingTip(
 ): string {
   switch (kind) {
     case 'database_busy':
-      return 'Another instance of Rust-Srec or an external SQLite browser may be holding a lock on the database. Ensure no duplicate processes are active in the background.';
+      return 'Another instance of Sentry or an external SQLite browser may be holding a lock on the database. Ensure no duplicate processes are active in the background.';
     case 'permission_denied':
-      return 'Rust-Srec lacks sufficient permissions to read or write in its application data directory. Check file and folder ownership or try running with proper user privileges.';
+      return 'Sentry lacks sufficient permissions to read or write in its application data directory. Check file and folder ownership or try running with proper user privileges.';
     case 'storage_full':
       return 'The target drive has run out of storage space. Free up disk space on the system drive to allow SQLite write-ahead logging and database operations.';
     case 'database_corrupt':
@@ -228,7 +228,7 @@ function getTroubleshootingTip(
 function diagnosticText(failure: FatalFailure): string {
   return [
     '========================================',
-    ' Rust-Srec Desktop Diagnostic Report',
+    ' Sentry Desktop Diagnostic Report',
     '========================================',
     `Timestamp : ${new Date().toISOString()}`,
     `Origin    : ${failure.origin.toUpperCase()}`,
@@ -334,7 +334,7 @@ export function FatalScreen({ failure }: { failure: FatalFailure }) {
             </div>
             <div className="flex items-center gap-2">
               <span className="font-semibold tracking-tight text-sm text-foreground">
-                Rust-Srec
+                Sentry
               </span>
               <span className="text-muted-foreground/60 text-xs">/</span>
               <span className="text-xs text-muted-foreground font-medium">
