@@ -22,8 +22,11 @@ use crate::notification::events::{
 use crate::notification::service::NotificationChannelInstance;
 use crate::proxies::ProxyRoute;
 
-/// Sentry defaults seeded when a Telegram or Email channel is created.
-const DEFAULT_CHANNEL_SUBSCRIPTIONS: &[&str] = &[
+/// Sentry supports only Telegram and Email notification channels.
+const SUPPORTED_CHANNEL_TYPES: [ChannelType; 2] = [ChannelType::Telegram, ChannelType::Email];
+
+/// Event types exposed in Sentry's notification subscription UI.
+const SENTRY_EVENT_TYPES: &[&str] = &[
     "stream_online",
     "download_completed",
     "download_error",
@@ -200,7 +203,13 @@ pub struct UnsubscribeWebPushRequest {
     security(("bearer_auth" = []))
 )]
 pub async fn list_event_types() -> Json<Vec<NotificationEventTypeInfo>> {
-    Json(notification_event_types().to_vec())
+    Json(
+        notification_event_types()
+            .iter()
+            .filter(|info| SENTRY_EVENT_TYPES.contains(&info.event_type))
+            .cloned()
+            .collect(),
+    )
 }
 
 #[utoipa::path(
@@ -527,6 +536,12 @@ pub async fn create_channel(
     let repo = &state.notification_repository;
     let service = &state.notification_service;
 
+    if !SUPPORTED_CHANNEL_TYPES.contains(&req.channel_type) {
+        return Err(ApiError::bad_request(
+            "Only Telegram and Email notification channels are supported",
+        ));
+    }
+
     // Create model
     let settings_str = serde_json::to_string(&req.settings)
         .map_err(|e| ApiError::bad_request(format!("Invalid settings JSON: {}", e)))?;
@@ -537,8 +552,8 @@ pub async fn create_channel(
     // Save to DB
     repo.create_channel(&channel).await?;
 
-    if matches!(req.channel_type, ChannelType::Telegram | ChannelType::Email) {
-        let events: Vec<String> = DEFAULT_CHANNEL_SUBSCRIPTIONS
+    {
+        let events: Vec<String> = SENTRY_EVENT_TYPES
             .iter()
             .map(|event| (*event).to_string())
             .collect();
@@ -672,6 +687,11 @@ pub async fn update_subscriptions(
         let canonical = canonicalize_subscription_event_name(event).ok_or_else(|| {
             ApiError::bad_request(format!("Unknown notification event type: '{event}'"))
         })?;
+        if !SENTRY_EVENT_TYPES.contains(&canonical) {
+            return Err(ApiError::bad_request(format!(
+                "Unsupported notification event type: '{event}'"
+            )));
+        }
         if seen.insert(canonical) {
             canonical_events.push(canonical.to_string());
         }

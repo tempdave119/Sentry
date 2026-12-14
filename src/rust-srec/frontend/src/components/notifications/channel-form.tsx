@@ -196,8 +196,8 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
     resolver: zodResolver(ChannelFormSchema) as Resolver<ChannelFormData>,
     defaultValues: {
       name: '',
-      channel_type: 'Webhook',
-      settings: DEFAULT_SETTINGS.Webhook as never,
+      channel_type: 'Telegram',
+      settings: DEFAULT_SETTINGS.Telegram as never,
     },
   });
 
@@ -265,8 +265,8 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
     } else if (!channel && open) {
       form.reset({
         name: '',
-        channel_type: 'Webhook',
-        settings: DEFAULT_SETTINGS.Webhook as never,
+        channel_type: 'Telegram',
+        settings: DEFAULT_SETTINGS.Telegram as never,
       });
       setProxyRoute(INHERIT_ROUTE);
     }
@@ -449,18 +449,10 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent className={CONFIG_SELECT_CONTENT}>
-                                <SelectItem value="Webhook">Webhook</SelectItem>
                                 <SelectItem value="Telegram">
                                   Telegram
                                 </SelectItem>
-                                <SelectItem value="Gotify">Gotify</SelectItem>
                                 <SelectItem value="Email">Email</SelectItem>
-                                {/* Not offered for new channels yet. An existing Discord channel,
-                                  such as one imported or created through the API, still opens here
-                                  with its type shown. */}
-                                <SelectItem value="Discord" disabled>
-                                  Discord <ComingSoon />
-                                </SelectItem>
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -534,11 +526,3 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
   );
 }
 
-/** Marks a channel type that exists in the schema but has no working integration yet. */
-function ComingSoon() {
-  return (
-    <span className="ml-1 text-xs text-muted-foreground">
-      (<Trans>Coming soon</Trans>)
-    </span>
-  );
-}
