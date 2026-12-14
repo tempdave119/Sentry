@@ -5,7 +5,6 @@ use std::sync::Arc;
 use parking_lot::RwLock;
 
 use crate::danmaku::provider::DanmuProvider;
-use crate::extractor::platforms::douyin::create_douyin_danmu_provider;
 
 static REGISTERED: RwLock<Vec<Arc<dyn DanmuProvider>>> = RwLock::new(Vec::new());
 
@@ -34,10 +33,11 @@ impl ProviderRegistry {
     }
 
     /// Create a registry with default providers.
+    ///
+    /// Built-in platforms are supplied by Sentry plugins; the SDK registry
+    /// itself starts empty.
     pub fn with_defaults() -> Self {
-        let mut registry = Self::new();
-        registry.register(Arc::new(create_douyin_danmu_provider()));
-        registry
+        Self::new()
     }
 
     /// Register a provider.

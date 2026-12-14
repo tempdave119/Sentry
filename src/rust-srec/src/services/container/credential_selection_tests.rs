@@ -20,6 +20,7 @@ struct Fixture {
 }
 
 async fn fixture() -> Fixture {
+    sentry_plugin_douyin::install();
     let directory = tempfile::tempdir().unwrap();
     let pool = crate::database::init_pool_with_size("sqlite::memory:", 1)
         .await

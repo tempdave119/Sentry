@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use dashmap::DashMap;
 use jiff::{SignedDuration, Timestamp};
-use platforms_parser::extractor::factory::{
+use sentry_platform_api::{
     ExtractorFactory, ExtractorSelection, batch_probe_for_url, platform_name_for_url,
 };
 use tokio::sync::{OnceCell, watch};
@@ -564,7 +564,7 @@ impl RecorderProber {
     async fn save_platform_metadata(
         &self,
         streamer: &StreamerMetadata,
-        metadata: platforms_parser::media::PlatformMetadata,
+        metadata: sentry_platform_api::media::PlatformMetadata,
         verified_at_ms: i64,
     ) {
         let save =
@@ -582,7 +582,7 @@ impl RecorderProber {
     fn fresh_platform_metadata(
         &self,
         streamer: &StreamerMetadata,
-    ) -> Option<platforms_parser::media::PlatformMetadata> {
+    ) -> Option<sentry_platform_api::media::PlatformMetadata> {
         let platform = platform_name_for_url(&streamer.url)?;
         let current = self.streamer_manager.get_streamer_snapshot(&streamer.id);
         let current = current.as_deref().unwrap_or(streamer);
@@ -969,7 +969,9 @@ fn check_record_from_live_status(
     CheckRecord::new(streamer_id, checked_at, duration, outcome, source)
 }
 
-fn selected_stream_summary(stream: &platforms_parser::media::StreamInfo) -> SelectedStreamSummary {
+fn selected_stream_summary(
+    stream: &sentry_platform_api::media::StreamInfo,
+) -> SelectedStreamSummary {
     SelectedStreamSummary {
         quality: stream.quality.clone(),
         stream_format: format!("{:?}", stream.stream_format),

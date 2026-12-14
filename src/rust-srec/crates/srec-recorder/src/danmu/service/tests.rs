@@ -54,7 +54,7 @@ impl PendingConnectProvider {
 }
 
 #[async_trait::async_trait]
-impl platforms_parser::danmaku::DanmuProvider for PendingConnectProvider {
+impl sentry_platform_api::danmaku::DanmuProvider for PendingConnectProvider {
     fn platform(&self) -> &str {
         "pending"
     }
@@ -63,15 +63,16 @@ impl platforms_parser::danmaku::DanmuProvider for PendingConnectProvider {
         &self,
         _room_id: &str,
         _config: ConnectionConfig,
-    ) -> platforms_parser::danmaku::error::Result<platforms_parser::danmaku::DanmuStream> {
+    ) -> sentry_platform_api::danmaku::error::Result<sentry_platform_api::danmaku::DanmuStream>
+    {
         self.entered.notify_one();
         std::future::pending().await
     }
 
     async fn disconnect(
         &self,
-        _connection: &mut platforms_parser::danmaku::DanmuConnection,
-    ) -> platforms_parser::danmaku::error::Result<()> {
+        _connection: &mut sentry_platform_api::danmaku::DanmuConnection,
+    ) -> sentry_platform_api::danmaku::error::Result<()> {
         Ok(())
     }
 

@@ -517,10 +517,10 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
         }));
     let mut resumed_events = resumed_container.download_manager.subscribe();
     let resume_streams = vec![
-        platforms_parser::media::StreamInfo::builder(
+        sentry_platform_api::media::StreamInfo::builder(
             "https://example.invalid/resumed.flv",
-            platforms_parser::media::StreamFormat::Flv,
-            platforms_parser::media::formats::MediaFormat::Flv,
+            sentry_platform_api::media::StreamFormat::Flv,
+            sentry_platform_api::media::formats::MediaFormat::Flv,
         )
         .build(),
     ];

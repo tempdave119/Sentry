@@ -75,7 +75,7 @@ pub async fn probe(endpoint: &ProxyEndpoint, target: &url::Url) -> ProbeOutcome 
         .get(target.clone())
         .header(
             reqwest::header::USER_AGENT,
-            platforms_parser::extractor::DEFAULT_UA,
+            sentry_platform_api::extractor::DEFAULT_UA,
         )
         .send()
         .await;

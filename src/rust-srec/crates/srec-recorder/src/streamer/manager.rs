@@ -222,10 +222,10 @@ where
     pub async fn observe_platform_metadata(
         &self,
         source: &StreamerMetadata,
-        metadata: platforms_parser::media::PlatformMetadata,
+        metadata: sentry_platform_api::media::PlatformMetadata,
         verified_at_ms: i64,
     ) -> Result<bool> {
-        use platforms_parser::extractor::factory::{batch_probe_for_url, platform_name_for_url};
+        use sentry_platform_api::{batch_probe_for_url, platform_name_for_url};
 
         let Some(store) = &self.committed else {
             return Ok(false);

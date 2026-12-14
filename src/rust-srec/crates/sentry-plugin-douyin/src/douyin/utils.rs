@@ -12,12 +12,10 @@ use tokio::time::Instant;
 use tracing::debug;
 use url::form_urlencoded;
 
-use crate::extractor::platforms::douyin::URL_REGEX;
-use crate::extractor::{
-    default::DEFAULT_UA,
-    error::ExtractorError,
-    platforms::douyin::apis::{BASE_URL, UNION_REGISTER_URL},
-    utils::capture_group_1_owned,
+use crate::douyin::URL_REGEX;
+use crate::douyin::apis::{BASE_URL, UNION_REGISTER_URL};
+use sentry_platform_api::extractor::{
+    default::DEFAULT_UA, error::ExtractorError, utils::capture_group_1_owned,
 };
 
 const TTWID_CACHE_EXPIRATION: Duration = Duration::from_secs(2 * 60 * 60);
@@ -311,8 +309,8 @@ impl GlobalTtwidManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extractor::default::default_client;
-    use crate::extractor::test_support::{Reply, serve_in_order};
+    use crate::test_support::{Reply, serve_in_order};
+    use sentry_platform_api::extractor::default::default_client;
 
     #[tokio::test(start_paused = true)]
     async fn cached_ttwid_expires() {

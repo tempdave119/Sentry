@@ -26,7 +26,7 @@ use tracing::{debug, info, warn};
 
 use crate::danmu::{DanmuStatistics, ProviderRegistry};
 use crate::{Error, Result};
-use platforms_parser::danmaku::ConnectionConfig;
+use sentry_platform_api::danmaku::ConnectionConfig;
 use srec_core::utils::failure_samples::FailureSamples;
 use srec_core::utils::task_supervisor::DrainedTasks;
 
@@ -77,7 +77,7 @@ impl CollectionHandle {
             })
             .await
             .map_err(|_| {
-                Error::from(platforms_parser::danmaku::DanmakuError::connection(
+                Error::from(sentry_platform_api::danmaku::DanmakuError::connection(
                     "Collection task not running",
                 ))
             })
@@ -97,7 +97,7 @@ impl CollectionHandle {
             })
             .await
             .map_err(|_| {
-                Error::from(platforms_parser::danmaku::DanmakuError::connection(
+                Error::from(sentry_platform_api::danmaku::DanmakuError::connection(
                     "Collection task not running",
                 ))
             })?;
@@ -361,7 +361,7 @@ impl DanmuService {
         // Check if already collecting
         if self.collections.contains_key(&session_id) {
             return Err(Error::from(
-                platforms_parser::danmaku::DanmakuError::connection(format!(
+                sentry_platform_api::danmaku::DanmakuError::connection(format!(
                     "Collection already active for session {}",
                     session_id
                 )),
@@ -536,7 +536,7 @@ impl DanmuService {
             Ok(Err(error)) => return Err(error),
             Err(_) => {
                 return Err(Error::from(
-                    platforms_parser::danmaku::DanmakuError::connection(
+                    sentry_platform_api::danmaku::DanmakuError::connection(
                         "Danmu collection task stopped before it became ready",
                     ),
                 ));
@@ -572,7 +572,7 @@ impl DanmuService {
                 errors.join("; ")
             ))),
             CollectionStopOutcome::NotRegistered => Err(Error::from(
-                platforms_parser::danmaku::DanmakuError::connection(format!(
+                sentry_platform_api::danmaku::DanmakuError::connection(format!(
                     "No active collection for session {}",
                     session_id
                 )),
@@ -729,7 +729,7 @@ impl DanmuService {
         session_id: &str,
         cookies: Option<String>,
         extras: Option<std::collections::HashMap<String, String>>,
-        proxy: Option<platforms_parser::danmaku::DanmuProxy>,
+        proxy: Option<sentry_platform_api::danmaku::DanmuProxy>,
     ) -> bool {
         // Clone the sender out of the DashMap guard before awaiting.
         let Some(command_tx) = self
@@ -976,7 +976,7 @@ struct CollectionTaskContext {
     /// The room claim for live viewers.
     tap: TapRegistration,
     room_id: String,
-    provider: Arc<dyn platforms_parser::danmaku::DanmuProvider>,
+    provider: Arc<dyn sentry_platform_api::danmaku::DanmuProvider>,
     conn_config: ConnectionConfig,
     statistics: StatisticsSession,
     command_rx: mpsc::Receiver<CollectionCommand>,
@@ -1068,7 +1068,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
         ) => (
             match result {
                 Ok(result) => result,
-                Err(_) => Err(Error::from(platforms_parser::danmaku::DanmakuError::connection(
+                Err(_) => Err(Error::from(sentry_platform_api::danmaku::DanmakuError::connection(
                     format!(
                         "Danmu connection timed out after {:?} (session_id={})",
                         CONNECT_TIMEOUT, session_id

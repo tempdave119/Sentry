@@ -1,0 +1,27 @@
+[package]
+name = "sentry-platform-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Sentry platform plugin contract, registry, and normalized platform facade."
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+parking_lot = { workspace = true }
+platforms-parser = { path = "../../../crates/platforms" }
+reqwest = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+async-trait = { workspace = true }
+
+[features]
+default = []
+static-ssl = ["platforms-parser/static-ssl"]
+tls-native-fallback = ["platforms-parser/tls-native-fallback"]

@@ -144,3 +144,11 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - 保留上游许可证与版权声明；移除的是产品品牌与无关功能，不是法律许可文本。
 - 平台拆分需保持录制状态机、弹幕采集和分时段检测回归通过，避免破坏已验收的 R1–R4 能力。
 - 历史项目代码只作为实现参考移植，新代码不依赖 `archive/` 目录。
+
+## 7. Phase 2 插件化落地记录（2026-12-15）
+
+- 新增 `sentry-platform-api`：Sentry 自有平台插件契约（`PlatformPlugin`、`PlatformCapabilities`、`PlatformDescriptor`）、进程级 `PlatformRegistry`、`ExtractorFactory` / `ProviderRegistry` 门面、平台/弹幕匹配查询；共享媒体与弹幕值类型暂由该 crate 统一转出，后续可继续下沉。
+- 新增 `sentry-plugin-douyin`：抖音提取器（含签名、abogus、请求、流解析、proto）、抖音弹幕协议与 provider、proto 生成校验全部迁入插件 crate；通过 `sentry_plugin_douyin::install()` 在服务启动时注册到 Sentry 注册表。
+- `platforms-parser` 不再包含任何平台实现，只保留通用提取框架、媒体/Danmaku 协议、统计与 Streamlink 回退；原 `extractor::platforms::douyin`、内置平台注册表与内置弹幕 provider 已移除。
+- 核心 crate（`srec-recorder`、`srec-api`、`rust-srec`）不再直接依赖 `platforms-parser`，统一通过 `sentry-platform-api` 工作；`strev` CLI 同步迁移并在启动时安装抖音插件。
+- 测试：抖音插件 50 项（含 proto 校验）、平台 API 契约测试、`srec-recorder` 248 项、`srec-api` 129 项、`rust-srec` 122 项与平台元数据集成测试通过；clippy 与 fmt 通过。

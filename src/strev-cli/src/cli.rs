@@ -64,7 +64,7 @@ impl fmt::Debug for Args {
         let redacted_proxy = self
             .proxy
             .as_deref()
-            .map(platforms_parser::proxy::redacted_url);
+            .map(sentry_platform_api::proxy::redacted_url);
         f.debug_struct("Args")
             .field("command", &self.command)
             .field("verbose", &self.verbose)
@@ -209,7 +209,10 @@ impl fmt::Debug for Commands {
                 auto_select,
             } => f
                 .debug_struct("Extract")
-                .field("url", &platforms_parser::media::redact_url_for_display(url))
+                .field(
+                    "url",
+                    &sentry_platform_api::media::redact_url_for_display(url),
+                )
                 .field("cookies", &cookies.as_ref().map(|_| "[redacted]"))
                 .field("extras", &extras.as_ref().map(|_| "[redacted]"))
                 .field("output", output)
@@ -253,7 +256,10 @@ impl fmt::Debug for Commands {
                 output_file,
             } => f
                 .debug_struct("Resolve")
-                .field("url", &platforms_parser::media::redact_url_for_display(url))
+                .field(
+                    "url",
+                    &sentry_platform_api::media::redact_url_for_display(url),
+                )
                 .field("cookies", &cookies.as_ref().map(|_| "[redacted]"))
                 .field("extras", &extras.as_ref().map(|_| "[redacted]"))
                 .field("payload", &payload.as_ref().map(|_| "[redacted]"))

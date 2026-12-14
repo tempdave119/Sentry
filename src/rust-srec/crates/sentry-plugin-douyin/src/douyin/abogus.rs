@@ -7,7 +7,7 @@ use rand::RngExt;
 use rand::seq::IndexedRandom;
 use std::collections::HashMap;
 
-use crate::extractor::default::DEFAULT_UA;
+use sentry_platform_api::extractor::default::DEFAULT_UA;
 
 pub struct StringProcessor;
 

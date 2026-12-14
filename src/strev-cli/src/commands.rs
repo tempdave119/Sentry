@@ -7,17 +7,14 @@ use crate::{
 #[cfg(feature = "colored-output")]
 use colored::*;
 use indicatif::{ProgressBar, ProgressStyle};
-use platforms_parser::{
-    extractor::{
-        ProxyConfig,
-        factory::{ExtractorFactory, ExtractorSelection},
-        factory_with_proxy,
-        platform_extractor::PlatformExtractor,
-    },
-    media::{MediaInfo, StreamInfo},
-};
 #[cfg(feature = "regex-filters")]
 use regex::Regex;
+use sentry_platform_api::{
+    ExtractorFactory, ExtractorSelection,
+    extractor::{ProxyConfig, platform_extractor::PlatformExtractor},
+    factory_with_proxy,
+    media::{MediaInfo, StreamInfo},
+};
 use std::{path::Path, sync::Arc, time::Duration};
 use tokio::{
     sync::Semaphore,
@@ -87,7 +84,7 @@ impl CommandExecutor {
         {
             return Err(CliError::invalid_input(format!(
                 "proxy '{}' cannot be used: {}",
-                platforms_parser::proxy::redacted_url(&proxy.url),
+                sentry_platform_api::proxy::redacted_url(&proxy.url),
                 e
             )));
         }
@@ -123,7 +120,7 @@ impl CommandExecutor {
             Duration::from_millis(1000u64.saturating_mul(multiplier)).min(MAX_BACKOFF);
 
         if let Some(CliError::Extractor(
-            platforms_parser::extractor::error::ExtractorError::RateLimited {
+            sentry_platform_api::extractor::error::ExtractorError::RateLimited {
                 retry_after: Some(wait),
                 ..
             },
@@ -276,7 +273,7 @@ impl CommandExecutor {
                 let _permit = permit;
                 pb.set_message(format!(
                     "Processing: {}",
-                    platforms_parser::media::redact_url_for_display(&url)
+                    sentry_platform_api::media::redact_url_for_display(&url)
                 ));
 
                 let result = timeout(timeout_duration, async {
@@ -697,7 +694,7 @@ impl CommandExecutor {
         summary.push_str(&format!("Failed: {failed}\n\n"));
 
         for (index, url, result) in results {
-            let safe_url = platforms_parser::media::redact_url_for_display(url);
+            let safe_url = sentry_platform_api::media::redact_url_for_display(url);
             let status_line = match result {
                 Ok(_) => format!("[{}] ✓ SUCCESS: {safe_url}", index + 1),
                 Err(e) => format!("ERROR for URL {safe_url}: {e}"),
@@ -714,7 +711,7 @@ impl CommandExecutor {
 
 #[cfg(test)]
 mod tests {
-    use platforms_parser::media::{StreamFormat, StreamInfo, formats::MediaFormat};
+    use sentry_platform_api::media::{StreamFormat, StreamInfo, formats::MediaFormat};
 
     use super::CommandExecutor;
     use crate::error::CliError;
@@ -818,7 +815,7 @@ mod tests {
 
     #[test]
     fn retry_delay_bounds_large_attempts_and_rate_limit_retry_after() {
-        use platforms_parser::extractor::error::ExtractorError;
+        use sentry_platform_api::extractor::error::ExtractorError;
         use std::time::Duration;
 
         assert_eq!(

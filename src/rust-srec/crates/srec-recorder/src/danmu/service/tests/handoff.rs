@@ -252,7 +252,7 @@ struct GatedProvider {
 }
 
 impl GatedProvider {
-    fn new(streams: Vec<mpsc::Receiver<platforms_parser::danmaku::DanmuItem>>) -> Self {
+    fn new(streams: Vec<mpsc::Receiver<sentry_platform_api::danmaku::DanmuItem>>) -> Self {
         Self {
             inner: FakeProvider::new(streams),
             connect_gate: parking_lot::Mutex::new(None),
@@ -270,7 +270,7 @@ impl GatedProvider {
 }
 
 #[async_trait::async_trait]
-impl platforms_parser::danmaku::DanmuProvider for GatedProvider {
+impl sentry_platform_api::danmaku::DanmuProvider for GatedProvider {
     fn platform(&self) -> &str {
         self.inner.platform()
     }
@@ -279,7 +279,8 @@ impl platforms_parser::danmaku::DanmuProvider for GatedProvider {
         &self,
         room_id: &str,
         config: ConnectionConfig,
-    ) -> platforms_parser::danmaku::error::Result<platforms_parser::danmaku::DanmuStream> {
+    ) -> sentry_platform_api::danmaku::error::Result<sentry_platform_api::danmaku::DanmuStream>
+    {
         self.connect_attempts.fetch_add(1, Ordering::SeqCst);
         let gate = self.connect_gate.lock().clone();
         if let Some(gate) = gate {
@@ -290,8 +291,8 @@ impl platforms_parser::danmaku::DanmuProvider for GatedProvider {
 
     async fn disconnect(
         &self,
-        connection: &mut platforms_parser::danmaku::DanmuConnection,
-    ) -> platforms_parser::danmaku::error::Result<()> {
+        connection: &mut sentry_platform_api::danmaku::DanmuConnection,
+    ) -> sentry_platform_api::danmaku::error::Result<()> {
         self.inner.disconnect(connection).await
     }
 
@@ -308,7 +309,7 @@ struct CancellableStartFixture {
     pool: sqlx::SqlitePool,
     service: Arc<DanmuService>,
     provider: Arc<GatedProvider>,
-    _senders: Vec<mpsc::Sender<platforms_parser::danmaku::DanmuItem>>,
+    _senders: Vec<mpsc::Sender<sentry_platform_api::danmaku::DanmuItem>>,
 }
 
 impl CancellableStartFixture {

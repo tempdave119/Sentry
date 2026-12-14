@@ -14,7 +14,8 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 thiserror = { workspace = true }
-platforms-parser = { path = "../crates/platforms" }
+sentry-platform-api = { path = "../rust-srec/crates/sentry-platform-api" }
+sentry-plugin-douyin = { path = "../rust-srec/crates/sentry-plugin-douyin" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 reqwest = { workspace = true }
@@ -55,7 +56,7 @@ colored-output = ["colored"]
 table-output = ["tabled"]
 regex-filters = ["regex"]
 minimal = []                                                                 # No optional features
-static-ssl = ["platforms-parser/static-ssl"]
+static-ssl = ["sentry-platform-api/static-ssl"]
 
 # Opt-in: enable native-tls fallback for legacy TLS endpoints.
-tls-native-fallback = ["platforms-parser/tls-native-fallback"]
+tls-native-fallback = ["sentry-platform-api/tls-native-fallback"]

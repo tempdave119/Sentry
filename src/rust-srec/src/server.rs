@@ -21,6 +21,7 @@ const WORKER_FAIL_STOP_EXIT_CODE: i32 = 70;
 
 /// Run the standalone rust-srec server under its strict process supervisor.
 pub async fn run() -> anyhow::Result<()> {
+    sentry_plugin_douyin::install();
     load_dotenv();
     if is_worker_process() {
         run_worker().await
@@ -466,8 +467,9 @@ mod tests {
                             .unwrap();
                     assert_eq!(configs.len(), 1);
                     assert_eq!(configs[0].id, config.id);
-                    assert_eq!(configs[0].output_retention_days, 0);
-                    assert!(!configs[0].output_retention_delete_files);
+                    // Sentry defaults enable 30-day file retention on fresh/upgraded DBs.
+                    assert_eq!(configs[0].output_retention_days, 30);
+                    assert!(configs[0].output_retention_delete_files);
                     assert!(configs[0].danmu_statistics.is_none());
                     connections.push(connection);
                 }

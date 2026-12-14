@@ -21,7 +21,7 @@ pub(crate) const QR_REQUEST_BUDGET: std::time::Duration = std::time::Duration::f
 fn provider_failure(error: super::CredentialError) -> Error {
     match error {
         super::CredentialError::RateLimited { retry_after } => {
-            platforms_parser::extractor::error::ExtractorError::RateLimited {
+            sentry_platform_api::extractor::error::ExtractorError::RateLimited {
                 code: None,
                 retry_after,
             }

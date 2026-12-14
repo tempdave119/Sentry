@@ -3,13 +3,13 @@
 //! This module provides functionality for collecting live comments (danmu/弹幕)
 //! from streaming platforms during live sessions.
 //!
-//! Core types are re-exported from `platforms_parser::danmaku` for reusability.
+//! Core types are re-exported from `sentry_platform_api::danmaku` for reusability.
 
-// Re-export core types from platforms-parser
-pub use platforms_parser::danmaku::{
+pub use sentry_platform_api::ProviderRegistry;
+pub use sentry_platform_api::danmaku::{
     AggregatorState, DanmuConnection, DanmuControlEvent, DanmuItem, DanmuMessage, DanmuProvider,
-    DanmuStatistics, DanmuType, ProviderRegistry, RateDataPoint, StatisticsAggregator,
-    StatisticsConfig, TopTalker, WordFrequency, XmlDanmuWriter, escape_xml, message_type_to_int,
+    DanmuStatistics, DanmuType, RateDataPoint, StatisticsAggregator, StatisticsConfig, TopTalker,
+    WordFrequency, XmlDanmuWriter, escape_xml, message_type_to_int,
 };
 
 // Local modules (application-specific)

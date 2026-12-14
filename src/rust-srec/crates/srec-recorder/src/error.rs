@@ -23,10 +23,10 @@ pub enum RecorderError {
     /// Retain provider evidence for credential handling without displaying
     /// upstream bodies or signed URLs in recorder and API diagnostics.
     #[error("Extraction failed ({})", .0.category())]
-    Extractor(#[from] platforms_parser::extractor::error::ExtractorError),
+    Extractor(#[from] sentry_platform_api::extractor::error::ExtractorError),
 
     #[error("Danmaku crate error: {0}")]
-    DanmakuError(#[from] platforms_parser::danmaku::DanmakuError),
+    DanmakuError(#[from] sentry_platform_api::danmaku::DanmakuError),
 
     /// A database failure. Build it with `From<DbError>`, which moves a
     /// wrapped shared kind to [`RecorderError::Core`] instead.

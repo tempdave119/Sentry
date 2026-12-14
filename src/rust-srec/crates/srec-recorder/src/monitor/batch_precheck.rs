@@ -1,7 +1,7 @@
 //! Answers routine offline polls from a platform's batch status call.
 //!
 //! Streamers whose platform has a
-//! [`BatchStatusProbe`](platforms_parser::extractor::batch_status::BatchStatusProbe) are grouped by
+//! [`BatchStatusProbe`](sentry_platform_api::extractor::batch_status::BatchStatusProbe) are grouped by
 //! platform and network route, and each group is split into chunks of at most the probe's
 //! `max_keys` members. A chunk keeps the result of its latest batch call. A poll that finds its
 //! streamer offline in a recent enough result is answered without the platform's extractor; a
@@ -33,8 +33,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use platforms_parser::extractor::batch_status::{BatchPresence, BatchProbeOutput};
-use platforms_parser::extractor::error::ExtractorError;
+use sentry_platform_api::extractor::batch_status::{BatchPresence, BatchProbeOutput};
+use sentry_platform_api::extractor::error::ExtractorError;
 use tokio::sync::watch;
 use tokio::time::Instant;
 use tracing::{debug, warn};

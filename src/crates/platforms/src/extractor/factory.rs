@@ -8,7 +8,6 @@ use super::batch_status::BatchStatusProbe;
 use super::error::ExtractorError;
 use super::platform_extractor::PlatformExtractor;
 use super::streamlink_extractor::StreamlinkExtractor;
-use crate::extractor::platforms::{self, douyin::Douyin};
 use crate::media::PlatformMetadata;
 use crate::proxy::ProxyTarget;
 
@@ -71,32 +70,9 @@ struct PlatformEntry {
     batch_probe: Option<&'static dyn BatchStatusProbe>,
 }
 
-/// One `name: REGEX => constructor` entry per platform, with `; batch: PROBE` for a platform
-/// that has a batch status probe.
-macro_rules! platform_registry {
-    (@batch_probe) => { None };
-    (@batch_probe $probe:path) => { Some(&$probe as &'static dyn BatchStatusProbe) };
-    ( $( $name:literal: $regex:path => $builder:path $(; batch: $probe:path)? ),+ $(,)? ) => {
-        &[
-            $(
-                PlatformEntry {
-                    name: $name,
-                    regex: &$regex,
-                    constructor: |url, client, cookies, extras| {
-                        Box::new($builder(url, client, cookies, extras))
-                            as Box<dyn PlatformExtractor>
-                    },
-                    batch_probe: platform_registry!(@batch_probe $($probe)?),
-                },
-            )+
-        ]
-    };
-}
-
-// The first matching entry wins.
-static PLATFORMS: &[PlatformEntry] = platform_registry![
-    "Douyin": platforms::douyin::URL_REGEX => Douyin::new,
-];
+// Built-in platforms are provided by Sentry platform plugins; this legacy
+// factory only holds dynamically registered test platforms.
+static PLATFORMS: &[PlatformEntry] = &[];
 
 struct RegisteredPlatform {
     name: &'static str,
@@ -265,22 +241,6 @@ impl ExtractorFactory {
 mod tests {
     use super::*;
     use crate::extractor::default::default_client;
-
-    /// A URL a built-in platform claims must still go to that platform under `Auto`.
-    #[test]
-    fn auto_prefers_the_builtin_platform() {
-        let factory = ExtractorFactory::new(default_client());
-        let extractor = factory
-            .create_extractor(
-                "https://live.douyin.com/123456",
-                None,
-                None,
-                ExtractorSelection::Auto,
-            )
-            .expect("douyin is a built-in platform");
-
-        assert_eq!(extractor.get_extractor().platform_name, "Douyin");
-    }
 
     /// Forcing streamlink bypasses the registry, which is the whole point of the setting: it is
     /// the only recourse when a native extractor breaks upstream.

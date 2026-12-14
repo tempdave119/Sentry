@@ -51,7 +51,7 @@ impl fmt::Debug for AppConfig {
         let redacted_proxy = self
             .default_proxy
             .as_deref()
-            .map(platforms_parser::proxy::redacted_url);
+            .map(sentry_platform_api::proxy::redacted_url);
         f.debug_struct("AppConfig")
             .field("default_output_format", &self.default_output_format)
             .field("default_timeout", &self.default_timeout)
@@ -166,7 +166,7 @@ impl AppConfig {
             redacted.default_cookies = Some("[redacted]".to_string());
         }
         if let Some(proxy) = redacted.default_proxy.as_deref() {
-            redacted.default_proxy = Some(platforms_parser::proxy::redacted_url(proxy));
+            redacted.default_proxy = Some(sentry_platform_api::proxy::redacted_url(proxy));
         }
         if redacted.default_proxy_username.is_some() {
             redacted.default_proxy_username = Some("[redacted]".to_string());

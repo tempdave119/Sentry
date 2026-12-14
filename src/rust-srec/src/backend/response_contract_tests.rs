@@ -18,6 +18,7 @@ use crate::api::bootstrap::build_api_state;
 use crate::services::ServiceContainer;
 
 async fn application() -> (ServiceContainer, Router, tempfile::TempDir) {
+    sentry_plugin_douyin::install();
     let directory = tempfile::tempdir().unwrap();
     let pool = crate::database::init_pool_with_size("sqlite::memory:", 1)
         .await

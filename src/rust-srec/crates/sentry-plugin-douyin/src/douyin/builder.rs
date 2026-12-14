@@ -5,12 +5,12 @@ use regex::Regex;
 use reqwest::Client;
 use tracing::debug;
 
-use crate::extractor::error::ExtractorError;
-use crate::extractor::platform_extractor::{Extractor, PlatformExtractor};
-use crate::extractor::platforms::douyin::apis::LIVE_DOUYIN_URL;
-use crate::extractor::platforms::douyin::utils::extract_rid;
-use crate::extractor::utils::{extras_get_bool, extras_get_str};
-use crate::media::media_info::MediaInfo;
+use crate::douyin::apis::LIVE_DOUYIN_URL;
+use crate::douyin::utils::extract_rid;
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::extractor::platform_extractor::{Extractor, PlatformExtractor};
+use sentry_platform_api::extractor::utils::{extras_get_bool, extras_get_str};
+use sentry_platform_api::media::media_info::MediaInfo;
 
 use super::request::DouyinRequest;
 
@@ -160,15 +160,15 @@ impl PlatformExtractor for Douyin {
 mod tests {
     use serde_json::{Value, json};
 
-    use crate::extractor::default::default_client;
-    use crate::extractor::error::ExtractorError;
-    use crate::extractor::platform_extractor::PlatformExtractor;
-    use crate::extractor::platforms::douyin::builder::{Douyin, TtwidManagementMode};
-    use crate::extractor::platforms::douyin::models::{DouyinAvatarThumb, DouyinUserInfo};
-    use crate::extractor::platforms::douyin::request::{DouyinEndpoints, DouyinRequest};
-    use crate::extractor::platforms::douyin::utils::GlobalTtwidManager;
-    use crate::extractor::test_support::{Reply, serve_in_order};
-    use crate::media::media_info::MediaInfo;
+    use crate::douyin::builder::{Douyin, TtwidManagementMode};
+    use crate::douyin::models::{DouyinAvatarThumb, DouyinUserInfo};
+    use crate::douyin::request::{DouyinEndpoints, DouyinRequest};
+    use crate::douyin::utils::GlobalTtwidManager;
+    use crate::test_support::{Reply, serve_in_order};
+    use sentry_platform_api::extractor::default::default_client;
+    use sentry_platform_api::extractor::error::ExtractorError;
+    use sentry_platform_api::extractor::platform_extractor::PlatformExtractor;
+    use sentry_platform_api::media::media_info::MediaInfo;
 
     const TEST_URL: &str = "https://live.douyin.com/PenguinVal";
 

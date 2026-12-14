@@ -14,7 +14,7 @@ pub use srec_core::domain::streamer::{
 
 /// Detect the built-in platform name for a validated streamer URL.
 pub fn detect_platform_name(url: &StreamerUrl) -> Option<&'static str> {
-    platforms_parser::extractor::factory::platform_name_for_url(url.as_str())
+    sentry_platform_api::platform_name_for_url(url.as_str())
 }
 const MIN_DOWNLOAD_FAILURE_THRESHOLD: u32 = 2;
 
@@ -225,6 +225,7 @@ mod tests {
     /// streamer is stored under, so a URL must keep resolving to the same name.
     #[test]
     fn each_builtin_platform_url_reports_its_platform_name() {
+        sentry_plugin_douyin::install();
         let cases = [
             ("https://live.douyin.com/123456789", Some("Douyin")),
             ("https://LIVE.DOUYIN.COM/123456789", Some("Douyin")),

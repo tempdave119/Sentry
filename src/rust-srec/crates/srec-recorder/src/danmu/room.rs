@@ -3,9 +3,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
-use platforms_parser::danmaku::{
-    ConnectionConfig, DanmakuError, DanmuProvider, DanmuProxy, ProviderRegistry,
-};
+use sentry_platform_api::ProviderRegistry;
+use sentry_platform_api::danmaku::{ConnectionConfig, DanmakuError, DanmuProvider, DanmuProxy};
 
 static BUILTIN_PROVIDERS: LazyLock<ProviderRegistry> =
     LazyLock::new(ProviderRegistry::with_defaults);

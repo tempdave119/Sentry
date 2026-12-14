@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use parking_lot::Mutex;
-use platforms_parser::danmaku::DanmuMessage;
+use sentry_platform_api::danmaku::DanmuMessage;
 use tokio::sync::broadcast;
 
 /// Messages a slow viewer may fall behind by before it skips ahead.

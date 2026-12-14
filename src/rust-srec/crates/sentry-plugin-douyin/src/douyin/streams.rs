@@ -6,9 +6,9 @@ use std::borrow::Cow;
 use rustc_hash::{FxHashMap, FxHashSet};
 use tracing::debug;
 
-use crate::extractor::error::ExtractorError;
-use crate::media::formats::{MediaFormat, StreamFormat};
-use crate::media::stream_info::StreamInfo;
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::media::formats::{MediaFormat, StreamFormat};
+use sentry_platform_api::media::stream_info::StreamInfo;
 
 use super::builder::Douyin;
 use super::models::{
@@ -604,7 +604,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::extractor::default::default_client;
+    use sentry_platform_api::extractor::default::default_client;
 
     fn parse_streams(stream_url_json: Value, force_origin_quality: bool) -> Vec<StreamInfo> {
         let raw = stream_url_json.to_string();

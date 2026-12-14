@@ -2,16 +2,16 @@ use std::collections::HashMap;
 use std::sync::{Arc, Once};
 
 use async_trait::async_trait;
-use platforms_parser::extractor::batch_status::{BatchPresence, BatchStatusProbe};
-use platforms_parser::extractor::error::ExtractorError;
-use platforms_parser::extractor::factory::register_platform;
-use platforms_parser::extractor::platform_extractor::{Extractor, PlatformExtractor};
-use platforms_parser::media::{MediaInfo, PlatformMetadata};
 use regex::Regex;
 use reqwest::Client;
 use rust_srec::config::ConfigEventBroadcaster;
 use rust_srec::database::{self, models::StreamerDbModel, repositories::*};
 use rust_srec::streamer::StreamerManager;
+use sentry_platform_api::extractor::batch_status::{BatchPresence, BatchStatusProbe};
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::extractor::platform_extractor::{Extractor, PlatformExtractor};
+use sentry_platform_api::media::{MediaInfo, PlatformMetadata};
+use sentry_platform_api::{PlatformPlugin, register_plugin};
 use sqlx::SqlitePool;
 
 type Manager = StreamerManager<SqlxStreamerRepository>;
@@ -71,22 +71,46 @@ impl PlatformExtractor for MetadataExtractor {
 
 fn register() {
     static REGISTER: Once = Once::new();
-    static PROBE: MetadataProbe = MetadataProbe;
     REGISTER.call_once(|| {
-        register_platform(
-            "MetadataTest",
-            Regex::new(r"^https://metadata\.example\.test/channels/[a-z]+$").unwrap(),
-            |url, client, _, _| {
-                Box::new(MetadataExtractor(Extractor::new(
-                    "MetadataTest",
-                    url,
-                    client,
-                )))
-            },
-            Some(&PROBE),
-        )
-        .unwrap();
+        register_plugin(Arc::new(MetadataTestPlugin)).unwrap();
     });
+}
+
+struct MetadataTestPlugin;
+
+impl PlatformPlugin for MetadataTestPlugin {
+    fn id(&self) -> &'static str {
+        "metadatatest"
+    }
+
+    fn display_name(&self) -> &'static str {
+        "MetadataTest"
+    }
+
+    fn matches_url(&self, url: &str) -> bool {
+        Regex::new(r"^https://metadata\.example\.test/channels/[a-z]+$")
+            .unwrap()
+            .is_match(url)
+    }
+
+    fn create_extractor(
+        &self,
+        url: String,
+        client: Client,
+        _cookies: Option<String>,
+        _extras: Option<serde_json::Value>,
+    ) -> Box<dyn PlatformExtractor> {
+        Box::new(MetadataExtractor(Extractor::new(
+            "MetadataTest",
+            url,
+            client,
+        )))
+    }
+
+    fn batch_probe(&self) -> Option<&'static dyn BatchStatusProbe> {
+        static PROBE: MetadataProbe = MetadataProbe;
+        Some(&PROBE)
+    }
 }
 
 async fn seed_platform(pool: &SqlitePool) {

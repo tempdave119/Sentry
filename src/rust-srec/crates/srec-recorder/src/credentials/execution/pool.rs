@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::time::{Duration, Instant};
 
-use platforms_parser::extractor::error::ExtractorError;
+use sentry_platform_api::extractor::error::ExtractorError;
 use srec_core::CoreError;
 
 use super::state::{

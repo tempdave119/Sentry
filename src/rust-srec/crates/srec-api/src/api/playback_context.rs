@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use platforms_parser::media::MediaInfo;
+use sentry_platform_api::media::MediaInfo;
 use serde::Serialize;
 use tokio::time::Instant;
 
@@ -303,7 +303,7 @@ pub(crate) fn test_bundle(target: &str) -> (PlaybackSource, CredentialSnapshot, 
     use crate::credentials::{
         CredentialIdentity, CredentialMaterial, CredentialSelection, ResolvedCredentialPolicy,
     };
-    use platforms_parser::media::{MediaFormat, StreamFormat, StreamInfo};
+    use sentry_platform_api::media::{MediaFormat, StreamFormat, StreamInfo};
     let owner = CredentialOwner::Platform {
         platform_id: "test-platform".into(),
     };

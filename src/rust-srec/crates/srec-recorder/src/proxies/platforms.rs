@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use platforms_parser::danmaku::{DanmakuError, DanmuProxy};
+use sentry_platform_api::danmaku::{DanmakuError, DanmuProxy};
 use tracing::warn;
 
 use srec_core::domain::proxy::{ProxyError, ProxyTarget, ResolvedRoute, SystemProxy};
@@ -52,7 +52,7 @@ pub fn build_platforms_client(
 ) -> std::result::Result<reqwest::Client, ProxyError> {
     install_rustls_provider();
 
-    let mut builder = platforms_parser::extractor::create_client_builder(None);
+    let mut builder = sentry_platform_api::extractor::create_client_builder(None);
 
     if request_timeout > Duration::ZERO {
         builder = builder.timeout(request_timeout);

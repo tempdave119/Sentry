@@ -324,7 +324,7 @@ impl From<RecorderError> for ApiError {
                 "Recorder feedback capacity is busy; retry recording admission",
             ),
             RecorderError::Extractor(error) => {
-                use platforms_parser::extractor::error::ExtractorError;
+                use sentry_platform_api::extractor::error::ExtractorError;
                 match error {
                     ExtractorError::Authentication { .. } => ApiError::new(
                         StatusCode::UNPROCESSABLE_ENTITY,

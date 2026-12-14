@@ -49,6 +49,8 @@ const INTERNAL_CRATE_TARGETS: &[&str] = &[
     "srec_recorder",
     "srec_api",
     "platforms_parser",
+    "sentry_platform_api",
+    "sentry_plugin_douyin",
     "clouddrive2",
 ];
 
@@ -617,7 +619,15 @@ pub fn available_modules() -> Vec<(&'static str, &'static str)> {
         ("srec_core", "Core domain models & utilities"),
         // Streaming, parsing & media
         ("mesio_engine", "Download engine (mesio)"),
-        ("platforms_parser", "Platform URL extractors"),
+        (
+            "sentry_platform_api",
+            "Sentry platform plugin contract & registry",
+        ),
+        ("sentry_plugin_douyin", "Douyin platform plugin"),
+        (
+            "platforms_parser",
+            "Platform extractor SDK (legacy engine layer)",
+        ),
         ("flv", "FLV parser"),
         ("flv_fix", "FLV stream fixing pipeline"),
         ("hls", "HLS parser"),

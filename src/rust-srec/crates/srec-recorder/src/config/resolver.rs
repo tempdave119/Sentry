@@ -4,7 +4,7 @@
 //! configuration for a streamer by merging the 4-layer hierarchy:
 //! Global → Platform → Template → Streamer
 
-use platforms_parser::extractor::factory::ExtractorSelection;
+use sentry_platform_api::ExtractorSelection;
 use tracing::{debug, warn};
 
 use crate::Error;

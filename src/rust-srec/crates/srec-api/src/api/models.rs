@@ -1481,11 +1481,11 @@ pub struct ParseMetadataResponse {
 }
 
 impl ParseMetadataResponse {
-    /// Safe display metadata from an extractor's [`platforms_parser::media::MediaInfo`].
+    /// Safe display metadata from an extractor's [`sentry_platform_api::media::MediaInfo`].
     ///
     /// Whitespace-only fields collapse to `None`; headers, cookies, extras
     /// and streams are never included.
-    pub fn from_media_info(media: platforms_parser::media::MediaInfo) -> Self {
+    pub fn from_media_info(media: sentry_platform_api::media::MediaInfo) -> Self {
         fn non_blank(value: String) -> Option<String> {
             (!value.trim().is_empty()).then_some(value)
         }

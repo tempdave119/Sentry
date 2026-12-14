@@ -17,18 +17,20 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::{debug, warn};
 use url::Url;
 
-use crate::danmaku::error::{DanmakuError, Result};
-use crate::danmaku::websocket::{
+use crate::douyin::apis::{LIVE_DOUYIN_URL, WEBCAST_IM_FETCH_URL};
+use crate::douyin::douyin_proto::webcast::im as proto;
+use crate::douyin::generate_xbogus;
+use crate::douyin::utils::{GlobalTtwidManager, browser_version};
+use sentry_platform_api::danmaku::error::{DanmakuError, Result};
+use sentry_platform_api::danmaku::websocket::{
     BoundedIdSet, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
     MAX_DECOMPRESSED_FRAME_BYTES, WebSocketDanmuProvider, read_bounded, ws_headers_origin_ua,
 };
-use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
-use crate::extractor::default::{DEFAULT_UA, default_client};
-use crate::extractor::platforms::douyin::apis::{LIVE_DOUYIN_URL, WEBCAST_IM_FETCH_URL};
-use crate::extractor::platforms::douyin::douyin_proto::webcast::im as proto;
-use crate::extractor::platforms::douyin::generate_xbogus;
-use crate::extractor::platforms::douyin::utils::{GlobalTtwidManager, browser_version};
-use crate::extractor::utils::{capture_group_1_owned, has_cookie, merge_cookie_headers};
+use sentry_platform_api::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
+use sentry_platform_api::extractor::default::{DEFAULT_UA, default_client};
+use sentry_platform_api::extractor::utils::{
+    capture_group_1_owned, has_cookie, merge_cookie_headers,
+};
 
 use super::URL_REGEX;
 
@@ -678,7 +680,7 @@ mod tests {
 
     use flate2::{Compression, write::GzEncoder};
 
-    use crate::extractor::test_support::{Reply, serve_in_order};
+    use crate::test_support::{Reply, serve_in_order};
 
     use super::*;
 
@@ -967,8 +969,8 @@ mod tests {
             .try_init();
 
         let room_id = if let Ok(url) = std::env::var("DOUYIN_LIVE_URL") {
-            use crate::extractor::platform_extractor::PlatformExtractor;
-            use crate::extractor::platforms::douyin::Douyin;
+            use crate::douyin::Douyin;
+            use sentry_platform_api::extractor::platform_extractor::PlatformExtractor;
 
             let media = Douyin::new(url, default_client(), None, None)
                 .extract()

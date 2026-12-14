@@ -7,9 +7,9 @@ use axum::{
     response::IntoResponse,
     routing::{get, post},
 };
-use platforms_parser::extractor::error::ExtractorError;
-use platforms_parser::extractor::factory::ExtractorSelection;
-use platforms_parser::media::MediaInfo;
+use sentry_platform_api::ExtractorSelection;
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::media::MediaInfo;
 use srec_core::CoreError;
 use tracing::{debug, warn};
 
@@ -202,7 +202,7 @@ struct ResolvedExtractorConfig {
     platform_id: Option<String>,
     cookies: Option<String>,
     platform_extras: Option<serde_json::Value>,
-    platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
+    platform_metadata: Option<sentry_platform_api::media::PlatformMetadata>,
     /// Mirrors the recording path so a parse preview uses the same extractor a session would.
     extractor: ExtractorSelection,
 }
@@ -210,8 +210,8 @@ struct ResolvedExtractorConfig {
 fn fresh_streamer_platform_metadata(
     url: &str,
     raw_metadata: Option<&str>,
-) -> Option<platforms_parser::media::PlatformMetadata> {
-    let platform = platforms_parser::extractor::factory::platform_name_for_url(url)?;
+) -> Option<sentry_platform_api::media::PlatformMetadata> {
+    let platform = sentry_platform_api::platform_name_for_url(url)?;
     crate::streamer::platform_metadata::StoredPlatformMetadata::fresh(
         raw_metadata,
         platform,
@@ -387,7 +387,7 @@ struct ManagedConfig {
     source: crate::api::playback_context::PlaybackSource,
     policy: crate::credentials::ResolvedCredentialPolicy,
     extras: Option<serde_json::Value>,
-    platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
+    platform_metadata: Option<sentry_platform_api::media::PlatformMetadata>,
     extractor: ExtractorSelection,
     /// The source's route; an account with its own route replaces it.
     route: crate::proxies::ResolvedRoute,
@@ -563,7 +563,7 @@ enum StreamResolution {
 }
 
 async fn resolve_managed_streams(
-    extractor: &dyn platforms_parser::extractor::platform_extractor::PlatformExtractor,
+    extractor: &dyn sentry_platform_api::extractor::platform_extractor::PlatformExtractor,
     media: &mut MediaInfo,
 ) -> Result<(), srec_recorder::RecorderError> {
     if media.streams.len() > crate::api::playback_context::MAX_PLAYBACK_STREAMS {
@@ -926,7 +926,7 @@ async fn resolve_one(
     }
 
     // Deserialize stream_info from Value to StreamInfo
-    let mut stream_info: platforms_parser::media::StreamInfo =
+    let mut stream_info: sentry_platform_api::media::StreamInfo =
         match serde_json::from_value(request.stream_info) {
             Ok(info) => info,
             Err(e) => {
@@ -1029,7 +1029,7 @@ async fn probe_direct_media(
     requested_format: srec_core::domain::direct_download::DirectStreamFormat,
     route: &crate::proxies::ResolvedRoute,
 ) -> Result<MediaInfo, String> {
-    use platforms_parser::media::{MediaFormat, StreamFormat, StreamInfo};
+    use sentry_platform_api::media::{MediaFormat, StreamFormat, StreamInfo};
     use srec_core::domain::direct_download::{ResolvedStreamFormat, validate_direct_url};
 
     let target = validate_direct_url(raw_url).map_err(|e| e.to_string())?;
@@ -1340,7 +1340,7 @@ enum UrlOwner {
     Streamer {
         platform_id: String,
         config: std::sync::Arc<crate::config::MergedConfig>,
-        platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
+        platform_metadata: Option<sentry_platform_api::media::PlatformMetadata>,
     },
     /// The stored platform the URL belongs to, if any.
     Platform(Option<Box<crate::database::models::PlatformConfigDbModel>>),
@@ -1672,6 +1672,7 @@ mod tests {
         pool: &sqlx::SqlitePool,
         execution: Arc<crate::credentials::CredentialExecutionService>,
     ) -> ParseRouteState {
+        sentry_plugin_douyin::install();
         let streamers = Arc::new(SqlxStreamerRepository::new(pool.clone(), pool.clone()));
         ParseRouteState {
             auth_enabled: false,

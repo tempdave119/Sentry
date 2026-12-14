@@ -14,6 +14,8 @@ members = [
     "rust-srec/crates/srec-processors",
     "rust-srec/crates/srec-recorder",
     "rust-srec/crates/srec-sqlite",
+    "rust-srec/crates/sentry-platform-api",
+    "rust-srec/crates/sentry-plugin-douyin",
     "rust-srec/src-tauri",
     "crates/flv",
     "crates/flv-fix",

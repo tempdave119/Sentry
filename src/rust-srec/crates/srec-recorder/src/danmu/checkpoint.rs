@@ -12,7 +12,7 @@ use std::sync::Arc;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
-use platforms_parser::danmaku::{AggregatorState, StatisticsAggregator, StatisticsConfig};
+use sentry_platform_api::danmaku::{AggregatorState, StatisticsAggregator, StatisticsConfig};
 use tracing::{debug, warn};
 
 use srec_sqlite::repositories::SessionRepository;
@@ -146,7 +146,7 @@ pub(super) async fn discard(session_repo: Option<&Arc<dyn SessionRepository>>, s
 #[cfg(test)]
 mod tests {
     use super::*;
-    use platforms_parser::danmaku::message::DanmuMessage;
+    use sentry_platform_api::danmaku::message::DanmuMessage;
 
     fn aggregator_with_messages(count: usize) -> StatisticsAggregator {
         let mut agg = StatisticsAggregator::with_settings(StatisticsConfig::default());

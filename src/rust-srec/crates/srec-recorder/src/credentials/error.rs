@@ -54,9 +54,9 @@ impl CredentialError {
     }
 }
 
-impl From<platforms_parser::extractor::error::ExtractorError> for CredentialError {
-    fn from(error: platforms_parser::extractor::error::ExtractorError) -> Self {
-        use platforms_parser::extractor::error::ExtractorError;
+impl From<sentry_platform_api::extractor::error::ExtractorError> for CredentialError {
+    fn from(error: sentry_platform_api::extractor::error::ExtractorError) -> Self {
+        use sentry_platform_api::extractor::error::ExtractorError;
         match error {
             ExtractorError::RateLimited { retry_after, .. } => Self::RateLimited { retry_after },
             ExtractorError::HttpError(error) => Self::Network(error.without_url()),

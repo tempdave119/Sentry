@@ -21,7 +21,7 @@ pub enum CliError {
     UrlParse(#[from] url::ParseError),
 
     #[error("Extractor error: {0}")]
-    Extractor(#[from] platforms_parser::extractor::error::ExtractorError),
+    Extractor(#[from] sentry_platform_api::extractor::error::ExtractorError),
 
     #[error("Semaphore acquire error: {0}")]
     Semaphore(#[from] tokio::sync::AcquireError),

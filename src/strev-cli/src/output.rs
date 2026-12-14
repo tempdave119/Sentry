@@ -1,7 +1,7 @@
 use crate::{cli::OutputFormat, error::Result};
 #[cfg(feature = "colored-output")]
 use colored::*;
-use platforms_parser::media::{MediaInfo, StreamInfo, is_sensitive_key};
+use sentry_platform_api::media::{MediaInfo, StreamInfo, is_sensitive_key};
 use std::borrow::Cow;
 use std::io::Write;
 #[cfg(feature = "table-output")]
@@ -844,7 +844,7 @@ pub fn write_output(content: &str, output_file: Option<&std::path::Path>) -> Res
 
 #[cfg(test)]
 mod tests {
-    use platforms_parser::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
+    use sentry_platform_api::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
     use serde_json::json;
 
     use super::OutputManager;

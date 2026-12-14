@@ -2,8 +2,8 @@
 
 use crate::downloader::StreamSelectionConfig;
 use crate::proxies::ResolvedRoute;
-use platforms_parser::extractor::factory::ExtractorSelection;
-use platforms_parser::extractor::platform_configs::merge_platform_extras;
+use sentry_platform_api::ExtractorSelection;
+use sentry_platform_api::extractor::platform_configs::merge_platform_extras;
 use srec_core::domain::{DanmuStatisticsConfig, RetryPolicy};
 use srec_sqlite::models::job::DagPipelineDefinition;
 use tracing::{debug, warn};

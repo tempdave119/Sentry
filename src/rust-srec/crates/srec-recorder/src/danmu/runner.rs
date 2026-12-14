@@ -15,7 +15,7 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
-use platforms_parser::danmaku::{
+use sentry_platform_api::danmaku::{
     ConnectionConfig, DanmuConnection, DanmuControlEvent, DanmuItem, DanmuProvider, DanmuType,
     message::DanmuMessage,
 };
@@ -1320,18 +1320,18 @@ mod tests {
         let (runner, items) = runner_for(provider.clone(), DanmuEventPublisher::new(64)).await;
         let (command_tx, command_rx) = mpsc::channel(8);
         let handle = tokio::spawn(runner.run(command_rx, items, CancellationToken::new()));
-        let proxy = platforms_parser::danmaku::DanmuProxy::parse(
+        let proxy = sentry_platform_api::danmaku::DanmuProxy::parse(
             "socks5h://user:secret@proxy.example:1080",
         )
         .expect("proxy");
-        let update = |cookies: Option<&str>,
-                      proxy: Option<&platforms_parser::danmaku::DanmuProxy>| {
-            CollectionCommand::UpdateAuthentication(DanmuAuthentication {
-                cookies: cookies.map(str::to_owned),
-                extras: None,
-                proxy: proxy.cloned(),
-            })
-        };
+        let update =
+            |cookies: Option<&str>, proxy: Option<&sentry_platform_api::danmaku::DanmuProxy>| {
+                CollectionCommand::UpdateAuthentication(DanmuAuthentication {
+                    cookies: cookies.map(str::to_owned),
+                    extras: None,
+                    proxy: proxy.cloned(),
+                })
+            };
         command_tx
             .send(update(None, None))
             .await

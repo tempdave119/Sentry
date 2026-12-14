@@ -8,10 +8,10 @@ use reqwest::RequestBuilder;
 use rustc_hash::FxHashMap;
 use tracing::debug;
 
-use crate::extractor::default::{DEFAULT_MOBILE_UA, DEFAULT_UA};
-use crate::extractor::error::ExtractorError;
-use crate::media::media_info::MediaInfo;
-use crate::media::stream_info::StreamInfo;
+use sentry_platform_api::extractor::default::{DEFAULT_MOBILE_UA, DEFAULT_UA};
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::media::media_info::MediaInfo;
+use sentry_platform_api::media::stream_info::StreamInfo;
 
 use super::abogus::ABogus;
 use super::apis::{
@@ -82,7 +82,7 @@ pub(super) struct DouyinRequest<'a> {
     pc_is_app_only: bool,
     pc_is_web_offline: bool,
     auto_fetched_ttwid: Option<String>,
-    pub(super) platform_metadata: Option<crate::media::PlatformMetadata>,
+    pub(super) platform_metadata: Option<sentry_platform_api::media::PlatformMetadata>,
     endpoints: DouyinEndpoints,
 }
 
@@ -1012,7 +1012,7 @@ fn is_upgraded_web_enter_streams(streams: &[StreamInfo]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::media::formats::{MediaFormat, StreamFormat};
+    use sentry_platform_api::media::formats::{MediaFormat, StreamFormat};
     use serde_json::json;
 
     fn make_stream(sdk_key: &str, url: &str) -> StreamInfo {

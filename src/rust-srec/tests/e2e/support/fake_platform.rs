@@ -28,11 +28,11 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use bytes::Bytes;
 use futures::channel::mpsc;
-use platforms_parser::extractor::batch_status::{BatchPresence, BatchStatusProbe};
-use platforms_parser::extractor::error::ExtractorError;
-use platforms_parser::extractor::factory::register_platform;
-use platforms_parser::extractor::platform_extractor::{Extractor, PlatformExtractor};
-use platforms_parser::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
+use sentry_platform_api::extractor::batch_status::{BatchPresence, BatchStatusProbe};
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::extractor::platform_extractor::{Extractor, PlatformExtractor};
+use sentry_platform_api::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
+use sentry_platform_api::{PlatformPlugin, register_plugin};
 use serde_json::{Map, Value, json};
 
 use super::http::ReceivedRequest;
@@ -73,21 +73,46 @@ const ERROR_KINDS: [&str; 17] = [
 fn register() {
     static REGISTER: Once = Once::new();
     REGISTER.call_once(|| {
-        let regex = regex::Regex::new(URL_PATTERN).expect("valid fake platform URL pattern");
-        register_platform(
-            FAKE_PLATFORM_NAME,
-            regex,
-            |url, client, cookies, _extras| {
-                let mut extractor = Extractor::new(FAKE_PLATFORM_NAME, url, client);
-                if let Some(cookies) = cookies {
-                    extractor.set_cookies_from_string(&cookies);
-                }
-                Box::new(FakeExtractor { extractor })
-            },
-            Some(&FakeBatchProbe),
-        )
-        .expect("register the fake platform");
+        register_plugin(std::sync::Arc::new(FakePlatformPlugin))
+            .expect("register the fake platform plugin");
     });
+}
+
+struct FakePlatformPlugin;
+
+impl PlatformPlugin for FakePlatformPlugin {
+    fn id(&self) -> &'static str {
+        "fake"
+    }
+
+    fn display_name(&self) -> &'static str {
+        FAKE_PLATFORM_NAME
+    }
+
+    fn matches_url(&self, url: &str) -> bool {
+        static URL_REGEX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(URL_PATTERN).expect("valid fake platform URL pattern")
+        });
+        URL_REGEX.is_match(url)
+    }
+
+    fn create_extractor(
+        &self,
+        url: String,
+        client: reqwest::Client,
+        cookies: Option<String>,
+        _extras: Option<serde_json::Value>,
+    ) -> Box<dyn PlatformExtractor> {
+        let mut extractor = Extractor::new(FAKE_PLATFORM_NAME, url, client);
+        if let Some(cookies) = cookies {
+            extractor.set_cookies_from_string(&cookies);
+        }
+        Box::new(FakeExtractor { extractor })
+    }
+
+    fn batch_probe(&self) -> Option<&'static dyn BatchStatusProbe> {
+        Some(&FakeBatchProbe)
+    }
 }
 
 struct FakeBatchProbe;
@@ -101,7 +126,7 @@ impl BatchStatusProbe for FakeBatchProbe {
     fn key_for_url(
         &self,
         url: &str,
-        metadata: Option<&platforms_parser::media::PlatformMetadata>,
+        metadata: Option<&sentry_platform_api::media::PlatformMetadata>,
     ) -> Option<String> {
         let (origin, room) = url.strip_prefix("http://")?.split_once(PATH_PREFIX)?;
         if room.starts_with("identity-") {
@@ -176,7 +201,7 @@ impl PlatformExtractor for FakeExtractor {
             .next()
             .is_some_and(|room| room.starts_with("identity-"))
         {
-            info.platform_metadata = Some(platforms_parser::media::PlatformMetadata {
+            info.platform_metadata = Some(sentry_platform_api::media::PlatformMetadata {
                 platform: "fake".into(),
                 schema_version: 1,
                 data: json!({"url": self.extractor.url}),
@@ -201,7 +226,7 @@ impl PlatformExtractor for FakeExtractor {
 
     fn set_platform_metadata(
         &mut self,
-        metadata: Option<platforms_parser::media::PlatformMetadata>,
+        metadata: Option<sentry_platform_api::media::PlatformMetadata>,
     ) {
         if let Some(metadata) = metadata
             && let Ok(encoded) = serde_json::to_string(&metadata)
@@ -243,7 +268,7 @@ fn media_info(page_url: &str, status: &Value) -> MediaInfo {
                 .collect()
         });
     let unrecordable = status.get("unrecordable").cloned().and_then(|value| {
-        serde_json::from_value::<platforms_parser::media::UnrecordableInfo>(value).ok()
+        serde_json::from_value::<sentry_platform_api::media::UnrecordableInfo>(value).ok()
     });
     MediaInfo::builder(
         page_url,

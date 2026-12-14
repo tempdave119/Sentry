@@ -22,6 +22,7 @@ use tracing_subscriber::{filter::EnvFilter, fmt, prelude::*};
 
 #[tokio::main]
 async fn main() {
+    sentry_plugin_douyin::install();
     let args = Args::parse();
     let output_format = args.output_format();
     let result = run(args).await;

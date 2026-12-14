@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once};
 
-use platforms_parser::danmaku::registry::register_provider;
-use platforms_parser::danmaku::{
+use sentry_platform_api::danmaku::registry::register_provider;
+use sentry_platform_api::danmaku::{
     ConnectionConfig, DanmakuError, DanmuConnection, DanmuControlEvent, DanmuItem, DanmuMessage,
     DanmuProvider, DanmuStream, Result as DanmakuResult,
 };

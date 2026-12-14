@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use platforms_parser::danmaku::DanmuProxy;
+use sentry_platform_api::danmaku::DanmuProxy;
 
 use crate::Error;
 use crate::danmu::DanmuStatistics;

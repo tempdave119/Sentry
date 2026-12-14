@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 
 use jiff::Timestamp;
-use platforms_parser::extractor::error::ExtractorError;
-use platforms_parser::extractor::factory::{ExtractorFactory, ExtractorSelection};
-use platforms_parser::extractor::platform_extractor::PlatformExtractor;
+use sentry_platform_api::extractor::error::ExtractorError;
+use sentry_platform_api::extractor::platform_extractor::PlatformExtractor;
+use sentry_platform_api::{ExtractorFactory, ExtractorSelection};
 use serde::{Deserialize, Serialize};
 use tracing::{debug, trace, warn};
 
@@ -20,13 +20,13 @@ use srec_core::domain::streamer::{UnrecordableInfo, UnrecordableReason};
 use srec_core::utils::http_client::ClientCache;
 
 /// Re-export StreamInfo from platforms_parser for convenience.
-pub use platforms_parser::media::StreamInfo;
+pub use sentry_platform_api::media::StreamInfo;
 
 /// Extraction observations retained independently of recording eligibility.
 #[derive(Debug, Clone)]
 pub struct DetectionResult {
     pub status: LiveStatus,
-    pub platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
+    pub platform_metadata: Option<sentry_platform_api::media::PlatformMetadata>,
     pub unrecordable: Option<UnrecordableInfo>,
 }
 
@@ -47,18 +47,18 @@ impl From<LiveStatus> for DetectionResult {
     }
 }
 
-fn convert_unrecordable(info: platforms_parser::media::UnrecordableInfo) -> UnrecordableInfo {
+fn convert_unrecordable(info: sentry_platform_api::media::UnrecordableInfo) -> UnrecordableInfo {
     let reason = match info.reason {
-        platforms_parser::media::UnrecordableReason::Banned => UnrecordableReason::Banned,
-        platforms_parser::media::UnrecordableReason::Hidden => UnrecordableReason::Hidden,
-        platforms_parser::media::UnrecordableReason::PasswordProtected => {
+        sentry_platform_api::media::UnrecordableReason::Banned => UnrecordableReason::Banned,
+        sentry_platform_api::media::UnrecordableReason::Hidden => UnrecordableReason::Hidden,
+        sentry_platform_api::media::UnrecordableReason::PasswordProtected => {
             UnrecordableReason::PasswordProtected
         }
-        platforms_parser::media::UnrecordableReason::DrmProtected => {
+        sentry_platform_api::media::UnrecordableReason::DrmProtected => {
             UnrecordableReason::DrmProtected
         }
-        platforms_parser::media::UnrecordableReason::Forbidden => UnrecordableReason::Forbidden,
-        platforms_parser::media::UnrecordableReason::PermissionRestricted => {
+        sentry_platform_api::media::UnrecordableReason::Forbidden => UnrecordableReason::Forbidden,
+        sentry_platform_api::media::UnrecordableReason::PermissionRestricted => {
             UnrecordableReason::PermissionRestricted
         }
     };
@@ -255,7 +255,7 @@ pub struct CheckContext<'a> {
     /// Platform-specific extractor options, merged from all config layers.
     pub platform_extras: Option<serde_json::Value>,
     /// Fresh stored platform metadata for the streamer, if any.
-    pub platform_metadata: Option<&'a platforms_parser::media::PlatformMetadata>,
+    pub platform_metadata: Option<&'a sentry_platform_api::media::PlatformMetadata>,
     /// How the extractor connects.
     pub proxy: &'a ProxyTarget,
     /// Which extractor resolves the stream URL.
@@ -494,7 +494,7 @@ impl StreamDetector {
         streamer: &StreamerMetadata,
         selection_config: Option<&StreamSelectionConfig>,
         extractor: &dyn PlatformExtractor,
-        mut media_info: platforms_parser::media::MediaInfo,
+        mut media_info: sentry_platform_api::media::MediaInfo,
         unrecordable: Option<&UnrecordableInfo>,
     ) -> Result<LiveStatus> {
         trace!(
@@ -829,24 +829,24 @@ async fn resolve_candidates(
 mod tests {
     use super::*;
 
-    use platforms_parser::media::{StreamFormat, formats::MediaFormat};
+    use sentry_platform_api::media::{StreamFormat, formats::MediaFormat};
 
     struct FakeExtractor {
-        base: platforms_parser::extractor::platform_extractor::Extractor,
+        base: sentry_platform_api::extractor::platform_extractor::Extractor,
         media: std::sync::Mutex<
-            Option<std::result::Result<platforms_parser::media::MediaInfo, ExtractorError>>,
+            Option<std::result::Result<sentry_platform_api::media::MediaInfo, ExtractorError>>,
         >,
         urls: std::sync::Mutex<std::collections::VecDeque<std::result::Result<(), ExtractorError>>>,
     }
 
     impl FakeExtractor {
         fn new(
-            media: std::result::Result<platforms_parser::media::MediaInfo, ExtractorError>,
+            media: std::result::Result<sentry_platform_api::media::MediaInfo, ExtractorError>,
             urls: Vec<std::result::Result<(), ExtractorError>>,
         ) -> Self {
             srec_core::utils::http_client::install_rustls_provider();
             Self {
-                base: platforms_parser::extractor::platform_extractor::Extractor::new(
+                base: sentry_platform_api::extractor::platform_extractor::Extractor::new(
                     "fixture",
                     "https://example.com/channel",
                     reqwest::Client::new(),
@@ -859,13 +859,13 @@ mod tests {
 
     #[async_trait::async_trait]
     impl PlatformExtractor for FakeExtractor {
-        fn get_extractor(&self) -> &platforms_parser::extractor::platform_extractor::Extractor {
+        fn get_extractor(&self) -> &sentry_platform_api::extractor::platform_extractor::Extractor {
             &self.base
         }
 
         async fn extract(
             &self,
-        ) -> std::result::Result<platforms_parser::media::MediaInfo, ExtractorError> {
+        ) -> std::result::Result<sentry_platform_api::media::MediaInfo, ExtractorError> {
             self.media.lock().unwrap().take().unwrap()
         }
 
@@ -888,7 +888,7 @@ mod tests {
             };
             let extractor = if during_resolution {
                 FakeExtractor::new(
-                    Ok(platforms_parser::media::MediaInfo::builder(
+                    Ok(sentry_platform_api::media::MediaInfo::builder(
                         "https://example.com/channel",
                         "fixture",
                         "fixture",
@@ -910,7 +910,7 @@ mod tests {
             );
         }
         let extractor = FakeExtractor::new(
-            Ok(platforms_parser::media::MediaInfo::builder(
+            Ok(sentry_platform_api::media::MediaInfo::builder(
                 "https://example.com/channel",
                 "fixture",
                 "fixture",
@@ -947,7 +947,7 @@ mod tests {
         for error in failures {
             let category = error.category();
             let extractor = FakeExtractor::new(
-                Ok(platforms_parser::media::MediaInfo::empty()),
+                Ok(sentry_platform_api::media::MediaInfo::empty()),
                 vec![Err(error), Ok(())],
             );
             let result = resolve_candidates(&extractor, &[&stream, &stream])
@@ -966,7 +966,7 @@ mod tests {
     async fn candidate_failures_are_errors_but_positive_offline_is_terminal() {
         let stream = create_test_stream();
         let extractor = FakeExtractor::new(
-            Ok(platforms_parser::media::MediaInfo::empty()),
+            Ok(sentry_platform_api::media::MediaInfo::empty()),
             vec![
                 Err(ExtractorError::ValidationError("bad candidate".into())),
                 Err(ExtractorError::Other("transport failure".into())),
@@ -981,7 +981,7 @@ mod tests {
             crate::Error::Extractor(_)
         ));
         let extractor = FakeExtractor::new(
-            Ok(platforms_parser::media::MediaInfo::empty()),
+            Ok(sentry_platform_api::media::MediaInfo::empty()),
             vec![Err(ExtractorError::NoStreamsFound), Ok(())],
         );
         let error = resolve_candidates(&extractor, &[&stream, &stream])
@@ -1007,7 +1007,7 @@ mod tests {
         .format_opt_in(true)
         .build();
         let extractor = FakeExtractor::new(
-            Ok(platforms_parser::media::MediaInfo::builder(
+            Ok(sentry_platform_api::media::MediaInfo::builder(
                 "https://example.com/channel",
                 "fixture",
                 "fixture",
@@ -1031,7 +1031,7 @@ mod tests {
             "https://example.com/channel",
             "fixture-platform",
         ));
-        let metadata = platforms_parser::media::PlatformMetadata {
+        let metadata = sentry_platform_api::media::PlatformMetadata {
             platform: "fixture".into(),
             schema_version: 1,
             data: serde_json::json!({"user_id":"456"}),
@@ -1046,7 +1046,7 @@ mod tests {
         ] {
             let has_streams = !streams.is_empty();
             let extractor = FakeExtractor::new(
-                Ok(platforms_parser::media::MediaInfo::builder(
+                Ok(sentry_platform_api::media::MediaInfo::builder(
                     &streamer.url,
                     "fixture",
                     "fixture",

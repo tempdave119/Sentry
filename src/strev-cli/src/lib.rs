@@ -5,4 +5,4 @@
 //! for feature/doctype validation.
 
 #[doc(hidden)]
-pub use platforms_parser;
+pub use sentry_platform_api;

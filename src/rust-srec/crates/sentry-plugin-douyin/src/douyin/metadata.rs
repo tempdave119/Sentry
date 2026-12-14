@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::media::PlatformMetadata;
+use sentry_platform_api::media::PlatformMetadata;
 
 #[derive(Deserialize, Serialize)]
 pub(super) struct DouyinMetadataV1 {
