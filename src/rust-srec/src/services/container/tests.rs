@@ -1,0 +1,639 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use async_trait::async_trait;
+use tokio::io::AsyncWriteExt;
+use tokio::sync::{Notify, mpsc};
+
+use super::{ServiceContainer, ServiceContainerConfig};
+use crate::danmu::test_support::FakeProvider;
+use crate::danmu::{CollectionSpec, ProviderRegistry};
+use crate::database::models::{LiveSessionDbModel, StreamerDbModel};
+use crate::database::repositories::{
+    SessionRepository, SqlxSessionRepository, SqlxStreamerRepository, StreamerRepository,
+};
+use crate::domain::{Priority, StreamerState};
+use crate::downloader::engine::{EngineStartError, EngineType};
+use crate::downloader::{
+    DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, DownloadManagerConfig,
+    DownloadManagerEvent, DownloadProgressEvent, DownloadProtocol, DownloadStopCause,
+    DownloadTerminalEvent, EngineEndSignal, SegmentEvent, SegmentInfo,
+};
+use crate::recorder::actor::startup_task::spawn_startup_task;
+use crate::recorder::{
+    AttemptStartSpec, DbCommitOp, DbCommitOutcome, LiveProbePayload, SessionStartDisposition,
+};
+
+const SHUTDOWN_STREAMER_ID: &str = "shutdown-tracer-streamer";
+const SHUTDOWN_SESSION_ID: &str = "shutdown-tracer-session";
+const OPEN_SEGMENT_BYTES: &[u8] = b"recording";
+const FINAL_SEGMENT_BYTES: &[u8] = b"-finalized";
+const EXPECTED_SEGMENT_BYTES: &[u8] = b"recording-finalized";
+
+#[derive(Clone)]
+struct ShutdownFlushEngine {
+    segment_path: PathBuf,
+    started: Arc<Notify>,
+}
+
+#[async_trait]
+impl DownloadEngine for ShutdownFlushEngine {
+    fn engine_type(&self) -> EngineType {
+        EngineType::Ffmpeg
+    }
+
+    async fn run(&self, handle: Arc<DownloadHandle>) -> std::result::Result<(), EngineStartError> {
+        let started_at = jiff::Timestamp::now();
+        let mut file = tokio::fs::File::create(&self.segment_path)
+            .await
+            .map_err(|error| {
+                EngineStartError::new(
+                    DownloadFailureKind::Io,
+                    format!("failed to create shutdown tracer segment: {error}"),
+                )
+            })?;
+        file.write_all(OPEN_SEGMENT_BYTES).await.map_err(|error| {
+            EngineStartError::new(
+                DownloadFailureKind::Io,
+                format!("failed to write shutdown tracer segment: {error}"),
+            )
+        })?;
+        file.flush().await.map_err(|error| {
+            EngineStartError::new(
+                DownloadFailureKind::Io,
+                format!("failed to flush shutdown tracer segment: {error}"),
+            )
+        })?;
+        handle
+            .event_tx
+            .send(SegmentEvent::SegmentStarted {
+                path: self.segment_path.clone(),
+                sequence: 0,
+                started_at,
+            })
+            .await
+            .map_err(|error| {
+                EngineStartError::new(
+                    DownloadFailureKind::Other,
+                    format!("failed to emit shutdown tracer segment start: {error}"),
+                )
+            })?;
+        self.started.notify_one();
+
+        handle.cancellation_token.cancelled().await;
+
+        file.write_all(FINAL_SEGMENT_BYTES).await.map_err(|error| {
+            EngineStartError::new(
+                DownloadFailureKind::Io,
+                format!("failed to finalize shutdown tracer segment: {error}"),
+            )
+        })?;
+        file.flush().await.map_err(|error| {
+            EngineStartError::new(
+                DownloadFailureKind::Io,
+                format!("failed to flush finalized shutdown tracer segment: {error}"),
+            )
+        })?;
+        file.sync_all().await.map_err(|error| {
+            EngineStartError::new(
+                DownloadFailureKind::Io,
+                format!("failed to sync finalized shutdown tracer segment: {error}"),
+            )
+        })?;
+        drop(file);
+
+        let size_bytes = tokio::fs::metadata(&self.segment_path)
+            .await
+            .map_err(|error| {
+                EngineStartError::new(
+                    DownloadFailureKind::Io,
+                    format!("failed to stat finalized shutdown tracer segment: {error}"),
+                )
+            })?
+            .len();
+        handle
+            .event_tx
+            .send(SegmentEvent::SegmentCompleted(SegmentInfo {
+                path: self.segment_path.clone(),
+                duration_secs: 1.0,
+                size_bytes,
+                index: 0,
+                started_at: Some(started_at),
+                completed_at: jiff::Timestamp::now(),
+                split_reason: None,
+            }))
+            .await
+            .map_err(|error| {
+                EngineStartError::new(
+                    DownloadFailureKind::Other,
+                    format!("failed to emit shutdown tracer segment completion: {error}"),
+                )
+            })?;
+        handle
+            .event_tx
+            .send(SegmentEvent::DownloadCompleted {
+                total_bytes: size_bytes,
+                total_duration_secs: 1.0,
+                total_segments: 1,
+                engine_signal: EngineEndSignal::CleanDisconnect,
+            })
+            .await
+            .map_err(|error| {
+                EngineStartError::new(
+                    DownloadFailureKind::Other,
+                    format!("failed to emit shutdown tracer terminal event: {error}"),
+                )
+            })?;
+        Ok(())
+    }
+
+    fn is_available(&self) -> bool {
+        true
+    }
+
+    fn version(&self) -> Option<String> {
+        Some("shutdown-tracer".to_string())
+    }
+}
+
+#[tokio::test]
+async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_close() {
+    let temp_dir = tempfile::tempdir().expect("test directory should initialize");
+    let database_path = temp_dir.path().join("shutdown-tracer.sqlite");
+    let database_url = format!("sqlite:{}?mode=rwc", database_path.to_string_lossy());
+    let output_dir = temp_dir.path().join("recordings");
+    let segment_path = output_dir.join("segment-0.flv");
+    let segment_path_string = segment_path.to_string_lossy().into_owned();
+    let expected_size = 19;
+    let danmu_path = segment_path.with_extension("xml");
+
+    srec_sqlite::test_support::write_migrated_database(&database_path).await;
+    let (pool, write_pool) = crate::database::init_database_pools(&database_url)
+        .await
+        .expect("test database pools should initialize");
+    let paired_segment_pipeline = crate::database::models::DagPipelineDefinition::new(
+        "Shutdown Paired Segment Pipeline",
+        vec![crate::database::models::DagStep::new(
+            "record-final-segment",
+            crate::database::models::PipelineStep::Inline {
+                processor: "execute".to_string(),
+                config: serde_json::json!({
+                    "command": if cfg!(windows) { "exit /B 0" } else { "true" }
+                }),
+            },
+        )],
+    );
+    let paired_segment_pipeline_json =
+        serde_json::to_string(&paired_segment_pipeline).expect("test pipeline should serialize");
+    let updated = sqlx::query(
+        "UPDATE global_config \
+         SET min_segment_size_bytes = 0, auto_thumbnail = FALSE, record_danmu = TRUE, paired_segment_pipeline = ? \
+         WHERE id = 'global-configuration'",
+    )
+    .bind(paired_segment_pipeline_json)
+    .execute(&write_pool)
+    .await
+    .expect("shutdown tracer config should update");
+    assert_eq!(updated.rows_affected(), 1);
+
+    let mut streamer = StreamerDbModel::new(
+        "Shutdown tracer",
+        "https://example.com/shutdown-tracer",
+        "platform-twitch",
+    );
+    streamer.id = SHUTDOWN_STREAMER_ID.to_string();
+    streamer.state = StreamerState::Live.as_str().to_string();
+    SqlxStreamerRepository::new(pool.clone(), write_pool.clone())
+        .create_streamer(&streamer)
+        .await
+        .expect("shutdown tracer streamer should persist");
+
+    let mut session = LiveSessionDbModel::new(SHUTDOWN_STREAMER_ID);
+    session.id = SHUTDOWN_SESSION_ID.to_string();
+    SqlxSessionRepository::new(pool.clone(), write_pool.clone())
+        .create_session(&session)
+        .await
+        .expect("shutdown tracer session should persist");
+
+    let (_danmu_items_tx, danmu_items_rx) = mpsc::channel(8);
+    let mut providers = ProviderRegistry::new();
+    providers.register(Arc::new(FakeProvider::new(vec![danmu_items_rx])));
+
+    let container = ServiceContainer::with_full_config_and_danmu_providers(
+        pool,
+        write_pool,
+        ServiceContainerConfig {
+            cache_ttl: Duration::from_secs(60),
+            event_capacity: 8,
+            download_config: DownloadManagerConfig::default(),
+            pipeline_config: crate::pipeline::PipelineManagerConfig::default(),
+            state_dir: Some(temp_dir.path().to_path_buf()),
+        },
+        providers,
+    )
+    .await
+    .expect("service container should initialize");
+
+    container.pipeline_manager.clone().start();
+    let download_rx = container
+        .download_coordination_receiver
+        .lock()
+        .take()
+        .expect("download coordination receiver should exist");
+    container
+        .actor_registry
+        .spawn_download_bridges(download_rx, &container.task_supervisor);
+    let danmu_rx = container
+        .danmu_coordination_receiver
+        .lock()
+        .take()
+        .expect("danmu coordination receiver should exist");
+    container
+        .actor_registry
+        .spawn_danmu_bridge(danmu_rx, &container.task_supervisor);
+    container
+        .danmu_service
+        .start_collection(CollectionSpec {
+            session_id: SHUTDOWN_SESSION_ID.to_string(),
+            streamer_id: SHUTDOWN_STREAMER_ID.to_string(),
+            streamer_url: FakeProvider::URL.to_string(),
+            cookies: None,
+            extras: None,
+            proxy: None,
+            statistics: crate::domain::DanmuStatisticsConfig::default(),
+        })
+        .await
+        .expect("shutdown tracer danmu collection should start");
+
+    let started = Arc::new(Notify::new());
+    container
+        .download_manager
+        .register_engine(Arc::new(ShutdownFlushEngine {
+            segment_path: segment_path.clone(),
+            started: started.clone(),
+        }));
+    let mut events = container.download_manager.subscribe();
+    let download_id = container
+        .download_manager
+        .start_download(
+            DownloadConfig::new(
+                "https://example.invalid/live.flv",
+                output_dir.clone(),
+                SHUTDOWN_STREAMER_ID,
+                "Shutdown tracer",
+                SHUTDOWN_SESSION_ID,
+            )
+            .with_protocol(DownloadProtocol::Flv),
+            Some("ffmpeg".to_string()),
+            false,
+        )
+        .await
+        .expect("shutdown tracer download should start");
+    tokio::time::timeout(Duration::from_secs(5), started.notified())
+        .await
+        .expect("shutdown tracer engine should open its segment");
+    assert_eq!(container.download_manager.active_count(), 1);
+
+    // A collection that ended earlier in the run reaches `shutdown_until`
+    // as a `runtime_failures` entry. Only `shutdown_failures` may make
+    // `shutdown_with_grace_period` return `Err`.
+    container.danmu_service.seed_runtime_failure_for_test(
+        "danmu collection earlier-session failed: websocket connect timed out".to_string(),
+    );
+
+    tokio::time::timeout(
+        Duration::from_secs(10),
+        container.shutdown_with_grace_period(Duration::from_secs(10)),
+    )
+    .await
+    .expect("service container shutdown should complete within its deadline")
+    .expect("service container should shut down gracefully");
+
+    assert_eq!(container.download_manager.active_count(), 0);
+    assert!(container.pool.is_closed());
+    assert!(container.write_pool.is_closed());
+    assert_eq!(
+        tokio::fs::read(&segment_path)
+            .await
+            .expect("finalized segment should exist"),
+        EXPECTED_SEGMENT_BYTES
+    );
+    let xml = tokio::fs::read_to_string(&danmu_path)
+        .await
+        .expect("finalized danmu segment should exist");
+    assert!(xml.trim_end().ends_with("</i>"));
+    let renamed_segment_path = output_dir.join("segment-0-renamed.flv");
+    tokio::fs::rename(&segment_path, &renamed_segment_path)
+        .await
+        .expect("finalized segment should be renamable after shutdown");
+    tokio::fs::rename(&renamed_segment_path, &segment_path)
+        .await
+        .expect("renamed segment should move back to its persisted path");
+
+    let mut segment_completed_positions = Vec::new();
+    let mut terminal_positions = Vec::new();
+    let mut event_position = 0;
+    loop {
+        match events.try_recv() {
+            Ok(DownloadManagerEvent::Progress(DownloadProgressEvent::SegmentCompleted {
+                download_id: event_download_id,
+                session_id,
+                segment_path: event_segment_path,
+                segment_index,
+                ..
+            })) => {
+                assert_eq!(event_download_id, download_id);
+                assert_eq!(session_id, SHUTDOWN_SESSION_ID);
+                assert_eq!(event_segment_path, segment_path_string);
+                assert_eq!(segment_index, 0);
+                segment_completed_positions.push(event_position);
+            }
+            Ok(DownloadManagerEvent::Terminal(DownloadTerminalEvent::Cancelled {
+                download_id: event_download_id,
+                session_id,
+                cause,
+                ..
+            })) => {
+                assert_eq!(event_download_id, download_id);
+                assert_eq!(session_id, SHUTDOWN_SESSION_ID);
+                assert_eq!(cause, DownloadStopCause::Shutdown);
+                terminal_positions.push(event_position);
+            }
+            Ok(DownloadManagerEvent::Terminal(terminal)) => {
+                panic!("unexpected shutdown tracer terminal event: {terminal:?}");
+            }
+            Ok(DownloadManagerEvent::Progress(_)) => {}
+            Err(
+                tokio::sync::broadcast::error::TryRecvError::Empty
+                | tokio::sync::broadcast::error::TryRecvError::Closed,
+            ) => break,
+            Err(tokio::sync::broadcast::error::TryRecvError::Lagged(skipped)) => {
+                panic!("shutdown tracer event receiver lagged by {skipped}");
+            }
+        }
+        event_position += 1;
+    }
+    assert_eq!(segment_completed_positions.len(), 1);
+    assert_eq!(terminal_positions.len(), 1);
+    assert!(segment_completed_positions[0] < terminal_positions[0]);
+
+    let (reopened_pool, reopened_write_pool) = crate::database::init_database_pools(&database_url)
+        .await
+        .expect("closed shutdown tracer database should reopen");
+    let session_repo =
+        SqlxSessionRepository::new(reopened_pool.clone(), reopened_write_pool.clone());
+
+    let outputs = session_repo
+        .get_media_outputs_for_session(SHUTDOWN_SESSION_ID)
+        .await
+        .expect("shutdown tracer outputs should load");
+    assert_eq!(outputs.len(), 2);
+    let video_output = outputs
+        .iter()
+        .find(|output| output.file_type == "VIDEO")
+        .expect("video output should persist");
+    assert_eq!(video_output.file_path, segment_path_string);
+    assert_eq!(video_output.size_bytes, expected_size);
+    let danmu_output = outputs
+        .iter()
+        .find(|output| output.file_type == "DANMU_XML")
+        .expect("danmu XML output should persist");
+    assert_eq!(
+        danmu_output.file_path,
+        danmu_path.to_string_lossy().into_owned()
+    );
+    assert!(danmu_output.size_bytes > 0);
+
+    let segments = session_repo
+        .list_session_segments_for_session(SHUTDOWN_SESSION_ID, 10)
+        .await
+        .expect("shutdown tracer segments should load");
+    assert_eq!(segments.len(), 1);
+    assert_eq!(segments[0].segment_index, 0);
+    assert_eq!(segments[0].file_path, segment_path_string);
+    assert_eq!(segments[0].size_bytes, expected_size);
+    let next_segment_index = session_repo
+        .next_session_segment_index(SHUTDOWN_SESSION_ID)
+        .await
+        .expect("next segment index should load");
+    assert_eq!(next_segment_index, 1);
+    let dag_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM dag_execution \
+         WHERE session_id = ? AND dag_definition LIKE '%Shutdown Paired Segment Pipeline%'",
+    )
+    .bind(SHUTDOWN_SESSION_ID)
+    .fetch_one(&reopened_pool)
+    .await
+    .expect("shutdown tracer DAG count should load");
+    assert_eq!(
+        dag_count, 1,
+        "the final paired-segment DAG must be created once"
+    );
+    let all_dag_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM dag_execution WHERE session_id = ?")
+            .bind(SHUTDOWN_SESSION_ID)
+            .fetch_one(&reopened_pool)
+            .await
+            .expect("shutdown tracer total DAG count should load");
+    assert_eq!(
+        all_dag_count, 1,
+        "shutdown must not duplicate the paired-segment DAG"
+    );
+    let dag_statuses: Vec<String> = sqlx::query_scalar(
+        "SELECT status FROM dag_execution WHERE session_id = ? ORDER BY created_at",
+    )
+    .bind(SHUTDOWN_SESSION_ID)
+    .fetch_all(&reopened_pool)
+    .await
+    .expect("shutdown tracer DAG statuses should load");
+    assert_eq!(dag_statuses, vec!["COMPLETED"]);
+    let job_statuses: Vec<String> =
+        sqlx::query_scalar("SELECT status FROM job WHERE session_id = ? ORDER BY created_at")
+            .bind(SHUTDOWN_SESSION_ID)
+            .fetch_all(&reopened_pool)
+            .await
+            .expect("shutdown tracer job statuses should load");
+    assert_eq!(
+        job_statuses,
+        vec!["COMPLETED"],
+        "the configured paired-segment job must execute exactly once"
+    );
+
+    let active_session = session_repo
+        .get_active_session_for_streamer(SHUTDOWN_STREAMER_ID)
+        .await
+        .expect("active shutdown tracer session should load")
+        .expect("shutdown should preserve the active session");
+    assert_eq!(active_session.id, SHUTDOWN_SESSION_ID);
+    assert!(active_session.end_time.is_none());
+
+    let resumed_output_dir = output_dir.to_string_lossy().into_owned();
+    let updated = sqlx::query(
+        "UPDATE global_config \
+         SET record_danmu = FALSE, default_download_engine = 'ffmpeg', output_folder = ? \
+         WHERE id = 'global-configuration'",
+    )
+    .bind(&resumed_output_dir)
+    .execute(&reopened_write_pool)
+    .await
+    .expect("resume probe config should update");
+    assert_eq!(updated.rows_affected(), 1);
+
+    let resumed_container = ServiceContainer::with_full_config(
+        reopened_pool.clone(),
+        reopened_write_pool.clone(),
+        ServiceContainerConfig {
+            cache_ttl: Duration::from_secs(60),
+            event_capacity: 8,
+            download_config: DownloadManagerConfig::default(),
+            pipeline_config: crate::pipeline::PipelineManagerConfig::default(),
+            state_dir: Some(temp_dir.path().to_path_buf()),
+        },
+    )
+    .await
+    .expect("resumed service container should initialize");
+    resumed_container
+        .streamer_manager
+        .hydrate()
+        .await
+        .expect("resumed streamer metadata should hydrate");
+    let resumed_download_rx = resumed_container
+        .download_coordination_receiver
+        .lock()
+        .take()
+        .expect("resumed download coordination receiver should exist");
+    resumed_container
+        .actor_registry
+        .spawn_download_bridges(resumed_download_rx, &resumed_container.task_supervisor);
+
+    let resumed_segment_path = output_dir.join("segment-1.flv");
+    let resumed_started = Arc::new(Notify::new());
+    resumed_container
+        .download_manager
+        .register_engine(Arc::new(ShutdownFlushEngine {
+            segment_path: resumed_segment_path,
+            started: resumed_started.clone(),
+        }));
+    let mut resumed_events = resumed_container.download_manager.subscribe();
+    let resume_streams = vec![
+        platforms_parser::media::StreamInfo::builder(
+            "https://example.invalid/resumed.flv",
+            platforms_parser::media::StreamFormat::Flv,
+            platforms_parser::media::formats::MediaFormat::Flv,
+        )
+        .build(),
+    ];
+
+    let resumed_outcome = resumed_container
+        .actor_registry
+        .store()
+        .commit(DbCommitOp::StartOrResumeSession {
+            streamer_id: SHUTDOWN_STREAMER_ID.to_string(),
+            streamer_name: "Shutdown tracer".to_string(),
+            title: "Resumed shutdown tracer".to_string(),
+            category: None,
+            current_avatar: None,
+            new_avatar: None,
+            cover_url: None,
+            credential_binding: None,
+            now: jiff::Timestamp::now(),
+        })
+        .await
+        .expect("active persisted session should resume through RecorderStore");
+    let DbCommitOutcome::SessionStarted {
+        session_id,
+        disposition: SessionStartDisposition::ReusedActive,
+        ..
+    } = resumed_outcome
+    else {
+        panic!("expected resumed session outcome, got {resumed_outcome:?}");
+    };
+    assert_eq!(session_id, SHUTDOWN_SESSION_ID);
+
+    let (actor_tx, _actor_rx) = mpsc::unbounded_channel();
+    spawn_startup_task(
+        resumed_container
+            .actor_registry
+            .startup_task_deps_for_test(),
+        AttemptStartSpec {
+            attempt_id: 1,
+            session_id: SHUTDOWN_SESSION_ID.to_string(),
+            streamer_id: SHUTDOWN_STREAMER_ID.to_string(),
+            streamer_name: "Shutdown tracer".to_string(),
+            title: "Resumed shutdown tracer".to_string(),
+            payload: Some(LiveProbePayload {
+                title: "Resumed shutdown tracer".to_string(),
+                category: None,
+                avatar: None,
+                cover_url: None,
+                streams: resume_streams,
+                media_headers: None,
+                media_extras: None,
+                credential_binding: None,
+                credential_snapshot: None,
+                next_check_hint: None,
+            }),
+            credential_binding: None,
+            from_hysteresis_resume: true,
+            priority: Priority::Normal,
+            recovered_media_extracted_at: None,
+        },
+        actor_tx,
+    );
+    tokio::time::timeout(Duration::from_secs(5), resumed_started.notified())
+        .await
+        .expect("production resume pipeline should open its segment");
+    let resumed_index = loop {
+        let event = tokio::time::timeout(Duration::from_secs(5), resumed_events.recv())
+            .await
+            .expect("resumed segment start should arrive")
+            .expect("resumed event channel should remain open");
+        if let DownloadManagerEvent::Progress(DownloadProgressEvent::SegmentStarted {
+            segment_index,
+            ..
+        }) = event
+        {
+            break segment_index;
+        }
+    };
+    assert_eq!(resumed_index, 1);
+    resumed_container
+        .shutdown_with_grace_period(Duration::from_secs(10))
+        .await
+        .expect("resumed service container should shut down cleanly");
+    assert!(reopened_pool.is_closed());
+    assert!(reopened_write_pool.is_closed());
+}
+
+/// The disk-space inventory falls back to the directory before the first
+/// `{...}` variable or strftime `%` token of the output folder. Only a
+/// complete, absolute directory counts: `/` alone is too broad and a relative
+/// path anchors to an unpredictable working directory.
+#[test]
+fn static_root_prefix_keeps_only_a_complete_static_directory() {
+    let mut cases = vec![
+        // A literal path trims to its last separator; a trailing one stays.
+        ("/app/output", Some("/app/")),
+        ("/app/output/", Some("/app/output/")),
+        ("/rec/{platform}/{streamer}/%Y%m%d", Some("/rec/")),
+        ("/rec/recordings/%Y-%m-%d", Some("/rec/recordings/")),
+        // The placeholder sits inside a directory name, leaving only `/`.
+        ("/recordings-{streamer}/files", None),
+        ("recordings/{streamer}", None),
+    ];
+    if cfg!(windows) {
+        cases.push((
+            r"C:\Recordings\{platform}\{streamer}",
+            Some(r"C:\Recordings\"),
+        ));
+        cases.push((r"C:\{streamer}", None));
+    }
+    for (template, prefix) in cases {
+        assert_eq!(
+            super::static_root_prefix(template),
+            prefix.map(str::to_string),
+            "{template}"
+        );
+    }
+}

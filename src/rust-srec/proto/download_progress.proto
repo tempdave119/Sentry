@@ -1,0 +1,484 @@
+syntax = "proto3";
+
+package download_progress;
+
+// Event types for WebSocket messages
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  EVENT_TYPE_SNAPSHOT = 1;
+  EVENT_TYPE_DOWNLOAD_META = 2;
+  EVENT_TYPE_DOWNLOAD_METRICS = 3;
+  EVENT_TYPE_SEGMENT_COMPLETED = 4;
+  EVENT_TYPE_DOWNLOAD_COMPLETED = 5;
+  EVENT_TYPE_DOWNLOAD_FAILED = 6;
+  EVENT_TYPE_DOWNLOAD_CANCELLED = 7;
+  EVENT_TYPE_ERROR = 8;
+  EVENT_TYPE_DOWNLOAD_REJECTED = 9;
+  // Emitted once per monitor poll, after the check-history writer task has
+  // committed the row to SQLite. Powers the streamer details page's
+  // check-history strip without polling — same per-streamer subscription
+  // model as the download events above.
+  EVENT_TYPE_STREAMER_CHECK_RECORDED = 10;
+  // A streamer is live and a download has been requested but is
+  // parked waiting for a concurrency slot to free up. Cleared by a
+  // subsequent EVENT_TYPE_DOWNLOAD_META + Started for the same
+  // session, or by EVENT_TYPE_DOWNLOAD_DEQUEUED if the pipeline aborts
+  // before the download starts. Fast-path acquires (slot immediately available)
+  // do NOT emit this — there's no wait worth showing.
+  EVENT_TYPE_DOWNLOAD_QUEUED = 12;
+  // Cleanup signal for a previously-queued pipeline that aborted
+  // before the download starts (cancellation, shutdown, schedule close,
+  // freshness/state re-check).
+  // Frontend clears the streamer's queued badge on receipt.
+  // Fast-path acquires never emit this — they didn't emit
+  // DownloadQueued either.
+  EVENT_TYPE_DOWNLOAD_DEQUEUED = 13;
+  // Upload job lifecycle, published by the pipeline job queue for
+  // upload-kind jobs (rclone). STARTED on dequeue, PROGRESS on each
+  // progress-aggregator flush (coalesced server-side, ~4/s max per job),
+  // TERMINAL on complete/fail/cancel. Frontend keys its uploads store by
+  // job_id: STARTED inserts, PROGRESS patches, TERMINAL removes.
+  // While a job runs, the server repeats its latest PROGRESS (or STARTED,
+  // before any progress) at least every 30 s, so a client can treat a job
+  // silent for longer than that as lost.
+  //
+  // NOTE: enum values and WsMessage oneof field numbers have drifted
+  // (value 11 is a hole); pick each independently. Next free enum: 25.
+  EVENT_TYPE_UPLOAD_STARTED = 14;
+  EVENT_TYPE_UPLOAD_PROGRESS = 15;
+  EVENT_TYPE_UPLOAD_TERMINAL = 16;
+  EVENT_TYPE_DOWNLOAD_SPLIT = 17;
+  // Number of upload jobs waiting for a worker changed.
+  EVENT_TYPE_UPLOAD_QUEUE = 18;
+  // A streamer's credential acquisition started or stopped finding no
+  // usable account, or its reason changed. Narrowed by the streamer
+  // subscription like download events. Current state comes from the
+  // streamer REST responses (`credential_blocked`); this only carries
+  // transitions.
+  EVENT_TYPE_STREAMER_CREDENTIAL_BLOCK = 19;
+  // The set of accounts needing the user (GET /api/credentials/attention)
+  // may have changed. No payload beyond the marker; clients refetch.
+  // Never narrowed by the streamer subscription.
+  EVENT_TYPE_CREDENTIAL_ATTENTION_CHANGED = 20;
+  // Pipeline jobs other than uploads, once they have been PROCESSING for
+  // 10 s; shorter jobs never appear. JOB_STARTED announces the job,
+  // JOB_PROGRESS follows each progress-aggregator flush after that, and
+  // JOB_ENDED marks complete/fail/cancel (it can also arrive for a job that
+  // was never announced; clients ignore it then). Kept alive like uploads:
+  // the latest JOB_PROGRESS, or JOB_STARTED before any, is repeated at
+  // least every 30 s.
+  EVENT_TYPE_JOB_STARTED = 21;
+  EVENT_TYPE_JOB_PROGRESS = 22;
+  EVENT_TYPE_JOB_ENDED = 23;
+  // The Bigo live-notification status
+  // (GET /api/config/platforms/bigo/notifications) may have changed: the
+  // listener's state, a streamer's method or the subscription count. No
+  // payload beyond the marker; clients refetch. Never narrowed by the
+  // streamer subscription.
+  EVENT_TYPE_BIGO_NOTIFICATIONS_CHANGED = 24;
+}
+
+// Server-to-client message envelope
+message WsMessage {
+  EventType event_type = 1;
+  oneof payload {
+    DownloadSnapshot snapshot = 2;
+    DownloadMeta download_meta = 3;
+    DownloadMetrics download_metrics = 4;
+    SegmentCompleted segment_completed = 5;
+    DownloadCompleted download_completed = 6;
+    DownloadFailed download_failed = 7;
+    DownloadCancelled download_cancelled = 8;
+    ErrorPayload error = 9;
+    DownloadRejected download_rejected = 10;
+    StreamerCheckRecorded streamer_check_recorded = 11;
+    DownloadQueued download_queued = 12;
+    DownloadDequeued download_dequeued = 13;
+    UploadStarted upload_started = 14;
+    UploadProgress upload_progress = 15;
+    UploadTerminal upload_terminal = 16;
+    DownloadSplit download_split = 17;
+    UploadQueue upload_queue = 18;
+    StreamerCredentialBlock streamer_credential_block = 19;
+    CredentialAttentionChanged credential_attention_changed = 20;
+    JobStarted job_started = 21;
+    UploadProgress job_progress = 22;
+    JobEnded job_ended = 23;
+    BigoNotificationsChanged bigo_notifications_changed = 24;
+    // Next free oneof field: 25.
+  }
+}
+
+// Client-to-server message for filtering
+message ClientMessage {
+  oneof action {
+    SubscribeRequest subscribe = 1;
+    UnsubscribeRequest unsubscribe = 2;
+  }
+}
+
+message SubscribeRequest {
+  string streamer_id = 1;
+}
+
+message UnsubscribeRequest {}
+
+// Initial snapshot of all active downloads
+message DownloadSnapshot {
+  repeated DownloadState downloads = 1;
+  // Streamers that are live and have a download request parked on
+  // the concurrency queue. Lets a freshly-connecting WS client
+  // restore the "queued" badge without waiting for the next event.
+  repeated DownloadQueued queued = 2;
+  // Upload jobs currently PROCESSING. Lets a (re)connecting client
+  // restore upload indicators — the frontend clears its uploads store
+  // on disconnect, so without this slice an upload started before the
+  // connection would stay invisible until its next PROGRESS event.
+  repeated UploadState uploads = 3;
+  // Upload jobs waiting for a worker; later changes arrive as UPLOAD_QUEUE.
+  uint32 pending_uploads = 4;
+  // Other jobs PROCESSING for 10 s or more, like `uploads`.
+  repeated JobState jobs = 5;
+}
+
+// A complete download state, split into metadata and metrics.
+message DownloadState {
+  DownloadMeta meta = 1;
+  DownloadMetrics metrics = 2;
+}
+
+// Download metadata (low frequency).
+message DownloadMeta {
+  ManualSplitState manual_split = 9;
+  string download_id = 1;
+  string streamer_id = 2;
+  string session_id = 3;
+  string engine_type = 4;
+  int64 started_at_ms = 5;
+  // Monotonic (best-effort) update timestamp to help clients coalesce meta updates.
+  // Clients should ignore meta updates older than what they've already applied.
+  int64 updated_at_ms = 8;
+  // CDN host for this download (host[:port]).
+  string cdn_host = 6;
+  // The actual stream URL being downloaded (may contain signed query params).
+  string download_url = 7;
+}
+
+// Revisions order control changes independently of progress and metadata.
+message ManualSplitState {
+  bool supported = 1;
+  string unavailable_reason = 2;
+  uint64 request_id = 3;
+  uint64 revision = 4;
+  string status = 5;
+  // Set only when status is "expired": no_media, no_keyframe,
+  // no_independent_segment, or finalization_backlog.
+  string expiry_reason = 6;
+}
+
+message DownloadSplit {
+  string download_id = 1;
+  string streamer_id = 2;
+  ManualSplitState state = 3;
+}
+
+// Download metrics (high frequency).
+message DownloadMetrics {
+  string download_id = 1;
+  string status = 2;
+  uint64 bytes_downloaded = 3;
+  double duration_secs = 4;
+  uint64 speed_bytes_per_sec = 5;
+  uint32 segments_completed = 6;
+  double media_duration_secs = 7;
+  double playback_ratio = 8;
+}
+
+// Segment completed event
+message SegmentCompleted {
+  string download_id = 1;
+  string streamer_id = 2;
+  string segment_path = 3;
+  uint32 segment_index = 4;
+  double duration_secs = 5;
+  uint64 size_bytes = 6;
+  string session_id = 7;
+  // Human-readable split reason, empty if none.
+  string split_reason = 8;
+  int64 started_at_ms = 9;
+  int64 completed_at_ms = 10;
+}
+
+// Download completed event
+message DownloadCompleted {
+  string download_id = 1;
+  string streamer_id = 2;
+  string session_id = 3;
+  uint64 total_bytes = 4;
+  double total_duration_secs = 5;
+  uint32 total_segments = 6;
+}
+
+// Download failed event
+message DownloadFailed {
+  string download_id = 1;
+  string streamer_id = 2;
+  string session_id = 3;
+  string error = 4;
+  bool recoverable = 5;
+}
+
+// Download cancelled event
+message DownloadCancelled {
+  string download_id = 1;
+  string streamer_id = 2;
+  string session_id = 3;
+  // Download stop cause (best-effort).
+  // Values are produced by server-side `DownloadStopCause::as_str()`.
+  string cause = 4;
+}
+
+// Download rejected event (rejected before starting).
+message DownloadRejected {
+  string streamer_id = 1;
+  string session_id = 2;
+  string reason = 3;
+  uint64 retry_after_secs = 4;
+  bool recoverable = 5;
+}
+
+// Error payload for service errors
+message ErrorPayload {
+  string code = 1;
+  string message = 2;
+}
+
+// One row of streamer check-history, broadcast immediately after the writer
+// task commits it to SQLite. Mirrors the wire shape of the
+// `StreamerCheckHistoryEntry` REST response — clients use this for live
+// updates and fall back to GET /api/streamers/:id/check-history for the
+// initial backlog.
+//
+// `outcome` is the discriminator (`live`|`offline`|`filtered`|`transient_error`
+// |`fatal_error`). `fatal_kind`, `filter_reason`, and `error_message` are
+// outcome-specific detail; client code should treat empty strings the same as
+// missing (proto3 has no scalar nullability).
+message StreamerCheckRecorded {
+  string streamer_id = 1;
+  // Unix epoch milliseconds (UTC). Matches `live_sessions.start_time` units.
+  int64 checked_at_ms = 2;
+  int32 duration_ms = 3;
+  string outcome = 4;
+  string fatal_kind = 5;
+  string filter_reason = 6;
+  // Truncated transient-error message (≤ 512 chars at write time).
+  string error_message = 7;
+  uint32 streams_extracted = 8;
+  // JSON-encoded selected-stream descriptor:
+  //   { quality, stream_format, media_format, bitrate, codec, fps }
+  // Empty string when `outcome != 'live'`. URL is intentionally omitted.
+  string stream_selected_json = 9;
+  string title = 10;
+  string category = 11;
+  // 0 when the platform doesn't report viewer count (proto3 scalar default).
+  uint64 viewer_count = 12;
+  // JSON-encoded array of every candidate the platform extractor returned
+  // (same per-element shape as `stream_selected_json`). Empty string when
+  // `outcome != 'live'` or when no candidates were captured. The selected
+  // candidate is also referenced by `stream_selected_json`; clients render
+  // the array with the matching candidate marked.
+  string streams_extracted_json = 13;
+  // How the status was obtained: `individual` (the streamer's own check) or
+  // `batch` (a platform batch status call covering many streamers reported
+  // it offline, so its own check did not run).
+  string source = 14;
+  // Non-fatal reason an `offline` probe could not record the room (`banned`,
+  // `hidden`, `password_protected`, `drm_protected`, `forbidden`,
+  // `permission_restricted`). Empty string when absent.
+  string unrecordable_reason = 15;
+  // Scheduled restriction end time in Unix epoch milliseconds (UTC); 0 when absent.
+  int64 unrecordable_until_ms = 16;
+}
+
+// A streamer's download is parked on the concurrency queue.
+//
+// Emitted by the download manager when an `acquire_slot` call has to
+// wait for a slot to free up. Cleared by a subsequent
+// `DownloadStarted` for the same `session_id` (engine running) or by
+// `DownloadDequeued` if the pipeline aborts before starting.
+message DownloadQueued {
+  string streamer_id = 1;
+  string session_id = 2;
+  string streamer_name = 3;
+  // Engine type as a stable lowercase string (`ffmpeg`, `streamlink`,
+  // `mesio`). Matches `DownloadMeta.engine_type`.
+  string engine_type = 4;
+  // Wall-clock millis since the unix epoch when the request entered
+  // the queue. Frontend uses this for "waiting since X" display.
+  int64 queued_at_ms = 5;
+  // High-priority requests are surfaced with a different badge tone
+  // and may take precedence on slot turnover.
+  bool is_high_priority = 6;
+}
+
+// Cleanup signal for a queued pipeline that aborted before starting a
+// download. Carries no payload beyond identification — the frontend just
+// removes the streamer's queued badge entry. No retry semantics.
+message DownloadDequeued {
+  string streamer_id = 1;
+  string session_id = 2;
+  string streamer_name = 3;
+}
+
+// An upload job began processing. streamer_id/session_id may be empty
+// (proto3 scalar default = absent) for manually-created jobs without one.
+message UploadStarted {
+  string job_id = 1;
+  string streamer_id = 2;
+  string session_id = 3;
+  // Producing processor kind ("rclone"). Matches upload_records.uploader.
+  string uploader = 4;
+  uint32 files_total = 5;
+  int64 started_at_ms = 6;
+  // Display name for the streamer; empty when the job has none or it
+  // could not be resolved.
+  string streamer_name = 7;
+  // Streamer avatar URL; empty when the streamer has none or is unknown.
+  string streamer_avatar = 8;
+}
+
+// Coalesced live progress for one upload job, or for a long-running job
+// as JOB_PROGRESS. Numeric fields use proto3 `optional` because the source
+// (JobProgressSnapshot) genuinely distinguishes "unknown" from zero — e.g.
+// bytes_total is unknown until rclone reports its first stats line.
+message UploadProgress {
+  string job_id = 1;
+  string streamer_id = 2;
+  optional float percent = 3;
+  optional uint64 bytes_done = 4;
+  optional uint64 bytes_total = 5;
+  optional double speed_bytes_per_sec = 6;
+  optional double eta_secs = 7;
+  int64 updated_at_ms = 8;
+  // Job-wide file counters; absent when the uploader only reports the
+  // file in flight.
+  optional uint32 files_done = 9;
+  optional uint32 files_total = 10;
+  // FFmpeg steps: output position, the length being written, and the
+  // processing speed as a multiple of real time.
+  optional uint64 out_time_ms = 11;
+  optional uint64 duration_ms = 12;
+  optional double speed_x = 13;
+  // Absent while the job does plain work towards its percent.
+  optional JobPhase phase = 14;
+  // The file in progress: a file name without directories.
+  optional string current_file = 15;
+  // The processor's own attempt within one job run, from 1, such as an
+  // rclone or BaiduPCS-Go upload retry; unrelated to the job's retry count.
+  // Absent until the processor retries.
+  optional uint32 attempt = 16;
+  // Attempts the processor makes at most within this job run.
+  optional uint32 max_attempts = 17;
+}
+
+// A stage of a job that is not plain work towards its percent.
+enum JobPhase {
+  JOB_PHASE_UNSPECIFIED = 0;
+  // FFmpeg wrote the last frame and is rewriting the output, such as moving
+  // an MP4's index to the front for fast start, or rclone sent every byte and
+  // waits for the destination to confirm the files in flight.
+  JOB_PHASE_FINALIZING = 1;
+  // The processor waits to try its work again after a failed attempt, such
+  // as an rclone or BaiduPCS-Go upload.
+  JOB_PHASE_RETRYING = 2;
+  // An upload prepares its files before sending them: none of the files it is
+  // working on has sent data yet. Before sending a file BaiduPCS-Go checks the
+  // Netdisk and hashes the file without progress output, and rclone may hash
+  // it for the destination; before its first transfer rclone lists the
+  // destination and compares the files already there.
+  JOB_PHASE_PREPARING = 3;
+}
+
+enum UploadTerminalStatus {
+  UPLOAD_TERMINAL_STATUS_UNSPECIFIED = 0;
+  UPLOAD_TERMINAL_STATUS_COMPLETED = 1;
+  UPLOAD_TERMINAL_STATUS_FAILED = 2;
+  UPLOAD_TERMINAL_STATUS_CANCELLED = 3;
+  // This attempt failed, and the workflow step scheduled an automatic retry.
+  UPLOAD_TERMINAL_STATUS_RETRYING = 4;
+}
+
+// An upload job reached a terminal state. The frontend removes the job
+// from its uploads store; durable per-file results are served by
+// GET /api/pipeline/jobs/{id}/uploads.
+message UploadTerminal {
+  string job_id = 1;
+  string streamer_id = 2;
+  UploadTerminalStatus status = 3;
+  uint32 files_succeeded = 4;
+  uint32 files_failed = 5;
+  uint32 files_skipped = 6;
+  // Empty when status != FAILED.
+  string error = 7;
+}
+
+// Upload jobs (any streamer) that are PENDING, i.e. waiting for a worker.
+message UploadQueue {
+  uint32 pending = 1;
+}
+
+// Snapshot slice: one in-flight upload job, optionally with its latest
+// progress. Mirrors what a client would have assembled from
+// UPLOAD_STARTED + the most recent UPLOAD_PROGRESS.
+message UploadState {
+  UploadStarted started = 1;
+  optional UploadProgress progress = 2;
+}
+
+// A pipeline job other than an upload has been PROCESSING for 10 s. Empty
+// strings mean absent, as in UploadStarted.
+message JobStarted {
+  string job_id = 1;
+  string streamer_id = 2;
+  // Job type as stored, e.g. "remux" or "thumbnail_hd".
+  string job_type = 3;
+  int64 started_at_ms = 4;
+  string streamer_name = 5;
+  string streamer_avatar = 6;
+}
+
+// A job announced by JOB_STARTED completed, failed or was cancelled.
+message JobEnded {
+  string job_id = 1;
+  // started_at_ms of the attempt that ended. A JOB_STARTED for that same
+  // attempt can still arrive after this event and must be ignored; a retry
+  // starts later and so carries a newer value.
+  int64 started_at_ms = 2;
+}
+
+// Snapshot slice: one long-running job, like UploadState.
+message JobState {
+  JobStarted started = 1;
+  optional UploadProgress progress = 2;
+}
+
+// A streamer's credential block changed. `blocked` false lifts it, and the
+// other fields are then empty/zero.
+message StreamerCredentialBlock {
+  string streamer_id = 1;
+  bool blocked = 2;
+  // `UnavailableReason` in snake_case: login_required, profiles_disabled,
+  // resting, bound_profile_unavailable, binding_policy_changed,
+  // attempts_exhausted.
+  string reason = 3;
+  // The platform whose accounts the streamer selects from.
+  string platform_id = 4;
+  // Start of the current blocked run, Unix epoch milliseconds (UTC).
+  int64 since_ms = 5;
+}
+
+// Marker: refetch the accounts needing attention.
+message CredentialAttentionChanged {}
+
+// Marker: refetch the Bigo live-notification status.
+message BigoNotificationsChanged {}

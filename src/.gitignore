@@ -1,0 +1,49 @@
+# Rust / Cargo
+/target/
+*.rs.bk
+rust-toolchain
+
+# Logs
+*.log
+**/logs/
+
+# Env
+.env
+.env.*
+!.env.example
+!*.env.example
+
+# Editor / IDE
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS generated
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.swo
+
+# AI
+.kiro/
+.roo/
+.claude/*
+!.claude/skills/
+.sisyphus/
+.roomodes
+.cursorrules
+.rules
+
+# Local SQLite databases
+*.db
+*.db-wal
+*.db-shm
+mesio.log*

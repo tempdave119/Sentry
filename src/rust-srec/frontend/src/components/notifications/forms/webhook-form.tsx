@@ -1,0 +1,444 @@
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Card, CardContent } from '@/components/ui/card';
+import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import { Button } from '@/components/ui/button';
+import {
+  Globe,
+  Key,
+  User,
+  Lock,
+  Type,
+  Shield,
+  Plus,
+  Trash2,
+  Network,
+  List,
+} from 'lucide-react';
+import { memo } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
+import { motion, AnimatePresence } from 'motion/react';
+import { IconInput } from '@/components/ui/icon-input';
+import { CardHeaderWithIcon } from '@/components/ui/card-header-with-icon';
+import {
+  ChannelEnabledField,
+  MinPriorityField,
+  ChannelLocaleField,
+  ChannelTimeoutField,
+} from './channel-delivery-fields';
+import {
+  CONFIG_SELECT_CONTENT,
+  CONFIG_SELECT_TRIGGER,
+  ConfigFieldLabel,
+  CONFIG_INPUT,
+} from '@/components/config/shared/config-field';
+import { useRowKeys } from '@/hooks/use-row-keys';
+import type { WebhookAuth, WebhookAuthType } from '@/api/schemas';
+
+/** Starting value of `settings.auth` for each authentication type, with its fields empty. */
+export const AUTH_DEFAULTS: Record<WebhookAuthType, WebhookAuth> = {
+  None: { type: 'None' },
+  Bearer: { type: 'Bearer', token: '' },
+  Basic: { type: 'Basic', username: '', password: '' },
+  Header: { type: 'Header', name: '', value: '' },
+};
+
+export const WebhookForm = memo(function WebhookForm() {
+  const { i18n } = useLingui();
+  const form = useFormContext();
+  const authType = useWatch({
+    control: form.control,
+    name: 'settings.auth.type',
+  });
+  // Single useWatch for headers to avoid double subscription
+  const headers =
+    useWatch({
+      control: form.control,
+      name: 'settings.headers',
+    }) || [];
+  const rowKeys = useRowKeys(headers.length);
+
+  return (
+    <div className="space-y-6">
+      {/* General Settings */}
+      <Card>
+        <CardHeaderWithIcon
+          icon={Globe}
+          title={<Trans>Endpoint Configuration</Trans>}
+        />
+        <CardContent className="grid gap-4">
+          <FormField
+            control={form.control}
+            name="settings.url"
+            render={({ field }) => (
+              <FormItem className="space-y-2">
+                <ConfigFieldLabel>
+                  <Trans>Webhook URL</Trans>
+                </ConfigFieldLabel>
+                <FormControl>
+                  <IconInput
+                    className={CONFIG_INPUT}
+                    icon={Globe}
+                    placeholder="https://api.example.com/webhook"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="settings.method"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <ConfigFieldLabel>
+                    <Trans>Method</Trans>
+                  </ConfigFieldLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className={CONFIG_SELECT_CONTENT}>
+                      <SelectItem value="POST">POST</SelectItem>
+                      <SelectItem value="PUT">PUT</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <ChannelEnabledField />
+        </CardContent>
+      </Card>
+
+      {/* Network & Policies */}
+      <Card>
+        <CardHeaderWithIcon
+          icon={Network}
+          title={<Trans>Delivery Policy</Trans>}
+          iconClassName="text-orange-500"
+          iconBgClassName="bg-orange-500/10"
+        />
+        <CardContent className="grid items-start gap-4 md:grid-cols-2">
+          <MinPriorityField />
+          <ChannelLocaleField />
+          <ChannelTimeoutField />
+        </CardContent>
+      </Card>
+
+      {/* Authentication */}
+      <Card>
+        <CardHeaderWithIcon
+          icon={Shield}
+          title={<Trans>Authentication</Trans>}
+          iconClassName="text-blue-500"
+          iconBgClassName="bg-blue-500/10"
+        />
+        <CardContent className="space-y-4">
+          <FormField
+            control={form.control}
+            name="settings.auth.type"
+            render={({ field }) => (
+              <FormItem className="space-y-2">
+                <ConfigFieldLabel>
+                  <Trans>Auth Type</Trans>
+                </ConfigFieldLabel>
+                <Select
+                  onValueChange={(value) => {
+                    // Radix can emit '' while a reset mounts the options.
+                    if (!(value in AUTH_DEFAULTS)) return;
+                    form.setValue(
+                      'settings.auth',
+                      AUTH_DEFAULTS[value as WebhookAuthType],
+                    );
+                  }}
+                  value={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent className={CONFIG_SELECT_CONTENT}>
+                    <SelectItem value="None">
+                      <Trans>None</Trans>
+                    </SelectItem>
+                    <SelectItem value="Bearer">
+                      <Trans>Bearer Token</Trans>
+                    </SelectItem>
+                    <SelectItem value="Basic">
+                      <Trans>Basic Auth</Trans>
+                    </SelectItem>
+                    <SelectItem value="Header">
+                      <Trans>Custom Header</Trans>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <AnimatePresence mode="wait">
+            {authType === 'Bearer' && (
+              <motion.div
+                key="bearer"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <FormField
+                  control={form.control}
+                  name="settings.auth.token"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <ConfigFieldLabel>
+                        <Trans>Token</Trans>
+                      </ConfigFieldLabel>
+                      <FormControl>
+                        <IconInput
+                          className={CONFIG_INPUT}
+                          icon={Key}
+                          type="password"
+                          autoComplete="new-password"
+                          placeholder="ey..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </motion.div>
+            )}
+
+            {authType === 'Basic' && (
+              <motion.div
+                key="basic"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="settings.auth.username"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <ConfigFieldLabel>
+                          <Trans>Username</Trans>
+                        </ConfigFieldLabel>
+                        <FormControl>
+                          <IconInput
+                            className={CONFIG_INPUT}
+                            icon={User}
+                            placeholder={i18n._(msg`Username`)}
+                            autoComplete="off"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="settings.auth.password"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <ConfigFieldLabel>
+                          <Trans>Password</Trans>
+                        </ConfigFieldLabel>
+                        <FormControl>
+                          <IconInput
+                            className={CONFIG_INPUT}
+                            icon={Lock}
+                            type="password"
+                            autoComplete="new-password"
+                            placeholder={i18n._(msg`Password`)}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </motion.div>
+            )}
+
+            {authType === 'Header' && (
+              <motion.div
+                key="header"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="settings.auth.name"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <ConfigFieldLabel>
+                          <Trans>Header Key</Trans>
+                        </ConfigFieldLabel>
+                        <FormControl>
+                          <IconInput
+                            className={CONFIG_INPUT}
+                            icon={Type}
+                            placeholder="X-Auth-Key"
+                            autoComplete="off"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="settings.auth.value"
+                    render={({ field }) => (
+                      <FormItem className="space-y-2">
+                        <ConfigFieldLabel>
+                          <Trans>Header Value</Trans>
+                        </ConfigFieldLabel>
+                        <FormControl>
+                          <IconInput
+                            className={CONFIG_INPUT}
+                            icon={Shield}
+                            type="password"
+                            autoComplete="new-password"
+                            placeholder={i18n._(msg`secret`)}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </CardContent>
+      </Card>
+
+      {/* Headers List */}
+      <Card>
+        <CardHeaderWithIcon
+          icon={List}
+          title={<Trans>Custom Headers</Trans>}
+          iconClassName="text-purple-500"
+          iconBgClassName="bg-purple-500/10"
+          className="flex flex-row items-center justify-between"
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="hover:bg-primary/10 hover:text-primary"
+            onClick={() => {
+              const currentHeaders = form.getValues('settings.headers') || [];
+              form.setValue('settings.headers', [...currentHeaders, ['', '']]);
+            }}
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            <Trans>Add</Trans>
+          </Button>
+        </CardHeaderWithIcon>
+        <CardContent>
+          <div className="space-y-3">
+            {headers.length === 0 && (
+              <div className="text-center py-6 text-muted-foreground text-sm border-2 border-dashed rounded-lg">
+                <Trans>No custom headers configured</Trans>
+              </div>
+            )}
+            {headers.map((_: unknown, index: number) => (
+              <div
+                key={rowKeys.keyAt(index)}
+                className="flex gap-2 items-start group"
+              >
+                <FormField
+                  control={form.control}
+                  name={`settings.headers.${index}.0`}
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <FormControl>
+                        <Input
+                          className={CONFIG_INPUT}
+                          {...field}
+                          placeholder={i18n._(msg`Key`)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`settings.headers.${index}.1`}
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <FormControl>
+                        <Input
+                          className={CONFIG_INPUT}
+                          {...field}
+                          placeholder={i18n._(msg`Value`)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground hover:text-destructive transition-colors"
+                  onClick={() => {
+                    rowKeys.removeAt(index);
+                    const currentHeaders = form.getValues('settings.headers');
+                    form.setValue(
+                      'settings.headers',
+                      currentHeaders.filter(
+                        (_: unknown, i: number) => i !== index,
+                      ),
+                    );
+                  }}
+                  aria-label={i18n._(msg`Remove header`)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+});

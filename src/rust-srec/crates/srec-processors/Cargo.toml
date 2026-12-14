@@ -1,0 +1,53 @@
+[package]
+name = "srec-processors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Pipeline post-processing operators and net-disk uploaders (BaiduPCS-Go, Aliyunpan, CloudDrive2) for rust-srec"
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+bytes = { workspace = true }
+clouddrive2 = { path = "../../../crates/clouddrive2" }
+danmaku = { workspace = true, features = ["cli"] }
+dashmap = { workspace = true }
+flate2 = { workspace = true }
+flv = { path = "../../../crates/flv" }
+futures = { workspace = true }
+jiff = { workspace = true }
+media-types = { path = "../../../crates/media-types" }
+mp4 = { path = "../../../crates/mp4" }
+parking_lot = { workspace = true }
+pipeline-common = { path = "../../../crates/pipeline-common" }
+process-utils = { path = "../../../crates/process-utils" }
+regex = { workspace = true }
+same-file = "1.0.6"
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+srec-core = { workspace = true }
+tar = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+ts = { path = "../../../crates/ts" }
+unicode-normalization = "0.1"
+uuid = { workspace = true }
+zip = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2.190"
+
+[dev-dependencies]
+clouddrive2 = { path = "../../../crates/clouddrive2", features = ["fake-server"] }
+tokio = { workspace = true, features = ["test-util"] }

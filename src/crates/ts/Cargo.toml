@@ -1,0 +1,26 @@
+[package]
+name = "ts"
+version = "0.1.4"
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+bytes = { workspace = true }
+memchr = { workspace = true }
+media-types = { path = "../media-types" }
+h264 = { path = "../h264" }
+h265 = { path = "../h265" }
+
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "parser_benchmark"
+harness = false

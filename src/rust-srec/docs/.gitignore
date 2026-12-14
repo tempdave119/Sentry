@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+.vitepress/dist/
+.vitepress/cache/
+
+# Generated docs metadata & raw bundles
+src/generated/
+public/raw/
+public/search-index.json
+public/llms.txt
+public/llms-full.txt
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

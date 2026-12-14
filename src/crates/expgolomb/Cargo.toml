@@ -1,0 +1,16 @@
+[package]
+name = "expgolomb"
+version = "0.1.2"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+
+[dependencies]
+bytes-util = { path = "../bytes-util" }
+
+[dev-dependencies]
+bytes = { workspace = true }

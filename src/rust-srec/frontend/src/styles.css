@@ -1,0 +1,812 @@
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+
+/* Tailwind v4: disable project-root auto-scanning (`source(none)` above) and
+   scan only `src/` explicitly. Without this, Tailwind scans the Vite root and
+   relies on `.gitignore` to skip build outputs (`.output`, `.tanstack`, `dist`),
+   so builds without `.gitignore` (such as the Docker image) let the SSR pass
+   scan the client pass's emitted JS and emit a different CSS hash. */
+@source './**/*.{ts,tsx,js,jsx}';
+
+@custom-variant dark (&:is(.dark *));
+
+body {
+  @apply m-0;
+  position: relative;
+  isolation: isolate;
+  font-family: var(
+    --theme-font-sans,
+    'Inter Variable',
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Roboto',
+    'Oxygen',
+    'Ubuntu',
+    'Cantarell',
+    'Fira Sans',
+    'Droid Sans',
+    'Helvetica Neue',
+    sans-serif
+  );
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Single fixed backdrop layer for theme radial auras and subtle patterns.
+   Using a fixed pseudo-element avoids `background-attachment: fixed` scroll
+   repaints on Safari/iOS/WebKitGTK and double-painting across nested shells. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--body-bg-image, none);
+  background-size: var(--body-bg-size, auto);
+}
+
+code {
+  font-family: var(
+    --font-mono,
+    source-code-pro,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Courier New',
+    monospace
+  );
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-card-surface: var(--card-surface);
+  --color-card-border: var(--card-border);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  /* Translucent card surface, hairline border, and material elevation tokens shared across themes. */
+  --card-surface: color-mix(in oklab, var(--card) 60%, transparent);
+  --card-border: rgb(0 0 0 / 5%);
+  --card-border-width: 1px;
+  --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
+  --card-hover-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 8%), 0 4px 6px -4px rgb(0 0 0 / 5%);
+  --card-backdrop: none;
+  --header-surface: color-mix(in oklab, var(--background) 68%, transparent);
+  --header-border: color-mix(in oklab, var(--border) 65%, transparent);
+  --header-backdrop: blur(16px) saturate(140%);
+  --sidebar-backdrop: none;
+  --sidebar-active-bg: color-mix(
+    in oklab,
+    var(--sidebar-primary) 12%,
+    transparent
+  );
+  --sidebar-active-fg: var(--sidebar-primary);
+  --sidebar-active-border: transparent;
+  --sidebar-active-shadow: 0 1px 2px 0
+    color-mix(in oklab, var(--sidebar-primary) 8%, transparent);
+  --sidebar-active-indicator: var(--sidebar-primary);
+  --control-border: transparent;
+  --control-border-width: 1px;
+  --control-shadow: none;
+  --control-press-shift: 0px;
+  --badge-radius: 9999px;
+  --icon-btn-radius: 9999px;
+  --body-bg-image: none;
+  --body-bg-size: auto;
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: oklch(0.646 0.222 41.116);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.75 0.183 55.934);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: var(--background);
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.967 0.001 286.375);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: oklch(0.92 0.004 286.32);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --card-surface: color-mix(in oklab, var(--card) 40%, transparent);
+  --card-border: rgb(255 255 255 / 5%);
+  --card-shadow: 0 25px 50px -12px rgb(0 0 0 / 5%);
+  --card-hover-shadow: 0 12px 24px -6px rgb(0 0 0 / 28%);
+  --header-surface: color-mix(in oklab, var(--background) 68%, transparent);
+  --header-border: color-mix(in oklab, var(--border) 75%, transparent);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.705 0.213 47.604);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.646 0.222 41.116);
+  --chart-1: oklch(0.705 0.213 47.604);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: var(--background);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Ensure consistent font rendering across different DPI levels */
+@media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi) {
+  body {
+    -webkit-font-smoothing: subpixel-antialiased;
+  }
+}
+
+/* Smooth scrolling for the entire page */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Collapse/expand timing shared by the sidebar width and everything inside it
+   that moves or fades with it. Collapsing is slightly quicker than expanding,
+   and labels fade out before the edge reaches them. */
+[data-slot='sidebar'] {
+  --sidebar-duration: 300ms;
+  --sidebar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sidebar-fade-out: 150ms;
+  --sidebar-fade-delay: 100ms;
+}
+
+[data-slot='sidebar'][data-state='collapsed'] {
+  --sidebar-duration: 250ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='sidebar'],
+  [data-slot='sidebar'][data-state='collapsed'] {
+    --sidebar-duration: 0s;
+    --sidebar-fade-out: 0s;
+    --sidebar-fade-delay: 0s;
+  }
+}
+
+/* Hides the scrollbar on horizontally-scrolling rails (tab strips, filter bars) while keeping
+   them scrollable by wheel, touch and keyboard. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Auth screen silky theme-adaptive mesh aura, sheen, grain, and card entrance */
+.rs-auth-mesh {
+  --rs-auth-mesh-1: var(--primary);
+  --rs-auth-mesh-2: var(--ring);
+  --rs-auth-mesh-3: var(--primary);
+  --rs-auth-mesh-a1: 22%;
+  --rs-auth-mesh-a2: 17%;
+  --rs-auth-mesh-a3: 15%;
+  background:
+    radial-gradient(
+      ellipse 58% 52% at 18% 18%,
+      color-mix(
+        in oklab,
+        var(--rs-auth-mesh-1) var(--rs-auth-mesh-a1),
+        transparent
+      ),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 52% 48% at 84% 22%,
+      color-mix(
+        in oklab,
+        var(--rs-auth-mesh-2) var(--rs-auth-mesh-a2),
+        transparent
+      ),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse 62% 52% at 50% 94%,
+      color-mix(
+        in oklab,
+        var(--rs-auth-mesh-3) var(--rs-auth-mesh-a3),
+        transparent
+      ),
+      transparent 72%
+    );
+}
+
+.dark .rs-auth-mesh {
+  --rs-auth-mesh-a1: 26%;
+  --rs-auth-mesh-a2: 19%;
+  --rs-auth-mesh-a3: 17%;
+}
+
+.rs-auth-sheen {
+  --rs-auth-sheen-1: var(--primary);
+  --rs-auth-sheen-2: var(--ring);
+  --rs-auth-sheen-a1: 15%;
+  --rs-auth-sheen-a2: 13%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(
+      in oklab,
+      var(--rs-auth-sheen-1) var(--rs-auth-sheen-a1),
+      transparent
+    ),
+    color-mix(
+      in oklab,
+      var(--rs-auth-sheen-2) var(--rs-auth-sheen-a2),
+      transparent
+    ),
+    transparent
+  );
+}
+
+.dark .rs-auth-sheen {
+  --rs-auth-sheen-a1: 20%;
+  --rs-auth-sheen-a2: 16%;
+}
+
+/* Derive analogous companion hues directly from --primary in OKLCH so colored
+   presets shift smoothly across neighboring hues while achromatic presets
+   (Zinc / Black, c ≈ 0) stay neutral without introducing stray color. */
+@supports (color: oklch(from red l c h)) {
+  .rs-auth-mesh {
+    --rs-auth-mesh-2: oklch(from var(--primary) l c calc(h + 28));
+    --rs-auth-mesh-3: oklch(from var(--primary) l c calc(h - 24));
+  }
+
+  .rs-auth-sheen {
+    --rs-auth-sheen-2: oklch(from var(--primary) l c calc(h + 28));
+  }
+}
+
+.rs-auth-grain {
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+.dark .rs-auth-grain {
+  opacity: 0.06;
+}
+
+@keyframes rs-auth-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rs-auth-card-enter {
+  animation: rs-auth-card-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rs-connection-ping {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes rs-connection-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0.4;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes rs-connection-error-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.2;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes rs-connection-dot-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rs-tooltip-status-dot-enter {
+  from {
+    transform: scale(0.8);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes rs-tooltip-status-label-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rs-notification-ping {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* Notification badge (transitions.dev "Notification badge"): the wrapper
+   slides in from below-left while the dot pops open; closing collapses the
+   dot with a shorter, non-overshooting curve. */
+@keyframes rs-notification-badge-slide-in {
+  from {
+    transform: translate(
+      var(--rs-notification-badge-offset-x),
+      var(--rs-notification-badge-offset-y)
+    );
+  }
+
+  to {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes rs-dashboard-grid-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rs-dashboard-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rs-connection-ping {
+  animation: rs-connection-ping 1.5s ease-in-out infinite;
+}
+
+.rs-connection-glow {
+  animation: rs-connection-glow 300ms ease-out both;
+}
+
+.rs-connection-error-pulse {
+  animation: rs-connection-error-pulse 2s ease-in-out infinite;
+}
+
+.rs-connection-dot {
+  animation: rs-connection-dot-enter 200ms ease-out both;
+}
+
+.rs-tooltip-status-dot {
+  animation: rs-tooltip-status-dot-enter 200ms ease-out both;
+}
+
+.rs-tooltip-status-label {
+  animation: rs-tooltip-status-label-enter 200ms ease-out both;
+}
+
+.rs-notification-ping {
+  animation: rs-notification-ping 2s ease-in-out infinite;
+}
+
+.rs-notification-badge {
+  --rs-notification-badge-slide-dur: 260ms;
+  --rs-notification-badge-pop-dur: 500ms;
+  --rs-notification-badge-pop-close-dur: 180ms;
+  --rs-notification-badge-fade-dur: 400ms;
+  --rs-notification-badge-fade-close-dur: 180ms;
+  --rs-notification-badge-blur: 2px;
+  --rs-notification-badge-offset-x: -8.2px;
+  --rs-notification-badge-offset-y: 12.4px;
+  --rs-notification-badge-slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rs-notification-badge-pop-ease: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --rs-notification-badge-close-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rs-notification-badge[data-open='true'][data-entering] {
+  animation: rs-notification-badge-slide-in
+    var(--rs-notification-badge-slide-dur)
+    var(--rs-notification-badge-slide-ease);
+}
+
+.rs-notification-badge-dot {
+  transform-origin: center;
+  transform: scale(1);
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    transform var(--rs-notification-badge-pop-dur)
+      var(--rs-notification-badge-pop-ease),
+    opacity var(--rs-notification-badge-fade-dur)
+      var(--rs-notification-badge-pop-ease),
+    filter var(--rs-notification-badge-pop-dur)
+      var(--rs-notification-badge-pop-ease);
+  will-change: transform, opacity, filter;
+}
+
+.rs-notification-badge[data-open='false'] .rs-notification-badge-dot {
+  transform: scale(0);
+  opacity: 0;
+  filter: blur(var(--rs-notification-badge-blur));
+  transition:
+    transform var(--rs-notification-badge-pop-close-dur)
+      var(--rs-notification-badge-close-ease),
+    opacity var(--rs-notification-badge-fade-close-dur)
+      var(--rs-notification-badge-close-ease),
+    filter var(--rs-notification-badge-pop-close-dur)
+      var(--rs-notification-badge-close-ease);
+}
+
+/* No point pinging an invisible dot. */
+.rs-notification-badge[data-open='false'] .rs-notification-ping {
+  animation-play-state: paused;
+}
+
+/* Disclosure panel (transitions.dev "Accordion expand"), see
+   components/ui/disclosure.tsx. Height animates via grid-template-rows
+   0fr -> 1fr so content of any size needs no JS measuring. The inner element
+   must clip its own overflow and carry no padding, or the 0fr track keeps a
+   residual strip and never fully closes.
+   Each part carries its own data-state and descendants are reached only with
+   `>`, so an open disclosure never opens one nested inside it. */
+.rs-disclosure {
+  --rs-disclosure-expand: 250ms;
+  --rs-disclosure-collapse: 250ms;
+  --rs-disclosure-chevron: 250ms;
+  --rs-disclosure-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rs-disclosure-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--rs-disclosure-collapse)
+    var(--rs-disclosure-ease);
+}
+
+.rs-disclosure-panel[data-state='open'] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--rs-disclosure-expand)
+    var(--rs-disclosure-ease);
+}
+
+.rs-disclosure-panel > .rs-disclosure-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--rs-disclosure-collapse) var(--rs-disclosure-ease),
+    filter var(--rs-disclosure-collapse) var(--rs-disclosure-ease);
+}
+
+.rs-disclosure-panel[data-state='open'] > .rs-disclosure-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--rs-disclosure-expand) var(--rs-disclosure-ease),
+    filter var(--rs-disclosure-expand) var(--rs-disclosure-ease);
+}
+
+/* A vertical flip turns the "v" into a "^" through a flat line at the
+   midpoint and animates in every browser, unlike CSS `d:` path morphing. The
+   chevron path must be symmetric about its viewBox centre; non-scaling-stroke
+   keeps the stroke width constant mid-flip. */
+.rs-disclosure-trigger > .rs-disclosure-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--rs-disclosure-chevron) var(--rs-disclosure-ease);
+}
+
+.rs-disclosure-chevron path {
+  vector-effect: non-scaling-stroke;
+}
+
+.rs-disclosure-trigger[data-state='open'] > .rs-disclosure-chevron {
+  transform: scaleY(-1);
+}
+
+.rs-dashboard-grid {
+  animation: rs-dashboard-grid-enter 300ms ease-out both;
+}
+
+/* Items stagger 40ms apart, capped at the fourth so a long streamer grid
+   finishes entering at the same time as a four-card stat row. */
+.rs-dashboard-grid-item {
+  animation: rs-dashboard-item-enter 150ms ease-out both;
+  animation-delay: calc(min(sibling-index(), 4) * 40ms - 20ms);
+}
+
+/* Engines without sibling-index() (older WebKitGTK/Safari, Firefox < 154)
+   drop the declaration above, so stagger the first four items explicitly. */
+@supports not (animation-delay: calc(sibling-index() * 1ms)) {
+  .rs-dashboard-grid-item:nth-child(1) {
+    animation-delay: 20ms;
+  }
+
+  .rs-dashboard-grid-item:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .rs-dashboard-grid-item:nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .rs-dashboard-grid-item:nth-child(n + 4) {
+    animation-delay: 140ms;
+  }
+}
+
+.rs-dashboard-empty-enter {
+  animation: rs-dashboard-grid-enter 120ms ease-out both;
+}
+
+@keyframes rs-download-flow {
+  0%,
+  100% {
+    transform: translateX(-20%);
+  }
+
+  50% {
+    transform: translateX(170%);
+  }
+}
+
+.rs-download-flow {
+  animation: rs-download-flow 2.4s ease-in-out infinite;
+}
+
+/* Higher specificity (0-4-0) than user-theme-vars (0-3-0) so OS accessibility
+   preferences always take precedence over theme translucency and shadows. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root:not(.dark),
+  :root:root:root.dark {
+    --card-surface: var(--card);
+    --card-backdrop: none;
+    --header-surface: var(--background);
+    --header-backdrop: none;
+    --sidebar-backdrop: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root:root:root:not(.dark),
+  :root:root:root.dark {
+    --card-border: CanvasText;
+    --card-shadow: none;
+    --card-hover-shadow: none;
+    --control-shadow: none;
+    --body-bg-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-connection-ping,
+  .rs-connection-glow,
+  .rs-connection-error-pulse,
+  .rs-connection-dot,
+  .rs-tooltip-status-dot,
+  .rs-tooltip-status-label,
+  .rs-notification-ping,
+  .rs-notification-badge,
+  .rs-dashboard-grid,
+  .rs-dashboard-grid-item,
+  .rs-dashboard-empty-enter,
+  .rs-download-flow,
+  .rs-auth-card-enter {
+    animation: none;
+  }
+
+  .rs-notification-badge-dot,
+  .rs-disclosure-panel,
+  .rs-disclosure-panel > .rs-disclosure-panel-inner,
+  .rs-disclosure-trigger > .rs-disclosure-chevron {
+    transition: none !important;
+  }
+}
+
+/* Theme-mode circular reveal (use-circular-transition.ts).
+   The animations are defined here, not via element.animate() after
+   viewTransition.ready: a JS-attached animation leaves a window where the
+   top snapshot paints unclipped (the theme appears to flip instantly, then
+   the reveal plays). CSS animations on the pseudos apply from the first
+   transition frame. --reveal-x/--reveal-y/--reveal-r are set inline on
+   <html> by the hook before startViewTransition. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Light -> dark: the incoming dark snapshot sits on top and grows from the
+   click point; the old light snapshot stays static underneath. */
+.dark::view-transition-old(root) {
+  z-index: 1;
+}
+
+.dark::view-transition-new(root) {
+  z-index: 9999;
+  animation: rs-theme-reveal-in 400ms ease-in forwards;
+}
+
+/* Dark -> light: the outgoing dark snapshot sits on top and shrinks into the
+   click point, uncovering the new light snapshot underneath. */
+html:not(.dark)::view-transition-old(root) {
+  z-index: 9999;
+  animation: rs-theme-reveal-out 400ms ease-in forwards;
+}
+
+html:not(.dark)::view-transition-new(root) {
+  z-index: 1;
+}
+
+@keyframes rs-theme-reveal-in {
+  from {
+    clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
+  }
+
+  to {
+    clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  }
+}
+
+@keyframes rs-theme-reveal-out {
+  from {
+    clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  }
+
+  to {
+    clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
+  }
+}

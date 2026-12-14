@@ -1,0 +1,18 @@
+[package]
+name = "h264"
+version = "0.1.2"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes = { workspace = true }
+byteorder = { workspace = true }
+expgolomb = { path = "../expgolomb" }
+bytes-util = { path = "../bytes-util" }
+
+[dev-dependencies]
+insta = { workspace = true }

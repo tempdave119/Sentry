@@ -1,0 +1,19 @@
+# 构建上下文排除项：镜像只需要源码、构建配置与后端运行文件
+node_modules
+dist
+server/data
+.git
+.gitignore
+.dockerignore
+archive
+_pm
+_agents
+.codebuddy
+.qoder
+tmp
+tests
+docs
+*.log
+.DS_Store
+.env
+.env.*

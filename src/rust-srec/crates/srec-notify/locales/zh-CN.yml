@@ -1,0 +1,344 @@
+notification:
+  # ============ 直播事件 ============
+  stream_online:
+    title: "🔴 %{streamer_name} 开播了！"
+    description:
+      with_category: "%{title}（%{category}）"
+      plain: "%{title}"
+  stream_offline:
+    title: "⚫ %{streamer_name} 已下播"
+    description:
+      with_duration: "本场直播时长：%{duration}"
+      plain: "直播已结束"
+
+  # ============ 录制事件 ============
+  download_started:
+    title: "⬇️ 开始录制 %{streamer_name}"
+    description: "会话：%{session_id}"
+  download_completed:
+    title: "✅ 完成录制 %{streamer_name}"
+    description: "大小：%{size}，时长：%{duration}"
+  download_error:
+    title: "❌ %{streamer_name} 录制出错"
+    description:
+      recoverable: "%{error_message}（将重试）"
+      unrecoverable: "%{error_message}"
+  download_cancelled:
+    title: "⏹️ 已取消 %{streamer_name} 的录制"
+    description: "会话：%{session_id}"
+  download_rejected:
+    title: "🚫 %{streamer_name} 的录制被拒绝"
+    description: "%{reason}"
+
+  # ============ 分段事件 ============
+  segment_started:
+    title: "📼 开始录制 %{streamer_name} 的分段 %{segment_index}"
+    description: "路径：%{segment_path}"
+  segment_completed:
+    title: "✅ 完成录制 %{streamer_name} 的分段 %{segment_index}"
+    description: "路径：%{segment_path}，大小：%{size}，时长：%{duration}"
+
+  # ============ 流水线事件 ============
+  pipeline_started:
+    title: "⚙️ 开始 %{job_type} 任务"
+    description: "任务 ID：%{job_id}"
+  pipeline_completed:
+    title: "✅ 完成 %{job_type} 任务"
+    description:
+      with_output: "输出：%{output_path}（%{duration}）"
+      without_output: "完成耗时 %{duration}"
+  pipeline_failed:
+    title: "❌ %{job_type} 任务失败"
+    description: "%{error_message}"
+  pipeline_cancelled:
+    title: "⚪ 已取消 %{job_type} 任务"
+    description:
+      with_pipeline: "任务 %{job_id} 已取消（流水线：%{pipeline_id}）"
+      plain: "任务 %{job_id} 已取消"
+  pipeline_queue_warning:
+    title: "⚠️ 流水线队列告警：积压 %{queue_depth} 个任务"
+    description: "队列深度 %{queue_depth} 超过告警阈值 %{threshold}"
+  pipeline_queue_critical:
+    title: "🚨 流水线队列严重告警：积压 %{queue_depth} 个任务"
+    description: "队列深度 %{queue_depth} 超过严重阈值 %{threshold}"
+
+  # ============ 系统事件 ============
+  fatal_error:
+    title: "🚨 %{streamer_name} 致命错误：%{error_type}"
+    description: "%{message}"
+  streamer_checks_failing:
+    title: "⚠️ %{streamer_name} 的检测持续失败"
+    description: "%{platform} 上已连续 %{count} 次尝试失败，rust-srec 会逐步拉长重试间隔（最长 1 小时），直到成功为止。最后的错误：%{last_error}"
+  streamer_checks_restored:
+    title: "✅ %{streamer_name} 的检测已恢复"
+    description: "连续失败后状态检测已成功，监控恢复正常间隔。"
+  out_of_space:
+    title: "💾 %{path} 磁盘空间不足"
+    description: "可用空间：%{available}（阈值：%{threshold}）"
+  system_startup:
+    title: "🚀 系统已启动 (v%{version})"
+    description: "系统初始化成功 (v%{version})"
+  system_shutdown:
+    title: "🛑 系统正在关闭：%{reason}"
+    description: "%{reason}"
+
+  platform_throttled:
+    title: "⏳ %{platform} 正在限制请求频率"
+    description: "%{platform} 要求 rust-srec 降低经由%{route}的请求频率。该平台经由此连接的直播检测、凭据刷新与解析已暂停至 %{retry_at},之后将自动恢复;其他连接不受影响。如果频繁出现,请增大该平台的「获取延迟」。"
+    route:
+      direct: "直连"
+      system: "系统代理"
+      proxy: "代理「%{name}」"
+
+  bigo_notifications_failing:
+    title:
+      not_arriving: "🔕 BIGO 没有发送开播通知"
+      disconnected: "🔕 Bigo 开播通知连接已断开"
+    description:
+      not_arriving: "BIGO 已确认关注,但检测发现的最近几次 Bigo 开播都没有收到开播通知,因此在收到通知之前 Bigo 主播改为轮询检测。请确认通知账号没有同时登录 BIGO App,并且其 BIGO 设置中已打开开播通知。"
+      disconnected: "rust-srec 与 BIGO 开播通知的连接已断开超过 5 分钟,期间 Bigo 主播改为轮询检测。rust-srec 会继续尝试重新连接,Bigo 平台设置中可查看状态。"
+      disconnected_with_error: "rust-srec 与 BIGO 开播通知的连接已断开超过 5 分钟,期间 Bigo 主播改为轮询检测。rust-srec 会继续尝试重新连接,Bigo 平台设置中可查看状态。最后的错误:%{message}"
+  bigo_notifications_restored:
+    title:
+      not_arriving: "🔔 BIGO 已恢复发送开播通知"
+      disconnected: "🔔 Bigo 开播通知已重新连接"
+    description:
+      not_arriving: "已收到 BIGO 的开播通知,Bigo 主播重新使用开播通知。"
+      disconnected: "rust-srec 已重新连接到 BIGO 开播通知。"
+
+  # ============ 输出根写入门(#508) ============
+  # 已在写入门 PR 中本地化并发布,保持不变。
+  output_path_inaccessible:
+    title: "💾 输出路径无法写入:%{path}"
+    description:
+      not_found: |-
+        输出路径 %{path} 无法写入:目录或挂载已失效。
+
+        如果您是通过宿主机文件管理器(例如宝塔面板)清理的绑定挂载目录,Docker 挂载已变为孤儿状态,必须重启容器才能恢复。请改用 rust-srec 界面或 `docker exec` 清理录制文件。
+
+        详见 Docker 部署文档中的故障排查章节。
+      storage_full: |-
+        输出路径 %{path} 磁盘空间不足,录制已暂停,直到有可用空间。
+
+        请通过 rust-srec 界面、`docker exec` 或扩容底层卷来释放空间。空间恢复后,录制会在 30 秒内自动恢复。
+      permission_denied: |-
+        输出路径 %{path} 因权限错误无法写入。请检查容器内该目录的所有者和权限。
+      read_only: |-
+        输出路径 %{path} 以只读方式挂载。必须以读写方式重新挂载文件系统后才能继续录制。
+      timed_out: |-
+        对 %{path} 的可写性探测超时。文件系统可能已挂起(NFS stale handle、损坏的绑定挂载、挂起的块设备等)。
+      other: "输出路径 %{path} 无法写入:%{kind}。"
+
+  # ============ GPU 健康监测(#555) ============
+  gpu_unavailable:
+    title: "🎮 GPU 不可用(kind=%{error_kind})"
+    description:
+      nvml_unknown_error: |-
+        GPU 已无法被容器访问。NVML 报告 `Unknown Error`,但 `/dev/nvidia*` 设备节点仍然存在。
+
+        这是已知的 NVIDIA Container Toolkit + cgroup v2 重协调问题:宿主机的 systemd 在某次操作(常见于 Docker 守护进程重载、软件包升级或 `nvidia-ctk` 重新配置)后重新加载了 device cgroup,导致容器的 GPU 访问权限被悄悄剥离。
+
+        解决方案:在 `/etc/nvidia-container-runtime/config.toml` 中设置 `no-cgroups = true` 并重启 Docker,或将 Docker 的 cgroup 驱动改为 `cgroupfs`。在容器重启或 cgroup 恢复之前,使用 NVENC/NVDEC 的录制会持续失败。
+
+        探测详情:%{message}
+      driver_mismatch: |-
+        宿主机 NVIDIA 驱动在未重启 `nvidia-uvm` 或容器的情况下升级了。请重启容器(或重启宿主机)以加载匹配的库。
+
+        探测详情:%{message}
+      no_device: |-
+        `nvidia-smi` 报告没有 CUDA 兼容的设备。请检查 `docker-compose.yml` 中的 GPU 透传配置(`nvidia` 设备 reservation),并确认容器上设置了 `NVIDIA_VISIBLE_DEVICES`。
+
+        探测详情:%{message}
+      timed_out: |-
+        GPU 健康探测超时,驱动可能已挂起 —— 请检查宿主机 `dmesg` 中的 NVRM/Xid 错误。
+
+        探测详情:%{message}
+      not_installed: |-
+        启动时 `nvidia-smi` 在 PATH 中,但当前已不可执行,可能是驱动升级不完整或挂载卷被修改。
+
+        探测详情:%{message}
+      dri_permission_denied: |-
+        因权限不足无法打开 `/dev/dri` 下的 Linux GPU 渲染节点。
+
+        如果以非 root 用户运行 Docker 容器，请在 `group_add` 中加入宿主机的 `video` 和 `render` 组 ID，或检查容器的 device cgroup 是否仍允许访问 `/dev/dri`。在权限恢复前，VA-API、QSV 和 Vulkan 硬件转码将会失败。
+
+        探测详情：%{message}
+      dri_unavailable: |-
+        `/dev/dri` 下的 Linux GPU 渲染节点已无法访问。请检查 `docker-compose.dri.yml` 中的 `/dev/dri` 设备挂载配置，并在宿主机查看 GPU 驱动日志（`dmesg`）。
+
+        探测详情：%{message}
+      other: |-
+        GPU 探测失败(kind=%{kind})。探测详情:%{message}
+
+  # ============ 凭据事件 ============
+  credential:
+    scope_with_account: "%{scope}，账号 %{account}"
+    unavailable:
+      title: "🔐 %{platform} 凭据暂不可用（%{scope}）"
+      message: "凭据选择正在等待可用账号。范围：%{scope}。原因：%{reason}。"
+      reason:
+        login_required: "所有可用账号都需要重新登录"
+        profiles_disabled: "所选账号均已停用"
+        resting: "可用账号均被平台暂时限流，正在冷却中"
+        bound_profile_unavailable: "录制所绑定的账号不可用"
+        binding_policy_changed: "录制期间账号选择已更改"
+        attempts_exhausted: "本次检查允许的尝试均已失败"
+    refreshed:
+      title: "🔐 已刷新 %{platform} 凭据(%{scope})"
+      message: "✅ %{platform} 凭据刷新成功(%{scope})"
+    refresh_failed:
+      title:
+        requires_relogin: "🔐 %{platform} 凭据刷新失败(需要重新登录)(%{scope})"
+        retrying: "🔐 %{platform} 凭据刷新失败(%{scope})"
+      message:
+        requires_relogin: |-
+          ❌ %{platform} 凭据刷新失败 - 需要手动重新登录
+          范围:%{scope}
+          错误:%{error}
+          失败次数:%{failure_count}
+        retrying: |-
+          ⚠️ %{platform} 凭据刷新失败(第 %{failure_count} 次尝试)
+          范围:%{scope}
+          错误:%{error}
+    invalid:
+      title: "🔐 %{platform} 凭据无效(%{scope})"
+      message: |-
+        🚫 %{platform} 凭据无效 - 需要手动重新登录
+        范围:%{scope}
+        原因:%{reason}
+        错误码:%{error_code}
+    expiring_soon:
+      title: "🔐 %{platform} 凭据即将过期(%{scope})"
+      message: |-
+        ⏰ %{platform} 凭据将在 %{days_remaining} 天后过期(%{expires_at})
+        范围:%{scope}
+        建议:尽快刷新
+    session_save_failed:
+      title: "🔐 %{platform} 会话 Cookie 未保存(%{scope})"
+      message: |-
+        ⚠️ %{platform} 在直播检测时完成了登录,但新的会话 Cookie 无法保存。录制不受影响;在保存恢复正常之前,后续检测会重新登录。
+        范围:%{scope}
+        错误:%{error}
+  # ============ External tool events ============
+  baidupcs_relogin_failed:
+    title: "🔐 百度网盘自动重新登录失败（%{config_dir}）"
+    description: |-
+      保存的凭据已被拒绝，在 baidupcs 预设中重新登录之前，上传会持续失败。
+      输出：%{message}
+
+  # ============ 结构化通知标签 ============
+  priority:
+    low: "低"
+    normal: "普通"
+    high: "高"
+    critical: "紧急"
+
+  event_label:
+    stream_online: "开播"
+    stream_offline: "下播"
+    download_started: "开始录制"
+    download_completed: "录制完成"
+    download_error: "录制出错"
+    segment_started: "分段开始"
+    segment_completed: "分段完成"
+    download_cancelled: "录制取消"
+    download_rejected: "录制被拒"
+    pipeline_started: "任务开始"
+    pipeline_completed: "任务完成"
+    pipeline_failed: "任务失败"
+    pipeline_cancelled: "任务取消"
+    fatal_error: "致命错误"
+    streamer_checks_failing: "检测失败"
+    streamer_checks_restored: "检测恢复"
+    out_of_space: "磁盘空间不足"
+    output_path_inaccessible: "输出目录不可用"
+    gpu_unavailable: "GPU 不可用"
+    pipeline_queue_warning: "队列告警"
+    pipeline_queue_critical: "队列严重告警"
+    system_startup: "系统启动"
+    system_shutdown: "系统关闭"
+    platform_throttled: "平台限流"
+    bigo_notifications_failing: "Bigo 通知异常"
+    bigo_notifications_restored: "Bigo 通知恢复"
+    credential_refreshed: "凭据已刷新"
+    credential_refresh_failed: "凭据刷新失败"
+    credential_invalid: "凭据无效"
+    credential_unavailable: "凭据暂不可用"
+    credential_expiring: "凭据即将过期"
+    credential_session_save_failed: "会话保存失败"
+    baidupcs_relogin_failed: "网盘重登失败"
+
+  fields:
+    streamer: "主播"
+    platform: "平台"
+    category: "分区"
+    session: "会话"
+    duration: "时长"
+    size: "大小"
+    segment: "分段"
+    path: "路径"
+    output: "输出"
+    job: "任务"
+    job_id: "任务 ID"
+    pipeline: "流水线"
+    status: "状态"
+    error_type: "错误类型"
+    error: "错误"
+    reason: "原因"
+    failures: "失败次数"
+    available: "可用空间"
+    threshold: "阈值"
+    queue_depth: "队列深度"
+    version: "版本"
+    connection: "连接"
+    resume_at: "恢复时间"
+    scope: "范围"
+    error_code: "错误码"
+    expires_at: "过期时间"
+    config_dir: "配置目录"
+    action: "建议"
+
+  details:
+    error_details: "错误详情"
+    probe_details: "排查建议与探测详情"
+    guidance: "详情与恢复建议"
+    output_tail: "命令输出"
+
+  progress:
+    disk_free: "可用空间 / 阈值"
+    queue_depth: "队列深度 / 阈值"
+
+  status_values:
+    will_retry: "将自动重试"
+    unrecoverable: "需要处理"
+    manual_relogin: "需要手动重新登录"
+    retrying: "正在自动重试"
+    refresh_soon: "请尽快刷新凭据"
+    expires_in_days: "%{days} 天后（%{expires_at}）"
+
+  actions:
+    open_stream: "打开直播间"
+    view_session: "查看会话"
+    view_job: "查看任务"
+    view_streamer: "查看主播"
+    view_health: "系统健康"
+    view_credentials: "凭据设置"
+    view_presets: "流水线预设"
+    view_jobs: "处理任务"
+
+  live_card:
+    phase:
+      live: "正在直播"
+      recording: "正在录制"
+      recorded: "录制完成"
+      processing: "正在处理"
+      archived: "已归档"
+      ended: "已下播"
+      cancelled: "已取消"
+    started_at: "开始时间"
+    ended_at: "结束时间"
+    segments: "分段"
+    segment_unit: "%{count} 段"
+    timeline: "处理进度"
+    recording_step: "录制"
+    latest_issue: "最近异常"

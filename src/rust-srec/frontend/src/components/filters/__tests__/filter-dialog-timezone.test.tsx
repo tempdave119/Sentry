@@ -1,0 +1,96 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import { createFilter, updateFilter } from '@/server/functions';
+import { FilterDialog } from '../FilterDialog';
+import { renderWithProviders } from '@/test/render';
+
+vi.mock('@/server/functions', () => ({
+  createFilter: vi.fn(),
+  updateFilter: vi.fn(),
+}));
+
+type Filter = NonNullable<ComponentProps<typeof FilterDialog>['filterToEdit']>;
+
+const existingFilter: Filter = {
+  id: 'filter-1',
+  streamer_id: 'streamer-1',
+  filter_type: 'TIME_BASED',
+  config: {
+    days_of_week: ['Monday'],
+    start_time: '19:00:00',
+    end_time: '23:00:00',
+    timezone: 'local',
+  },
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(createFilter).mockResolvedValue(existingFilter);
+  vi.mocked(updateFilter).mockResolvedValue(existingFilter);
+});
+
+function renderDialog(filter?: Filter) {
+  renderWithProviders(
+    <FilterDialog
+      streamerId="streamer-1"
+      open
+      onOpenChange={vi.fn()}
+      filterToEdit={filter}
+    />,
+  );
+}
+
+describe('filter dialog timezone submissions', () => {
+  it.each(['local', 'Europe/Madrid'])(
+    'keeps saved %s when only the recording hours change',
+    async (timezone) => {
+      renderDialog({
+        ...existingFilter,
+        config: { ...existingFilter.config, timezone },
+      });
+      fireEvent.change(await screen.findByLabelText('Start'), {
+        target: { value: '20:00:00' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await waitFor(() => expect(updateFilter).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(updateFilter).mock.calls[0][0]).toEqual({
+        data: {
+          streamerId: 'streamer-1',
+          filterId: 'filter-1',
+          data: {
+            filter_type: 'TIME_BASED',
+            config: {
+              ...existingFilter.config,
+              start_time: '20:00:00',
+              timezone,
+            },
+          },
+        },
+      });
+    },
+  );
+
+  it('starts the UTC default when changing an existing filter type', async () => {
+    renderDialog({
+      ...existingFilter,
+      filter_type: 'CRON',
+      config: { expression: '0 0 19 * * *', timezone: 'Europe/Madrid' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: /Time Based/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Monday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateFilter).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateFilter).mock.calls[0][0].data.data).toEqual({
+      filter_type: 'TIME_BASED',
+      config: {
+        days_of_week: ['Monday'],
+        start_time: '00:00:00',
+        end_time: '23:59:59',
+        timezone: 'UTC',
+      },
+    });
+  });
+});

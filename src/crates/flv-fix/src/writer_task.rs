@@ -1,0 +1,898 @@
+use crate::{
+    amf::{
+        builder::{FixedSizeMetadataError, OnMetaDataBuilder},
+        model::AmfScriptData,
+    },
+    analyzer::{AnalyzerError, FlvAnalyzer, FlvStats},
+    constants::METADATA_CREATOR,
+};
+use bytes::Bytes;
+use flv::{FlvData, FlvHeader, FlvWriter, script::ScriptData};
+use pipeline_common::SplitReason;
+use pipeline_common::{
+    FormatStrategy, PostWriteAction, WriterConfig, WriterState, expand_filename_template,
+};
+use std::{
+    fs::OpenOptions,
+    io::{BufWriter, Seek, Write},
+    path::{Path, PathBuf},
+    time::Instant,
+};
+
+#[cfg(feature = "progress")]
+use tracing::Span;
+use tracing::info;
+#[cfg(feature = "progress")]
+use tracing_indicatif::span_ext::IndicatifSpanExt;
+
+const METADATA_PATCH_RESERVATION_BYTES: usize = 256;
+
+/// Error type for FLV strategy
+#[derive(Debug, thiserror::Error)]
+pub enum FlvStrategyError {
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("FLV error: {0}")]
+    Flv(#[from] flv::FlvError),
+    #[error("Analysis error: {0}")]
+    Analysis(#[from] AnalyzerError),
+    #[error("Fixed-size metadata error: {0}")]
+    FixedSizeMetadata(#[from] FixedSizeMetadataError),
+}
+
+/// Typed configuration for FLV writer.
+pub struct FlvWriterConfig {
+    pub output_dir: PathBuf,
+    pub base_name: String,
+}
+
+/// FLV-specific format strategy implementation
+pub struct FlvFormatStrategy {
+    // FLV-specific state
+    analyzer: FlvAnalyzer,
+    pending_header: Option<FlvHeader>,
+    // Internal state
+    file_start_instant: Option<Instant>,
+    current_tag_count: u64,
+    last_status_update: Option<Instant>,
+    last_status_bytes: u64,
+    /// The most recent split reason received, if any.
+    last_split_reason: Option<SplitReason>,
+    metadata_patch: Option<MetadataPatch>,
+}
+
+struct MetadataPatch {
+    payload_offset: u64,
+    payload_size: usize,
+    model: AmfScriptData,
+    include_keyframes: bool,
+}
+
+impl Default for FlvFormatStrategy {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FlvFormatStrategy {
+    pub fn new() -> Self {
+        Self {
+            analyzer: FlvAnalyzer::default(),
+            pending_header: None,
+            file_start_instant: None,
+            current_tag_count: 0,
+            last_status_update: None,
+            last_status_bytes: 0,
+            last_split_reason: None,
+            metadata_patch: None,
+        }
+    }
+
+    fn calculate_duration(&self) -> f64 {
+        self.analyzer.calculate_duration()
+    }
+
+    fn should_update_status(&mut self, state: &WriterState) -> bool {
+        const MIN_UPDATE_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
+        const MIN_BYTES_DELTA: u64 = 512 * 1024; // 512KiB
+
+        let now = Instant::now();
+        let last = self.last_status_update.get_or_insert(now);
+
+        let time_due = now.duration_since(*last) >= MIN_UPDATE_INTERVAL;
+        let bytes_due = state
+            .bytes_written_current_file
+            .saturating_sub(self.last_status_bytes)
+            >= MIN_BYTES_DELTA;
+
+        if time_due || bytes_due {
+            *last = now;
+            self.last_status_bytes = state.bytes_written_current_file;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn update_status(&self, state: &WriterState) {
+        // Decorate the current writer span with a progress bar; compiled out
+        // when the `progress` feature is disabled (headless library builds).
+        #[cfg(feature = "progress")]
+        {
+            let span = Span::current();
+            span.pb_set_position(state.bytes_written_current_file);
+            span.pb_set_message(&format!(
+                "{} | {} tags | {}s",
+                state.current_path.display(),
+                self.current_tag_count,
+                self.calculate_duration()
+            ));
+        }
+        #[cfg(not(feature = "progress"))]
+        let _ = state;
+    }
+
+    fn prepare_metadata_patch(
+        &mut self,
+        tag: &flv::FlvTag,
+        tag_start: u64,
+    ) -> Result<Option<flv::FlvTag>, FlvStrategyError> {
+        if self.metadata_patch.is_some() || !tag.is_script_tag() || tag.is_filtered() {
+            return Ok(None);
+        }
+
+        let mut cursor = std::io::Cursor::new(tag.data().clone());
+        let Ok(script) = ScriptData::demux(&mut cursor) else {
+            return Ok(None);
+        };
+        let Some(properties) =
+            crate::amf::on_metadata_value(&script).and_then(amf0::Amf0Value::as_object_properties)
+        else {
+            return Ok(None);
+        };
+        let Ok(mut model) = AmfScriptData::from_amf_object_ref(properties) else {
+            return Ok(None);
+        };
+        model.metadatacreator = Some(METADATA_CREATOR.to_owned());
+
+        let include_keyframes = model.spacer_size.is_some() || model.keyframes.is_some();
+        let prepared_tag = if model.spacer_size.is_none() {
+            let builder = OnMetaDataBuilder::from_script_data(model.clone());
+            let (canonical, _) = builder
+                .clone()
+                .build_bytes(0, false)
+                .map_err(FixedSizeMetadataError::from)?;
+            let reserved =
+                builder.build_fixed_size(canonical.len() + METADATA_PATCH_RESERVATION_BYTES)?;
+            Some(flv::FlvTag::new(
+                tag.timestamp_ms,
+                tag.stream_id,
+                tag.tag_type(),
+                tag.is_filtered(),
+                Bytes::from(reserved.bytes),
+            ))
+        } else {
+            None
+        };
+        let payload_size = prepared_tag
+            .as_ref()
+            .map_or_else(|| tag.data().len(), |prepared| prepared.data().len());
+
+        self.metadata_patch = Some(MetadataPatch {
+            payload_offset: tag_start + flv::framing::TAG_HEADER_SIZE as u64,
+            payload_size,
+            model,
+            include_keyframes,
+        });
+        Ok(prepared_tag)
+    }
+
+    fn build_final_metadata(
+        patch: MetadataPatch,
+        stats: &FlvStats,
+    ) -> Result<crate::amf::builder::FixedSizeMetadata, FixedSizeMetadataError> {
+        let include_keyframes = patch.include_keyframes;
+        let mut builder = OnMetaDataBuilder::from_script_data(patch.model).with_stats(stats);
+        if include_keyframes && let Some(video_stats) = &stats.video_stats {
+            let (times, filepositions) = video_stats
+                .keyframes
+                .iter()
+                .map(|keyframe| (keyframe.timestamp_s, keyframe.file_position))
+                .unzip();
+            builder = builder.with_final_keyframes(times, filepositions);
+        }
+        builder.build_fixed_size(patch.payload_size)
+    }
+}
+
+impl FormatStrategy<FlvData> for FlvFormatStrategy {
+    type Writer = FlvWriter<BufWriter<std::fs::File>>;
+    type StrategyError = FlvStrategyError;
+
+    fn create_writer(&self, path: &Path) -> Result<Self::Writer, Self::StrategyError> {
+        let file = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(path)?;
+        let buf_writer = BufWriter::with_capacity(1024 * 1024, file);
+        Ok(FlvWriter::new(buf_writer)?)
+    }
+
+    fn should_open_file(&mut self, item: &FlvData) -> bool {
+        match item {
+            FlvData::Header(header) => {
+                self.pending_header = Some(header.clone());
+                false
+            }
+            FlvData::Tag(_) => true,
+            FlvData::Split(_) | FlvData::EndOfSequence(_) => false,
+        }
+    }
+
+    fn write_item(
+        &mut self,
+        writer: &mut Self::Writer,
+        item: &FlvData,
+    ) -> Result<u64, Self::StrategyError> {
+        match item {
+            FlvData::Header(header) => {
+                self.pending_header = Some(header.clone());
+                Ok(0)
+            }
+            FlvData::Tag(tag) => {
+                let mut bytes_written = 0;
+
+                // If a header is pending, write it first.
+                if let Some(header) = self.pending_header.take() {
+                    self.analyzer
+                        .analyze_header(&header)
+                        .map_err(FlvStrategyError::Analysis)?;
+                    writer.write_header(&header)?;
+                    bytes_written += 13;
+                }
+
+                self.current_tag_count += 1;
+
+                let tag_start = self.analyzer.stats.file_size;
+                let prepared_tag = self.prepare_metadata_patch(tag, tag_start)?;
+                let tag = prepared_tag.as_ref().unwrap_or(tag);
+
+                self.analyzer
+                    .analyze_tag(tag)
+                    .map_err(FlvStrategyError::Analysis)?;
+
+                writer.write_tag_f(tag)?;
+                bytes_written += (11 + 4 + tag.data().len()) as u64;
+                Ok(bytes_written)
+            }
+            FlvData::Split(reason) => {
+                self.last_split_reason = Some(reason.clone());
+                Ok(0)
+            }
+            FlvData::EndOfSequence(_) => {
+                tracing::debug!("Received EndOfSequence, stream ending");
+                Ok(0)
+            }
+        }
+    }
+
+    fn should_rotate_file(&self, _config: &WriterConfig, _state: &WriterState) -> bool {
+        false
+    }
+
+    fn next_file_path(&self, config: &WriterConfig, state: &WriterState) -> PathBuf {
+        let sequence = state.file_sequence_number;
+
+        let extension = &config.file_extension;
+        let file_name = expand_filename_template(&config.file_name_template, Some(sequence));
+        config.base_path.join(format!("{file_name}.{extension}"))
+    }
+
+    fn on_file_open(
+        &mut self,
+        _writer: &mut Self::Writer,
+        path: &Path,
+        _config: &WriterConfig,
+        _state: &WriterState,
+    ) -> Result<u64, Self::StrategyError> {
+        self.file_start_instant = Some(Instant::now());
+        self.analyzer.reset();
+        self.current_tag_count = 0;
+        self.last_status_update = None;
+        self.last_status_bytes = 0;
+        self.last_split_reason = None;
+        self.metadata_patch = None;
+
+        info!(path = %path.display(), "Opening segment");
+
+        // Initialize the span's progress bar (compiled out without `progress`).
+        #[cfg(feature = "progress")]
+        {
+            let span = Span::current();
+            span.pb_set_message(&format!("Writing {}", path.display()));
+        }
+
+        Ok(0)
+    }
+
+    fn on_file_close(
+        &mut self,
+        writer: &mut Self::Writer,
+        path: &Path,
+        _config: &WriterConfig,
+        _state: &WriterState,
+    ) -> Result<u64, Self::StrategyError> {
+        writer.flush()?;
+
+        let duration_secs = self.calculate_duration();
+        let tag_count = self.current_tag_count;
+        let mut analyzer = std::mem::take(&mut self.analyzer);
+
+        if let Ok(stats) = analyzer.build_stats() {
+            info!("Path : {}: {}", path.display(), stats);
+            if let Some(patch) = self.metadata_patch.take() {
+                let payload_offset = patch.payload_offset;
+                match Self::build_final_metadata(patch, stats) {
+                    Ok(metadata) => {
+                        if metadata.truncated {
+                            tracing::warn!(
+                                path = %path.display(),
+                                keyframes_written = metadata.keyframes_written,
+                                "Truncated FLV keyframe index to preserve metadata layout"
+                            );
+                        }
+                        writer
+                            .writer
+                            .seek(std::io::SeekFrom::Start(payload_offset))?;
+                        writer.writer.write_all(&metadata.bytes)?;
+                        writer.writer.flush()?;
+                    }
+                    Err(FixedSizeMetadataError::TooLarge { target, minimum }) => {
+                        tracing::warn!(
+                            path = %path.display(),
+                            target,
+                            minimum,
+                            "Metadata reservation is too small; leaving the script tag unchanged"
+                        );
+                    }
+                    Err(error) => return Err(error.into()),
+                }
+            }
+
+            info!(
+                path = %path.display(),
+                tags = tag_count,
+                duration_secs = ?duration_secs,
+                "Closed segment"
+            );
+        } else {
+            info!(
+                path = %path.display(),
+                tags = tag_count,
+                duration_secs = ?duration_secs,
+                "Closed segment"
+            );
+        }
+
+        // Reset the analyzer and place it back into the strategy object for the next file segment.
+        analyzer.reset();
+        self.analyzer = analyzer;
+
+        Ok(0)
+    }
+
+    fn after_item_written(
+        &mut self,
+        item: &FlvData,
+        _bytes_written: u64,
+        state: &WriterState,
+    ) -> Result<PostWriteAction, Self::StrategyError> {
+        if self.should_update_status(state) {
+            self.update_status(state);
+        }
+        if state.items_written_total.is_multiple_of(50000) {
+            tracing::debug!(
+                tags_written = state.items_written_total,
+                "Writer progress..."
+            );
+        }
+        if self.current_tag_count > 0
+            && matches!(
+                item,
+                FlvData::Split(_) | FlvData::EndOfSequence(_) | FlvData::Header(_)
+            )
+        {
+            return Ok(PostWriteAction::RotateOnNextItem);
+        }
+        Ok(PostWriteAction::None)
+    }
+
+    fn current_media_duration_secs(&self) -> f64 {
+        self.calculate_duration()
+    }
+
+    fn close_context(&self) -> Option<SplitReason> {
+        self.last_split_reason.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        borrow::Cow,
+        io::Seek,
+        path::{Path, PathBuf},
+        sync::{Arc, Mutex},
+    };
+
+    use amf0::Amf0Value;
+    use bytes::Bytes;
+    use flv::{
+        FlvTag, FlvTagType,
+        audio::AudioFourCC,
+        parser::FlvParser,
+        script::ScriptData,
+        video::{VideoCodecId, VideoFourCC},
+    };
+    use pipeline_common::{PipelineError, ProtocolWriter, WriterCallbacks};
+
+    use super::*;
+    use crate::writer::FlvWriter as RecordingWriter;
+
+    fn recording_writer(output_dir: &Path) -> (RecordingWriter, Arc<Mutex<Option<PathBuf>>>) {
+        let mut writer = RecordingWriter::new(FlvWriterConfig {
+            output_dir: output_dir.to_path_buf(),
+            base_name: "segment-%i".to_string(),
+        });
+        let opened_path = Arc::new(Mutex::new(None));
+        let callback_path = Arc::clone(&opened_path);
+        writer.set_on_segment_start_callback(move |path, _| {
+            *callback_path.lock().unwrap() = Some(path.to_path_buf());
+        });
+        (writer, opened_path)
+    }
+
+    fn run_writer(writer: &mut RecordingWriter, items: impl IntoIterator<Item = FlvData>) {
+        let items = items.into_iter().collect::<Vec<_>>();
+        let (tx, rx) =
+            tokio::sync::mpsc::channel::<Result<FlvData, PipelineError>>(items.len().max(1));
+        for item in items {
+            tx.blocking_send(Ok(item)).unwrap();
+        }
+        drop(tx);
+        writer.run(rx.into()).unwrap();
+    }
+
+    fn recorded_path(opened_path: &Arc<Mutex<Option<PathBuf>>>) -> PathBuf {
+        opened_path.lock().unwrap().clone().unwrap()
+    }
+
+    fn read_first_tag(path: &Path) -> FlvTag {
+        let file = std::fs::File::open(path).unwrap();
+        let mut reader = std::io::BufReader::new(file);
+        FlvParser::parse_header(&mut reader).unwrap();
+        reader.seek(std::io::SeekFrom::Start(13)).unwrap();
+        FlvParser::parse_tag(&mut reader).unwrap().unwrap().0
+    }
+
+    fn read_metadata_properties(
+        opened_path: &Arc<Mutex<Option<PathBuf>>>,
+    ) -> Vec<(Cow<'static, str>, Amf0Value<'static>)> {
+        let tag = read_first_tag(&recorded_path(opened_path));
+        assert_eq!(tag.tag_type(), FlvTagType::ScriptData);
+        let mut cursor = std::io::Cursor::new(tag.data().clone());
+        let script = ScriptData::demux(&mut cursor).unwrap();
+        match script.data.into_iter().next().unwrap() {
+            Amf0Value::Object(properties) | Amf0Value::EcmaArray(properties) => {
+                properties.into_owned()
+            }
+            value => panic!("expected metadata properties, got {value:?}"),
+        }
+    }
+
+    fn metadata_property<'a>(
+        properties: &'a [(Cow<'static, str>, Amf0Value<'static>)],
+        key: &str,
+    ) -> &'a Amf0Value<'static> {
+        properties
+            .iter()
+            .find(|(candidate, _)| candidate == key)
+            .map(|(_, value)| value)
+            .unwrap()
+    }
+
+    #[test]
+    fn writer_patches_reserved_metadata_before_run_returns() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+        let (payload, _) = OnMetaDataBuilder::new()
+            .with_placeholder_keyframes(20)
+            .build_bytes(0, false)
+            .unwrap();
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(false, true)),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    Bytes::from(payload),
+                )),
+                crate::test_utils::create_video_tag(0, true),
+                crate::test_utils::create_video_tag(8_323, true),
+            ],
+        );
+
+        let properties = read_metadata_properties(&opened_path);
+        assert_eq!(
+            metadata_property(&properties, "duration"),
+            &Amf0Value::Number(8.323)
+        );
+    }
+
+    #[test]
+    fn writer_preserves_av1_fourcc_when_patching_metadata() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+        let (payload, _) = OnMetaDataBuilder::new()
+            .with_video_codec(VideoFourCC::Av01)
+            .build_bytes(0, false)
+            .unwrap();
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(false, true)),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    Bytes::from(payload),
+                )),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::Video,
+                    false,
+                    Bytes::from_static(b"\x90av01\x81\r\x0c\0"),
+                )),
+            ],
+        );
+
+        let properties = read_metadata_properties(&opened_path);
+        assert_eq!(
+            metadata_property(&properties, "videocodecid"),
+            &Amf0Value::Number(VideoFourCC::Av01.as_u32() as f64)
+        );
+    }
+
+    #[test]
+    fn writer_preserves_legacy_h263_codec_when_patching_metadata() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+        let (payload, _) = OnMetaDataBuilder::new()
+            .with_video_codec(VideoCodecId::SorensonH263)
+            .build_bytes(0, false)
+            .unwrap();
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(false, true)),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    Bytes::from(payload),
+                )),
+                // 0x12 = KeyFrame + SorensonH263: legacy codecs never emit a
+                // sequence header, so `analyze_video_tag` records no codec.
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::Video,
+                    false,
+                    Bytes::from_static(&[0x12, 0x00, 0x00, 0x84]),
+                )),
+                FlvData::Tag(FlvTag::new(
+                    2_000,
+                    0,
+                    FlvTagType::Video,
+                    false,
+                    Bytes::from_static(&[0x12, 0x00, 0x00, 0x84]),
+                )),
+            ],
+        );
+
+        let properties = read_metadata_properties(&opened_path);
+        assert_eq!(
+            metadata_property(&properties, "videocodecid"),
+            &Amf0Value::Number(VideoCodecId::SorensonH263 as u8 as f64)
+        );
+    }
+
+    #[test]
+    fn writer_preserves_opus_fourcc_when_patching_metadata() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+        let (payload, _) = OnMetaDataBuilder::new()
+            .with_audio_codec(AudioFourCC::Opus)
+            .build_bytes(0, false)
+            .unwrap();
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(true, false)),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    Bytes::from(payload),
+                )),
+                // ExHeader + SequenceStart with the Opus FourCC, so
+                // `analyze_audio_tag` records the enhanced codec.
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::Audio,
+                    false,
+                    Bytes::from_static(b"\x90Opus\x01"),
+                )),
+                FlvData::Tag(FlvTag::new(
+                    2_000,
+                    0,
+                    FlvTagType::Audio,
+                    false,
+                    Bytes::from_static(b"\x91Opus\xAA"),
+                )),
+            ],
+        );
+
+        let properties = read_metadata_properties(&opened_path);
+        assert_eq!(
+            metadata_property(&properties, "audiocodecid"),
+            &Amf0Value::Number(AudioFourCC::Opus.as_u32() as f64)
+        );
+    }
+
+    #[test]
+    fn writer_reserves_and_patches_unreserved_audio_metadata() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(true, false)),
+                crate::test_utils::create_script_tag(0, false),
+                crate::test_utils::create_audio_tag(0),
+                crate::test_utils::create_audio_tag(2_000),
+            ],
+        );
+
+        let properties = read_metadata_properties(&opened_path);
+        assert_eq!(
+            metadata_property(&properties, "duration"),
+            &Amf0Value::Number(2.0)
+        );
+        assert_eq!(
+            metadata_property(&properties, "hasAudio"),
+            &Amf0Value::Boolean(true)
+        );
+    }
+
+    #[test]
+    fn writer_preserves_filtered_script_payload_even_when_it_is_parseable() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+        let FlvData::Tag(mut script_tag) = crate::test_utils::create_script_tag(0, false) else {
+            unreachable!();
+        };
+        script_tag.set_filtered(true);
+        let original_payload = script_tag.data().clone();
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(true, true)),
+                FlvData::Tag(script_tag),
+            ],
+        );
+
+        let tag = read_first_tag(&recorded_path(&opened_path));
+        assert_eq!(tag.tag_type(), FlvTagType::ScriptData);
+        assert!(tag.is_filtered());
+        assert_eq!(tag.data(), &original_payload);
+    }
+
+    #[test]
+    fn split_and_eos_immediately_close_and_patch_completed_segment_before_next_tags() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let config = WriterConfig::new(
+            tempdir.path().to_path_buf(),
+            "segment-%i".to_string(),
+            "flv".to_string(),
+        );
+        let mut task = pipeline_common::WriterTask::new(config, FlvFormatStrategy::new());
+
+        let opened = Arc::new(Mutex::new(Vec::<(PathBuf, u32)>::new()));
+        let closed = Arc::new(Mutex::new(Vec::<(
+            PathBuf,
+            u32,
+            f64,
+            u64,
+            Option<SplitReason>,
+        )>::new()));
+        let opened_cb = Arc::clone(&opened);
+        let closed_cb = Arc::clone(&closed);
+        task.set_on_file_open_callback(move |path, seq| {
+            opened_cb.lock().unwrap().push((path.to_path_buf(), seq));
+        });
+        task.set_on_file_close_callback(move |segment| {
+            closed_cb.lock().unwrap().push((
+                segment.path.to_path_buf(),
+                segment.sequence,
+                segment.duration_secs,
+                segment.size_bytes,
+                segment.split_reason.cloned(),
+            ));
+        });
+
+        for leading in [
+            FlvData::Header(FlvHeader::new(false, true)),
+            FlvData::Split(SplitReason::Discontinuity),
+            FlvData::Header(FlvHeader::new(false, true)),
+        ] {
+            task.process_item(leading).unwrap();
+        }
+        assert!(task.get_current_file_path().is_none());
+        assert!(opened.lock().unwrap().is_empty());
+
+        let (payload, _) = OnMetaDataBuilder::new()
+            .with_placeholder_keyframes(10)
+            .build_bytes(0, false)
+            .unwrap();
+        task.process_item(FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::ScriptData,
+            false,
+            Bytes::from(payload),
+        )))
+        .unwrap();
+        task.process_item(crate::test_utils::create_video_tag(0, true))
+            .unwrap();
+        task.process_item(crate::test_utils::create_video_tag(4_250, true))
+            .unwrap();
+        assert!(task.get_current_file_path().is_some());
+        assert!(closed.lock().unwrap().is_empty());
+
+        // Split immediately closes, patches onMetaData, and notifies completion
+        // before any item from the next segment arrives.
+        task.process_item(FlvData::Split(SplitReason::SizeLimit))
+            .unwrap();
+        assert!(task.get_current_file_path().is_none());
+        {
+            let closed_guard = closed.lock().unwrap();
+            assert_eq!(closed_guard.len(), 1);
+            let (ref seg0_path, seq, dur, size, ref reason) = closed_guard[0];
+            assert_eq!(seq, 0);
+            assert_eq!(dur, 4.25);
+            assert!(size > 0);
+            assert!(matches!(reason, Some(SplitReason::SizeLimit)));
+
+            let first_tag = read_first_tag(seg0_path);
+            let mut cursor = std::io::Cursor::new(first_tag.data().clone());
+            let script = ScriptData::demux(&mut cursor).unwrap();
+            let props = script.data[0].as_object_properties().unwrap();
+            assert_eq!(
+                metadata_property(props, "duration"),
+                &Amf0Value::Number(4.25)
+            );
+        }
+
+        // Trailing Header + EndOfSequence with no media tags must not create segment-1.flv.
+        task.process_item(FlvData::Header(FlvHeader::new(false, true)))
+            .unwrap();
+        task.process_item(FlvData::EndOfSequence(Bytes::new()))
+            .unwrap();
+        task.close().unwrap();
+
+        assert_eq!(opened.lock().unwrap().len(), 1);
+        assert_eq!(closed.lock().unwrap().len(), 1);
+        assert_eq!(std::fs::read_dir(tempdir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn writer_patches_set_data_frame_after_leading_cue_point() {
+        let tempdir = tempfile::tempdir().unwrap();
+        let (mut writer, opened_path) = recording_writer(tempdir.path());
+
+        let mut cue_buf = Vec::new();
+        amf0::Amf0Encoder::encode_string(&mut cue_buf, "onCuePoint").unwrap();
+        amf0::Amf0Encoder::encode(
+            &mut cue_buf,
+            &Amf0Value::Object(Cow::Owned(vec![(
+                Cow::Borrowed("name"),
+                Amf0Value::String(Cow::Borrowed("intro")),
+            )])),
+        )
+        .unwrap();
+        let cue_payload = Bytes::from(cue_buf);
+
+        let mut meta_buf = Vec::new();
+        amf0::Amf0Encoder::encode_string(&mut meta_buf, "@setDataFrame").unwrap();
+        amf0::Amf0Encoder::encode_string(&mut meta_buf, "onMetaData").unwrap();
+        amf0::Amf0Encoder::encode(
+            &mut meta_buf,
+            &Amf0Value::EcmaArray(Cow::Owned(vec![(
+                Cow::Borrowed("videocodecid"),
+                Amf0Value::Number(VideoFourCC::Av01.as_u32() as f64),
+            )])),
+        )
+        .unwrap();
+
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(false, true)),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    cue_payload.clone(),
+                )),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    Bytes::from(meta_buf),
+                )),
+                FlvData::Tag(FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::Video,
+                    false,
+                    Bytes::from_static(b"\x90av01\x81\r\x0c\0"),
+                )),
+                crate::test_utils::create_video_tag(3_000, true),
+            ],
+        );
+
+        let file = std::fs::File::open(recorded_path(&opened_path)).unwrap();
+        let mut reader = std::io::BufReader::new(file);
+        FlvParser::parse_header(&mut reader).unwrap();
+        reader.seek(std::io::SeekFrom::Start(13)).unwrap();
+
+        let (tag0, _) = FlvParser::parse_tag(&mut reader).unwrap().unwrap();
+        let mut prev = [0u8; 4];
+        std::io::Read::read_exact(&mut reader, &mut prev).unwrap();
+        assert_eq!(tag0.data(), &cue_payload);
+
+        let (tag1, _) = FlvParser::parse_tag(&mut reader).unwrap().unwrap();
+        let mut cursor = std::io::Cursor::new(tag1.data().clone());
+        let script = ScriptData::demux(&mut cursor).unwrap();
+        let props = crate::amf::on_metadata_value(&script)
+            .unwrap()
+            .as_object_properties()
+            .unwrap();
+        assert_eq!(
+            metadata_property(props, "duration"),
+            &Amf0Value::Number(3.0)
+        );
+        assert_eq!(
+            metadata_property(props, "videocodecid"),
+            &Amf0Value::Number(VideoFourCC::Av01.as_u32() as f64)
+        );
+    }
+}
