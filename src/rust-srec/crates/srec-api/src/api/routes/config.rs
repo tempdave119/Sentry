@@ -190,9 +190,27 @@ fn validate_global_config_request(request: &UpdateGlobalConfigRequest) -> ApiRes
     }
     typed_fields!(is_string, "a string";
         output_folder, output_filename_template, output_file_format,
-        default_download_engine, default_extractor, pipeline,
-        session_complete_pipeline, paired_segment_pipeline,
+        default_download_engine, default_extractor,
     );
+    for (name, value) in [
+        ("pipeline", &request.pipeline),
+        (
+            "session_complete_pipeline",
+            &request.session_complete_pipeline,
+        ),
+        ("paired_segment_pipeline", &request.paired_segment_pipeline),
+    ] {
+        if let Some(value) = value {
+            match value {
+                serde_json::Value::Null | serde_json::Value::String(_) => {}
+                _ => {
+                    return Err(ApiError::bad_request(format!(
+                        "{name} must be a string or null"
+                    )));
+                }
+            }
+        }
+    }
     typed_fields!(is_boolean, "a boolean";
         record_danmu, auto_thumbnail, stream_proxy_allow_private_targets,
     );

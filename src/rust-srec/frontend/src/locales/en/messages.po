@@ -18204,8 +18204,8 @@ msgid "used by {usage}"
 msgstr "used by {usage}"
 
 #: src/components/config/global/network-system-card.tsx:227
-msgid "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to sessions, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
-msgstr "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to sessions, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
+msgid "Used by Telegram and Email notifications to link directly to sessions and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
+msgstr "Used by Telegram and Email notifications to link directly to sessions and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
 
 #: src/components/config/global/network-system-card.tsx:179
 msgid "Used wherever a platform, template, streamer or account does not choose its own."
@@ -18909,3 +18909,39 @@ msgstr "Zoom in"
 #: src/components/pipeline/dag-graph-view.tsx:153
 msgid "Zoom out"
 msgstr "Zoom out"
+
+msgid "Recording & Storage"
+msgstr "Recording & Storage"
+
+msgid "Detection & Network"
+msgstr "Detection & Network"
+
+msgid "Default settings applied to every channel unless overridden."
+msgstr "Default settings applied to every channel unless overridden."
+
+msgid "Automatic MP4 conversion after a recording session ends."
+msgstr "Automatic MP4 conversion after a recording session ends."
+
+msgid "Automatically convert to MP4"
+msgstr "Automatically convert to MP4"
+
+msgid "Remux the recorded FLV to MP4 when the live session ends."
+msgstr "Remux the recorded FLV to MP4 when the live session ends."
+
+msgid "Keep source FLV"
+msgstr "Keep source FLV"
+
+msgid "Keep the original FLV alongside the MP4. Turn off to delete the source after remuxing."
+msgstr "Keep the original FLV alongside the MP4. Turn off to delete the source after remuxing."
+
+msgid "Recording concurrency"
+msgstr "Recording concurrency"
+
+msgid "How many streamers may record at the same time."
+msgstr "How many streamers may record at the same time."
+
+msgid "Storage retention"
+msgstr "Storage retention"
+
+msgid "Output cleanup by retention days."
+msgstr "Output cleanup by retention days."

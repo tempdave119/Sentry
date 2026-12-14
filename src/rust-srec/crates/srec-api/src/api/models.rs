@@ -459,11 +459,17 @@ pub struct UpdateGlobalConfigRequest {
     #[serde(default)]
     #[schema(ignore)]
     pub proxy_config: Option<serde_json::Value>,
-    /// Global pipeline configuration (JSON serialized `Vec<PipelineStep>`)
+    /// Global pipeline configuration (JSON serialized `Vec<PipelineStep>`).
+    /// Explicit `null` clears it.
+    #[serde(default, deserialize_with = "deserialize_present_value")]
     pub pipeline: Option<serde_json::Value>,
-    /// Session-complete pipeline configuration (JSON serialized DagPipelineDefinition)
+    /// Session-complete pipeline configuration (JSON serialized DagPipelineDefinition).
+    /// Explicit `null` clears it.
+    #[serde(default, deserialize_with = "deserialize_present_value")]
     pub session_complete_pipeline: Option<serde_json::Value>,
-    /// Paired-segment pipeline configuration (JSON serialized DagPipelineDefinition)
+    /// Paired-segment pipeline configuration (JSON serialized DagPipelineDefinition).
+    /// Explicit `null` clears it.
+    #[serde(default, deserialize_with = "deserialize_present_value")]
     pub paired_segment_pipeline: Option<serde_json::Value>,
     /// Whether to automatically generate thumbnails for new sessions
     pub auto_thumbnail: Option<serde_json::Value>,

@@ -20,12 +20,6 @@ vi.mock('@/components/shared/unsaved-changes-guard', () => ({
   ),
 }));
 
-vi.mock('@/components/config/global/pipeline-config-card', () => ({
-  PipelineConfigCard: ({ initialStage }: { initialStage?: string }) => (
-    <div data-testid="pipeline-config-card" data-stage={initialStage ?? ''} />
-  ),
-}));
-
 vi.mock('@/server/functions', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/server/functions')>();
   return {
@@ -121,31 +115,32 @@ describe('GlobalConfigForm tabbed interface', () => {
       screen.getByText('/app/output/demo_streamer/20260418-Evening Stream.mp4'),
     ).toBeInTheDocument();
 
-    selectTab('Execution');
-    const maxDownloads = screen.getByLabelText(
-      'Max Downloads',
+    selectTab('Detection & Network');
+    const streamerCheck = screen.getByLabelText(
+      'Streamer Check',
     ) as HTMLInputElement;
-    fireEvent.change(maxDownloads, { target: { value: '12' } });
+    fireEvent.change(streamerCheck, { target: { value: '120' } });
 
-    selectTab('Recording');
+    selectTab('Recording & Storage');
     expect(screen.getByRole('button', { name: 'mp4' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
 
-    selectTab('Execution');
+    selectTab('Detection & Network');
+    // 120 min is rendered with the largest fitting unit (2 hours).
     expect(
-      (screen.getByLabelText('Max Downloads') as HTMLInputElement).value,
-    ).toBe('12');
+      (screen.getByLabelText('Streamer Check') as HTMLInputElement).value,
+    ).toBe('2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
 
     await waitFor(() => expect(isGuardActive()).toBe('false'));
     expect(
-      (screen.getByLabelText('Max Downloads') as HTMLInputElement).value,
-    ).toBe('6');
+      (screen.getByLabelText('Streamer Check') as HTMLInputElement).value,
+    ).toBe('1');
 
-    selectTab('Recording');
+    selectTab('Recording & Storage');
     expect(screen.getByRole('button', { name: 'flv' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -158,13 +153,13 @@ describe('GlobalConfigForm tabbed interface', () => {
       client: makeClient(),
     });
 
-    const networkTab = selectTab('Network');
+    const networkTab = selectTab('Detection & Network');
     const streamerCheck = screen.getByLabelText(
       'Streamer Check',
     ) as HTMLInputElement;
     fireEvent.change(streamerCheck, { target: { value: '0' } });
 
-    selectTab('Recording');
+    selectTab('Recording & Storage');
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => {
@@ -174,17 +169,38 @@ describe('GlobalConfigForm tabbed interface', () => {
     expect(updateGlobalConfigMock).not.toHaveBeenCalled();
   });
 
-  it('opens directly on Post-processing when initialStage is provided', async () => {
+  it('edits Sentry post-processing switches and saves the remux pipeline', async () => {
     const config = makeGlobalConfig();
-    renderWithProviders(
-      <GlobalConfigForm config={config} initialStage="session" />,
-      { client: makeClient() },
+    renderWithProviders(<GlobalConfigForm config={config} />, {
+      client: makeClient(),
+    });
+
+    const autoMp4 = screen.getByRole('switch', {
+      name: /Automatically convert to MP4/i,
+    });
+    expect(autoMp4).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(autoMp4);
+    expect(autoMp4).toHaveAttribute('aria-checked', 'true');
+
+    const keepSource = screen.getByRole('switch', {
+      name: /Keep source FLV/i,
+    });
+    expect(keepSource).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(keepSource);
+    expect(keepSource).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() =>
+      expect(updateGlobalConfigMock).toHaveBeenCalledTimes(1),
     );
-
-    const pipelineTab = screen.getByRole('tab', { name: 'Post-processing' });
-    expect(pipelineTab).toHaveAttribute('data-state', 'active');
-
-    const card = await screen.findByTestId('pipeline-config-card');
-    expect(card).toHaveAttribute('data-stage', 'session');
+    const payload = updateGlobalConfigMock.mock.calls[0][0].data;
+    const pipeline = payload.session_complete_pipeline;
+    expect(pipeline.name).toBe('remux-mp4');
+    expect(pipeline.steps[0].step.processor).toBe('remux');
+    expect(pipeline.steps[0].step.config).toEqual({
+      format: 'mp4',
+      remove_input_on_success: true,
+    });
   });
 });

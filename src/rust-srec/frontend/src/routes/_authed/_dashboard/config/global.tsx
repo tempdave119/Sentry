@@ -5,7 +5,7 @@ import { searchParamsValidator } from '@/lib/search-params';
 
 export const globalSettingsSearch = searchParamsValidator({
   tab: z
-    .enum(['recording', 'pipeline', 'execution', 'network', 'retention'])
+    .enum(['recording', 'network', 'danmu'])
     .optional(),
   stage: StageSchema.optional(),
 });

@@ -259,9 +259,8 @@ export const NetworkSystemCard = memo(() => {
                     title={<Trans>Public Web URL</Trans>}
                   >
                     <Trans>
-                      Used by Telegram buttons, Discord embeds, and Email
-                      notifications to link directly to sessions, jobs, and
-                      settings. Leave blank to fall back to
+                      Used by Telegram and Email notifications to link directly to
+                      sessions and settings. Leave blank to fall back to
                       RUST_SREC_PUBLIC_URL. Telegram inline buttons require a
                       domain or non-loopback address.
                     </Trans>
@@ -270,7 +269,7 @@ export const NetworkSystemCard = memo(() => {
                 <FormControl>
                   <IconInput
                     icon={Globe}
-                    placeholder="https://srec.example.com"
+                    placeholder="https://sentry.example.com"
                     className={CONFIG_INPUT}
                     {...field}
                     value={field.value ?? ''}

@@ -18204,8 +18204,8 @@ msgid "used by {usage}"
 msgstr "被 {usage} 处使用"
 
 #: src/components/config/global/network-system-card.tsx:227
-msgid "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to sessions, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
-msgstr "供 Telegram 按钮、Discord 嵌入式卡片与邮件通知生成指向会话、任务和设置的直达链接。留空时回退至环境变量 RUST_SREC_PUBLIC_URL。Telegram 按钮要求使用域名或非回环地址。"
+msgid "Used by Telegram and Email notifications to link directly to sessions and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
+msgstr "用于 Telegram 和邮件通知直接链接到会话与设置。留空则回退到 RUST_SREC_PUBLIC_URL。Telegram 按钮需要域名或非回环地址。"
 
 #: src/components/config/global/network-system-card.tsx:179
 msgid "Used wherever a platform, template, streamer or account does not choose its own."
@@ -18909,3 +18909,39 @@ msgstr "放大"
 #: src/components/pipeline/dag-graph-view.tsx:153
 msgid "Zoom out"
 msgstr "缩小"
+
+msgid "Recording & Storage"
+msgstr "录制与存储"
+
+msgid "Detection & Network"
+msgstr "检测与网络"
+
+msgid "Default settings applied to every channel unless overridden."
+msgstr "未单独覆盖时应用于所有通道的默认设置。"
+
+msgid "Automatic MP4 conversion after a recording session ends."
+msgstr "录制会话结束后自动转换为 MP4。"
+
+msgid "Automatically convert to MP4"
+msgstr "自动转换为 MP4"
+
+msgid "Remux the recorded FLV to MP4 when the live session ends."
+msgstr "直播会话结束时将录制的 FLV 转封装为 MP4。"
+
+msgid "Keep source FLV"
+msgstr "保留源 FLV"
+
+msgid "Keep the original FLV alongside the MP4. Turn off to delete the source after remuxing."
+msgstr "在 MP4 旁保留原始 FLV；关闭后将在转封装成功后删除源文件。"
+
+msgid "Recording concurrency"
+msgstr "录制并发"
+
+msgid "How many streamers may record at the same time."
+msgstr "同时最多录制多少个主播。"
+
+msgid "Storage retention"
+msgstr "存储保留"
+
+msgid "Output cleanup by retention days."
+msgstr "按保留天数自动清理录制输出。"

@@ -2,7 +2,7 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'motion/react';
 import { queryKeys } from '@/api/query-keys';
-import { GlobalConfigFormSchema, type Stage } from '@/api/schemas';
+import { GlobalConfigFormSchema } from '@/api/schemas';
 import { getGlobalConfig, updateGlobalConfig } from '@/server/functions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form } from '@/components/ui/form';
@@ -11,12 +11,10 @@ import { z } from 'zod';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   get,
   useForm,
   useFormState,
-  useWatch,
   type Control,
   type FieldErrors,
 } from 'react-hook-form';
@@ -25,23 +23,18 @@ import {
   useCallback,
   useEffect,
   useState,
-  lazy,
-  Suspense,
   type ComponentType,
   type ReactNode,
 } from 'react';
 import {
-  Cpu,
   FolderOutput,
   Globe,
-  History,
-  Layers,
   Loader2,
+  MessagesSquare,
   Network,
   RotateCcw,
   Save,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -55,29 +48,19 @@ import {
   SettingsTabbedHeaderSkeleton,
 } from '@/components/config/settings-card-skeleton';
 import { FileConfigCard } from '@/components/config/global/file-config-card';
-import { ResourceLimitsCard } from '@/components/config/global/resource-limits-card';
-import { ConcurrencyCard } from '@/components/config/global/concurrency-card';
 import { NetworkSystemCard } from '@/components/config/global/network-system-card';
-import { RetentionCard } from '@/components/config/global/retention-card';
 import { GlobalDanmuStatisticsCard } from '@/components/config/global/danmu-statistics-card';
+import {
+  SentryConcurrencyCard,
+  SentryPostProcessingCard,
+  SentryRetentionCard,
+} from '@/components/config/global/sentry-global-cards';
 import { QueryError } from '@/components/shared/query-error';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
-import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
-const PipelineConfigCard = lazy(() =>
-  import('@/components/config/global/pipeline-config-card').then((m) => ({
-    default: m.PipelineConfigCard,
-  })),
-);
-
-export type GlobalSettingsTab =
-  | 'recording'
-  | 'pipeline'
-  | 'execution'
-  | 'network'
-  | 'retention';
+export type GlobalSettingsTab = 'recording' | 'network' | 'danmu';
 
 type GlobalConfig = z.infer<typeof GlobalConfigFormSchema>;
 type GlobalConfigFormInput = z.input<typeof GlobalConfigFormSchema>;
@@ -94,49 +77,23 @@ const TAB_DEFS: readonly TabDefinition[] = [
   {
     id: 'recording',
     icon: FolderOutput,
-    label: <Trans context="global-settings-tab">Recording</Trans>,
+    label: <Trans>Recording &amp; Storage</Trans>,
     fieldPaths: [
       'record_danmu',
       'auto_thumbnail',
       'output_folder',
       'output_filename_template',
       'output_file_format',
-      'min_segment_size_bytes',
-      'max_download_duration_secs',
-      'max_part_size_bytes',
-    ],
-  },
-  {
-    id: 'pipeline',
-    icon: Layers,
-    label: <Trans>Post-processing</Trans>,
-    fieldPaths: [
-      'pipeline',
-      'paired_segment_pipeline',
       'session_complete_pipeline',
-    ],
-  },
-  {
-    id: 'execution',
-    icon: Cpu,
-    label: <Trans>Execution</Trans>,
-    fieldPaths: [
       'max_concurrent_downloads',
-      'max_concurrent_uploads',
-      'max_concurrent_cpu_jobs',
-      'max_concurrent_io_jobs',
-      'queue_freshness_threshold_ms',
-      'pipeline_cpu_job_timeout_secs',
-      'pipeline_io_job_timeout_secs',
-      'pipeline_execute_timeout_secs',
-      'default_download_engine',
-      'gpu_health_probe_interval_secs',
+      'output_retention_days',
+      'output_retention_delete_files',
     ],
   },
   {
     id: 'network',
     icon: Network,
-    label: <Trans>Network</Trans>,
+    label: <Trans>Detection &amp; Network</Trans>,
     fieldPaths: [
       'streamer_check_delay_ms',
       'poll_windows',
@@ -148,16 +105,10 @@ const TAB_DEFS: readonly TabDefinition[] = [
     ],
   },
   {
-    id: 'retention',
-    icon: History,
-    label: <Trans context="global-settings-tab">Retention &amp; Chat</Trans>,
-    fieldPaths: [
-      'output_retention_days',
-      'output_retention_delete_files',
-      'job_history_retention_days',
-      'notification_event_log_retention_days',
-      'danmu_statistics',
-    ],
+    id: 'danmu',
+    icon: MessagesSquare,
+    label: <Trans>Danmu</Trans>,
+    fieldPaths: ['danmu_statistics'],
   },
 ];
 
@@ -170,13 +121,6 @@ function hasDirtyValue(val: unknown): boolean {
   return false;
 }
 
-function resolveGlobalTab(
-  tab?: GlobalSettingsTab,
-  stage?: Stage,
-): GlobalSettingsTab {
-  return tab ?? (stage ? 'pipeline' : 'recording');
-}
-
 function tabHasError(
   tab: TabDefinition,
   errors: FieldErrors<GlobalConfigFormInput>,
@@ -184,47 +128,19 @@ function tabHasError(
   return tab.fieldPaths.some((path) => Boolean(get(errors, path)));
 }
 
-function PipelineSkeletonBody() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-10 w-full rounded-xl" />
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
-        <Skeleton className="h-64 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-      </div>
-      <Skeleton className="h-12 w-full rounded-xl" />
-    </div>
-  );
-}
-
 function TabLoadingSkeleton({ tab }: { tab: GlobalSettingsTab }) {
   switch (tab) {
     case 'recording':
       return (
         <div className="space-y-6">
-          <SettingsCardSkeleton sections={[5]} />
-          <SettingsCardSkeleton sections={[3]} />
+          <SettingsCardSkeleton sections={[3, 3]} />
+          <SettingsCardSkeleton sections={[2]} />
         </div>
       );
-    case 'pipeline':
-      return (
-        <SettingsCardSkeleton sections={[]}>
-          <PipelineSkeletonBody />
-        </SettingsCardSkeleton>
-      );
-    case 'execution':
-      return <SettingsCardSkeleton sections={[3, 2, 1]} />;
     case 'network':
-      return <SettingsCardSkeleton sections={[2, 2, 1]} />;
-    case 'retention':
-      return (
-        <div className="space-y-6">
-          <SettingsCardSkeleton sections={[2, 2]} />
-          <SettingsCardSkeleton sections={[1, 2, 2, 1]} />
-        </div>
-      );
+      return <SettingsCardSkeleton sections={[3, 2, 1]} />;
+    case 'danmu':
+      return <SettingsCardSkeleton sections={[2, 2]} />;
   }
 }
 
@@ -233,7 +149,7 @@ export const Route = createLazyFileRoute('/_authed/_dashboard/config/global')({
 });
 
 function GlobalConfigPage() {
-  const { tab, stage } = Route.useSearch();
+  const { tab } = Route.useSearch();
   const {
     data: config,
     isLoading,
@@ -244,7 +160,10 @@ function GlobalConfigPage() {
     queryFn: () => getGlobalConfig(),
   });
 
-  const resolvedInitialTab = resolveGlobalTab(tab, stage);
+  const resolvedInitialTab: GlobalSettingsTab =
+    tab && ['recording', 'network', 'danmu'].includes(tab)
+      ? (tab as GlobalSettingsTab)
+      : 'recording';
 
   if (error && !config) {
     return (
@@ -252,8 +171,7 @@ function GlobalConfigPage() {
         title={<Trans>Global Settings</Trans>}
         description={
           <Trans>
-            Default settings inherited by platforms, templates, and streamers
-            unless overridden.
+            Default settings applied to every channel unless overridden.
           </Trans>
         }
         icon={Globe}
@@ -278,7 +196,7 @@ function GlobalConfigPage() {
   }
 
   return (
-    <GlobalConfigForm config={config} initialTab={tab} initialStage={stage} />
+    <GlobalConfigForm config={config} initialTab={resolvedInitialTab} />
   );
 }
 
@@ -293,40 +211,12 @@ function toFormValues(config: GlobalConfig) {
   };
 }
 
-function PipelineStepCountBadge({
-  control,
-}: {
-  control: Control<GlobalConfigFormInput>;
-}) {
-  const [perSegment, paired, session] = useWatch({
-    control,
-    name: ['pipeline', 'paired_segment_pipeline', 'session_complete_pipeline'],
-  });
-  const total =
-    (perSegment?.steps?.length ?? 0) +
-    (paired?.steps?.length ?? 0) +
-    (session?.steps?.length ?? 0);
-
-  if (total === 0) return null;
-
-  return (
-    <Badge
-      variant="secondary"
-      className="h-4.5 min-w-4.5 px-1.5 font-mono text-[10px] leading-none"
-    >
-      {total}
-    </Badge>
-  );
-}
-
 function GlobalTabTrigger({
   tab,
   control,
-  badge,
 }: {
   tab: TabDefinition;
   control: Control<GlobalConfigFormInput>;
-  badge?: ReactNode;
 }) {
   const { errors, dirtyFields } = useFormState({ control });
   const hasError = tabHasError(tab, errors);
@@ -343,7 +233,6 @@ function GlobalTabTrigger({
     >
       <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
       <span>{tab.label}</span>
-      {badge}
       {hasError ? (
         <span
           className="size-1.5 rounded-full bg-destructive shrink-0"
@@ -362,35 +251,24 @@ function GlobalTabTrigger({
 export function GlobalConfigForm({
   config,
   initialTab,
-  initialStage,
 }: {
   config: GlobalConfig;
   initialTab?: GlobalSettingsTab;
-  initialStage?: Stage;
 }) {
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const [activeTab, setActiveTab] = useState<GlobalSettingsTab>(() =>
-    resolveGlobalTab(initialTab, initialStage),
+  const [activeTab, setActiveTab] = useState<GlobalSettingsTab>(
+    () => initialTab ?? 'recording',
   );
-  const [linkedStage, setLinkedStage] = useState(initialStage);
-  const clearLinkedStage = useCallback(() => setLinkedStage(undefined), []);
 
   useEffect(() => {
-    if (initialTab || initialStage) {
-      setActiveTab(resolveGlobalTab(initialTab, initialStage));
-    }
-    if (initialStage) {
-      setLinkedStage(initialStage);
-    }
-  }, [initialTab, initialStage]);
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
 
   const defaultValues = useMemo(() => toFormValues(config), [config]);
 
-  // The schema fills several fields in with defaults, so its input type leaves them
-  // optional while submit handlers receive the parsed shape.
   const form = useForm<GlobalConfigFormInput, unknown, GlobalConfigFormValues>({
     resolver: zodResolver(GlobalConfigFormSchema),
     defaultValues,
@@ -403,10 +281,6 @@ export function GlobalConfigForm({
     onSuccess: (saved) => {
       toast.success(i18n._(msg`Settings updated successfully`));
       queryClient.setQueryData(queryKeys.config.global(), saved);
-      void invalidateLintReport(queryClient);
-      // Reset explicitly rather than through `values`: a save that leaves the stored config as it
-      // was hands `values` an equal object, which react-hook-form ignores, and the form would stay
-      // dirty after a successful save.
       form.reset(toFormValues(saved));
     },
     onError: (error) => {
@@ -445,8 +319,6 @@ export function GlobalConfigForm({
 
   return (
     <Form {...form}>
-      {/* Settings only take effect once saved, so leaving with edits in place
-          would lose them silently. */}
       <UnsavedChangesGuard when={isDirty && !isPending} />
       <form
         id="global-config-form"
@@ -462,8 +334,7 @@ export function GlobalConfigForm({
             title={<Trans>Global Settings</Trans>}
             description={
               <Trans>
-                Default settings inherited by platforms, templates, and
-                streamers unless overridden.
+                Default settings applied to every channel unless overridden.
               </Trans>
             }
             icon={Globe}
@@ -476,11 +347,6 @@ export function GlobalConfigForm({
                       key={tab.id}
                       tab={tab}
                       control={form.control}
-                      badge={
-                        tab.id === 'pipeline' ? (
-                          <PipelineStepCountBadge control={form.control} />
-                        ) : undefined
-                      }
                     />
                   ))}
                 </TabsList>
@@ -493,32 +359,9 @@ export function GlobalConfigForm({
             className="mt-0 space-y-6 focus-visible:outline-none"
           >
             <FileConfigCard />
-            <ResourceLimitsCard />
-          </TabsContent>
-
-          <TabsContent
-            value="pipeline"
-            className="mt-0 space-y-6 focus-visible:outline-none"
-          >
-            <Suspense
-              fallback={
-                <SettingsCardSkeleton sections={[]}>
-                  <PipelineSkeletonBody />
-                </SettingsCardSkeleton>
-              }
-            >
-              <PipelineConfigCard
-                initialStage={linkedStage}
-                onInitialStageShown={clearLinkedStage}
-              />
-            </Suspense>
-          </TabsContent>
-
-          <TabsContent
-            value="execution"
-            className="mt-0 space-y-6 focus-visible:outline-none"
-          >
-            <ConcurrencyCard />
+            <SentryPostProcessingCard />
+            <SentryConcurrencyCard />
+            <SentryRetentionCard />
           </TabsContent>
 
           <TabsContent
@@ -529,10 +372,9 @@ export function GlobalConfigForm({
           </TabsContent>
 
           <TabsContent
-            value="retention"
+            value="danmu"
             className="mt-0 space-y-6 focus-visible:outline-none"
           >
-            <RetentionCard />
             <GlobalDanmuStatisticsCard />
           </TabsContent>
         </Tabs>
