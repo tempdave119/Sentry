@@ -113,7 +113,9 @@ export function AppSidebar({
     select: (location) => location.pathname,
   });
   const isConfigRoute =
-    pathname === '/config' || pathname.startsWith('/config/');
+    pathname === '/config' ||
+    pathname.startsWith('/config/') ||
+    pathname === '/system/health';
 
   // Remember the last non-config route during render so Back to app returns
   // where the user came from without an effect round-trip.

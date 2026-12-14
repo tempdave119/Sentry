@@ -4861,7 +4861,7 @@ msgstr "暗景"
 #: src/components/layout/site-header.tsx:50
 #: src/lib/menu-list.ts:48
 msgid "Dashboard"
-msgstr "仪表盘"
+msgstr "值守台"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:745
 msgid "Data Folder"
@@ -12712,7 +12712,7 @@ msgstr "跳转时播放停滞。请重试以重新加载视频。"
 #: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:110
 msgid "Player"
-msgstr "播放器"
+msgstr "直播预览"
 
 #: src/components/player/player-card.tsx:465
 #: src/components/player/player-card.tsx:466
@@ -15358,7 +15358,7 @@ msgstr "会话缩略图"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:254
 msgid "Sessions"
-msgstr "录制会话"
+msgstr "录制历史"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:85
 msgid "Set a password"
