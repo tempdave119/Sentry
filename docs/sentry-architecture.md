@@ -165,3 +165,11 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - 模板 UI：删除前端 `config/templates` 路由、`api/templates`、模板 schema/服务端函数/query key，主播编辑器移除模板下拉，主播列表移除模板筛选，批量操作移除指派模板；`OwnerLink` 的模板条目不再链接已下线页面；MCP 移除 `template_*` 工具。后端 `/api/templates` 与 `streamer.template_id` 配置继承保留为内部兼容（既有数据库种子与 e2e 配置继承用例仍依赖），产品 Web 面与 MCP 不再暴露模板管理。
 - 文档：`src/README.md`、`src/CONTRIBUTING.md`、`src/AGENTS.md`、`src/crates/AGENTS.md`、`src/rust-srec/AGENTS.md`、前端 `README.md`/`AGENTS.md` 去除 CLI、桌面壳、文档站与上游发布流程引用。
 - 验证：前端 `typecheck`、`lint`、生产构建通过，测试 107 文件 / 616 用例通过（改动文件格式检查通过；仓库存在 24 个此前已存在的 oxfmt 差异，未纳入本次改动）；后端 `cargo fmt --all --check`、`cargo check --locked --workspace --lib`、`srec-api` 测试与 `--tests` 编译通过。
+
+## 10. Phase 3 进展：直播预览、值守台与历史收口（2026-12-15）
+
+- 弹幕模型与协议：`DanmuType` 增加 `Like/Stats/FansClub/RoomInfo`；抖音插件补齐全部消息类型解析与礼物元数据（`gift_name/gift_count/price`），`/api/parse/danmu/ws` 下发富弹幕帧；解析按消息类型拆函数保持 1MiB 栈回归通过。
+- 直播预览：左画面右弹幕（移动端上下堆叠、沉浸模式）；`DanmuPreviewPanel` 支持全部消息类型、礼物名称、进场折叠、延迟档位 0/2/5/8/15 秒、贴底滚动；主播按房间号自动绑定；`LiveDanmuStream` 独立于视频弹幕开关持有 WS，与录制解耦。
+- 预览控制：新增停止录制（按下载/按主播）与按主播立即检查开录接口；预览页提供加入/移出监控、开始/停止录制。
+- 核心页：首页重做为值守台（直播中/录制中/今日录制/存储、存储与通知状态、主播卡片、最近录制）；录制历史详情移除 Pipeline Jobs 页签。
+- 待补：真机浏览器 + 实况直播间冒烟、长时内存与录制解耦运行验证、移动端目视；设置页/主播页在 Phase 2 收口基础上做后续视觉细化。
