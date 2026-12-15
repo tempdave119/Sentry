@@ -22,7 +22,6 @@ use rust_srec::api::proto::{download_progress, log_event};
 mod auth;
 mod backup;
 mod batch_detection;
-mod clouddrive2;
 mod config;
 mod control;
 mod credential_providers;

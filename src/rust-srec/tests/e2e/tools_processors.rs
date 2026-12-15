@@ -358,62 +358,6 @@ async fn automatic_thumbnails_give_a_recorded_session_a_jpeg_cover() {
     app.shutdown().await;
 }
 
-/// An rclone step in the session-complete workflow copies the recording to a
-/// local destination named after the streamer, and the session's output
-/// lists the completed upload with where it went.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires rclone"]
-async fn an_rclone_step_copies_a_session_to_a_local_destination_and_records_the_upload() {
-    let fake = FakePlatform::start().await;
-    let app = TestApp::start_with(Seed::live()).await;
-    let token = app.admin_token().await;
-    let remote = app.output_path("remote");
-    let workflow = json!({
-        "name": "upload",
-        "steps": [inline(
-            "upload",
-            "rclone",
-            json!({ "destination_root": format!("{remote}/{{streamer}}") }),
-            &[],
-        )],
-    });
-    let (streamer, session_id) = record(
-        &app,
-        &token,
-        &fake,
-        "Uploader",
-        json!({ "session_complete_pipeline": workflow }),
-    )
-    .await;
-
-    let dags = finished_dags(&app, &token, &session_id).await;
-    assert_eq!(dags.len(), 1, "{dags:?}");
-    assert_eq!(dags[0]["status"], "COMPLETED", "{dags:?}");
-    let outputs = app
-        .get_ok(
-            &format!("/api/pipeline/outputs?session_id={session_id}"),
-            &token,
-        )
-        .await;
-    let items = outputs["items"].as_array().expect("output items");
-    assert_eq!(items.len(), 1, "{outputs}");
-    let local = items[0]["file_path"].as_str().expect("recording path");
-    let name = Path::new(local)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .expect("recording file name");
-    let copied = format!("{remote}/Uploader/{name}");
-    assert_eq!(read(&copied), read(local));
-    let uploads = items[0]["uploads"].as_array().expect("uploads");
-    assert_eq!(uploads.len(), 1, "{uploads:?}");
-    assert_eq!(uploads[0]["uploader"], "rclone");
-    assert_eq!(uploads[0]["status"], "COMPLETED", "{uploads:?}");
-    assert_eq!(uploads[0]["remote_path"], copied.as_str());
-    assert_eq!(items[0]["streamer_id"], streamer.as_str());
-
-    app.shutdown().await;
-}
-
 /// Probes host FFmpeg capabilities through the API and transcodes a 640x360
 /// sample through every verified hardware encoder the host exposes (plus an
 /// `ass_burnin` pass). On CPU-only hosts without a working hardware encoder,

@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
-import { Bell, KeyRound, LayoutTemplate, Upload } from 'lucide-react';
+import { Bell, KeyRound, LayoutTemplate } from 'lucide-react';
 import { formatPlatformName } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import type { ProxyReferences } from '@/api/schemas/proxies';
@@ -72,7 +72,6 @@ export function ProxyReferencesList({
     streamers,
     accounts,
     notification_channels: channels,
-    job_presets: presets,
     pipelines,
   } = references;
   const rows: { term: ReactNode; value: ReactNode }[] = [];
@@ -154,27 +153,6 @@ export function ProxyReferencesList({
             <Link to="/notifications" className={NAME_LINK}>
               <Bell className={NAME_ICON} />
               {channel.name}
-            </Link>
-          )}
-        />
-      ),
-    });
-  if (presets.length)
-    rows.push({
-      term: <Trans>Action presets</Trans>,
-      value: (
-        <NameList
-          items={presets}
-          limit={cap(presets.length)}
-          label={(preset) => preset.name}
-          render={(preset) => (
-            <Link
-              to="/pipeline/presets/$presetId"
-              params={{ presetId: preset.id }}
-              className={NAME_LINK}
-            >
-              <Upload className={NAME_ICON} />
-              {preset.name}
             </Link>
           )}
         />

@@ -20,15 +20,7 @@ import {
   UploadRecordListSchema,
   DagExecutionSchema,
   DagListResponseSchema,
-  PipelinePresetSchema,
-  PipelinePresetListResponseSchema,
-  PipelineRecipeSchema,
-  PipelineRecipeListResponseSchema,
   DagPipelineDefinitionSchema,
-  CreatePipelinePresetRequestSchema,
-  UpdatePipelinePresetRequestSchema,
-  CreatePipelineRecipeRequestSchema,
-  UpdatePipelineRecipeRequestSchema,
   BatchResponseSchema,
   BatchDagRequestSchema,
   BatchDeleteOutputsRequestSchema,
@@ -36,7 +28,6 @@ import {
   InterruptedOutputListSchema,
   DeleteInterruptedOutputResponseSchema,
   BatchDeleteInterruptedOutputsRequestSchema,
-  LintReportSchema,
   PipelinePreviewResponseSchema,
   PreviewPipelineRequestSchema,
   ProcessorContractSchema,
@@ -196,14 +187,6 @@ export const getProcessorContracts = createServerFn({ method: 'GET' }).handler(
   async () => {
     const json = await fetchBackend('/pipeline/processors');
     return z.array(ProcessorContractSchema).parse(json);
-  },
-);
-
-/** Every stored stage and workflow whose steps have warnings, checked on request. */
-export const getLintReport = createServerFn({ method: 'GET' }).handler(
-  async () => {
-    const json = await fetchBackend('/pipeline/lint-report');
-    return LintReportSchema.parse(json).entries;
   },
 );
 
@@ -406,113 +389,6 @@ export const getPipelineOutputSummary = createServerFn({ method: 'GET' })
       withQuery('/pipeline/outputs/summary', params),
     );
     return MediaOutputSummarySchema.parse(json);
-  });
-
-const PipelinePresetFiltersSchema = PageSchema.extend({
-  search: z.string().optional(),
-});
-
-export const listPipelinePresets = createServerFn({ method: 'GET' })
-  .validator(validateWith(PipelinePresetFiltersSchema.default({})))
-  .handler(async ({ data }) => {
-    const params = new URLSearchParams();
-    if (data.search) params.set('search', data.search);
-    setPagination(params, data);
-
-    const json = await fetchBackend(withQuery('/pipeline/presets', params));
-    return PipelinePresetListResponseSchema.parse(json);
-  });
-
-export const getPipelinePreset = createServerFn({ method: 'GET' })
-  .validator(validateWith(PathIdSchema))
-  .handler(async ({ data: id }) => {
-    const json = await fetchBackend(backendPath`/pipeline/presets/${id}`);
-    return PipelinePresetSchema.parse(json);
-  });
-
-export const createPipelinePreset = createServerFn({ method: 'POST' })
-  .validator(validateWith(CreatePipelinePresetRequestSchema))
-  .handler(async ({ data }) => {
-    const json = await fetchBackend('/pipeline/presets', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-    return PipelinePresetSchema.parse(json);
-  });
-
-export const updatePipelinePreset = createServerFn({ method: 'POST' })
-  .validator(
-    (d: {
-      id: string;
-      data: z.input<typeof UpdatePipelinePresetRequestSchema>;
-    }) => ({
-      id: parseInput(PathIdSchema, d.id),
-      data: parseInput(UpdatePipelinePresetRequestSchema, d.data),
-    }),
-  )
-  .handler(async ({ data: { id, data } }) => {
-    const json = await fetchBackend(backendPath`/pipeline/presets/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-    return PipelinePresetSchema.parse(json);
-  });
-
-export const deletePipelinePreset = createServerFn({ method: 'POST' })
-  .validator(validateWith(PathIdSchema))
-  .handler(async ({ data: id }) => {
-    await fetchBackend(backendPath`/pipeline/presets/${id}`, {
-      method: 'DELETE',
-    });
-  });
-
-// --- Pipeline Recipes ---
-
-export const listPipelineRecipes = createServerFn({ method: 'GET' })
-  .validator(validateWith(PipelinePresetFiltersSchema.default({})))
-  .handler(async ({ data }) => {
-    const params = new URLSearchParams();
-    if (data.search) params.set('search', data.search);
-    setPagination(params, data);
-
-    const json = await fetchBackend(withQuery('/pipeline/recipes', params));
-    return PipelineRecipeListResponseSchema.parse(json);
-  });
-
-export const createPipelineRecipe = createServerFn({ method: 'POST' })
-  .validator(validateWith(CreatePipelineRecipeRequestSchema))
-  .handler(async ({ data }) => {
-    const json = await fetchBackend('/pipeline/recipes', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-    return PipelineRecipeSchema.parse(json);
-  });
-
-export const updatePipelineRecipe = createServerFn({ method: 'POST' })
-  .validator(
-    (d: {
-      id: string;
-      data: z.input<typeof UpdatePipelineRecipeRequestSchema>;
-    }) => ({
-      id: parseInput(PathIdSchema, d.id),
-      data: parseInput(UpdatePipelineRecipeRequestSchema, d.data),
-    }),
-  )
-  .handler(async ({ data: { id, data } }) => {
-    const json = await fetchBackend(backendPath`/pipeline/recipes/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-    return PipelineRecipeSchema.parse(json);
-  });
-
-export const deletePipelineRecipe = createServerFn({ method: 'POST' })
-  .validator(validateWith(PathIdSchema))
-  .handler(async ({ data: id }) => {
-    await fetchBackend(backendPath`/pipeline/recipes/${id}`, {
-      method: 'DELETE',
-    });
   });
 
 /** Dry-run effective or draft post-processing stages against a past session. */

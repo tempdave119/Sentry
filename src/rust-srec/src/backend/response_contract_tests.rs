@@ -171,43 +171,10 @@ async fn every_documented_creation_returns_201_and_its_resource_body() {
     let filter = created(&application, &format!("/api/streamers/{streamer_id}/filters"), "/api/streamers/{streamer_id}/filters", json!({"streamer_id": streamer_id, "filter_type": "KEYWORD", "config": {"include": ["contract"], "exclude": []}}), &mut exercised).await;
     assert_eq!(filter["streamer_id"], streamer_id);
 
-    let preset = created(&application, "/api/job/presets", "/api/job/presets", json!({"id": "contract-preset", "name": "contract-job", "processor": "execute", "config": "{}"}), &mut exercised).await;
-    let clone = created(
-        &application,
-        "/api/job/presets/contract-preset/clone",
-        "/api/job/presets/{id}/clone",
-        json!({"new_name": "contract-job-copy"}),
-        &mut exercised,
-    )
-    .await;
-    assert_ne!(clone["id"], preset["id"]);
-    assert_eq!(clone["name"], "contract-job-copy");
-
-    let channel = created(&application, "/api/notifications/channels", "/api/notifications/channels", json!({"name": "contract-channel", "channel_type": "Gotify", "settings": {"server_url": "https://example.com", "app_token": "test"}}), &mut exercised).await;
+    let channel = created(&application, "/api/notifications/channels", "/api/notifications/channels", json!({"name": "contract-channel", "channel_type": "Telegram", "settings": {"bot_token": "123:contract-bot-token", "chat_id": "42"}}), &mut exercised).await;
     assert_eq!(channel["name"], "contract-channel");
 
     let dag = json!({"name": "contract-dag", "steps": [{"id": "step", "step": {"type": "inline", "processor": "execute", "config": {}}}]});
-    let preset = created(
-        &application,
-        "/api/pipeline/presets",
-        "/api/pipeline/presets",
-        json!({"name": "contract-pipeline", "dag": dag}),
-        &mut exercised,
-    )
-    .await;
-    assert_eq!(preset["name"], "contract-pipeline");
-
-    let recipe = created(
-        &application,
-        "/api/pipeline/recipes",
-        "/api/pipeline/recipes",
-        json!({"name": "contract-recipe", "segment_workflow": "contract-pipeline"}),
-        &mut exercised,
-    )
-    .await;
-    assert_eq!(recipe["name"], "contract-recipe");
-    assert_eq!(recipe["segment_workflow"], "contract-pipeline");
-
     let proxy = created(
         &application,
         "/api/proxies",

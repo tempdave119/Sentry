@@ -1,19 +1,14 @@
 use std::collections::BTreeSet;
-use std::sync::Arc;
 
 use jiff::Timestamp;
-use rust_srec::api::queries::{
-    ApiQueries, JobFilters, JobPresetFilters, OutputFilters, PipelinePresetFilters, SessionFilters,
-};
+use rust_srec::api::queries::{ApiQueries, JobFilters, OutputFilters, SessionFilters};
 use rust_srec::database::models::{
-    JobDbModel, JobPreset, JobStatus, LiveSessionDbModel, MediaFileType, MediaOutputDbModel,
-    NotificationEventLogDbModel, Pagination, PipelinePreset, StreamerDbModel,
+    JobDbModel, JobStatus, LiveSessionDbModel, MediaFileType, MediaOutputDbModel,
+    NotificationEventLogDbModel, Pagination, StreamerDbModel,
 };
 use rust_srec::database::repositories::{
-    JobPresetRepository, JobRepository, NotificationRepository, PipelinePresetRepository,
-    SessionRepository, SqliteJobPresetRepository, SqlitePipelinePresetRepository,
-    SqlxJobRepository, SqlxNotificationRepository, SqlxSessionRepository, SqlxStreamerRepository,
-    StreamerRepository,
+    JobRepository, NotificationRepository, SessionRepository, SqlxJobRepository,
+    SqlxNotificationRepository, SqlxSessionRepository, SqlxStreamerRepository, StreamerRepository,
 };
 use rust_srec::database::{init_pool_with_size, run_migrations};
 use sqlx::SqlitePool;
@@ -441,124 +436,6 @@ async fn notification_search_literals_cover_joined_names_json_and_all_filter_com
                 .unwrap();
             assert_eq!(total, 1);
             assert_ids(rows.into_iter().map(|row| row.id), &ids, &[2]);
-        }
-        pool.close().await;
-    }
-}
-
-#[tokio::test]
-async fn preset_search_literals_cover_both_fields_numbered_binds_and_pagination() {
-    for column in ["name", "description"] {
-        let pool = Arc::new(pool().await);
-        // Isolate this fixture from the built-in presets installed by migrations.
-        sqlx::query("DELETE FROM job_presets")
-            .execute(&*pool)
-            .await
-            .unwrap();
-        sqlx::query("DELETE FROM pipeline_presets")
-            .execute(&*pool)
-            .await
-            .unwrap();
-        let jobs = SqliteJobPresetRepository::new(pool.clone(), pool.clone());
-        let pipelines = SqlitePipelinePresetRepository::new(pool.clone(), pool.clone());
-        let queries = ApiQueries::new((*pool).clone());
-        let mut ids = Vec::new();
-        let mut names = Vec::new();
-        for (index, value) in VALUES.iter().enumerate() {
-            let name = if column == "name" {
-                (*value).to_owned()
-            } else {
-                format!("preset-{index}")
-            };
-            let description = if column == "description" {
-                *value
-            } else {
-                "neutral"
-            };
-            let mut job = JobPreset::new(&name, "execute", serde_json::json!({}))
-                .with_category("custom")
-                .with_description(description);
-            job.id = format!("preset-{index}");
-            jobs.create_preset(&job).await.unwrap();
-            let pipeline = PipelinePreset {
-                id: job.id.clone(),
-                name: name.clone(),
-                description: Some(description.to_owned()),
-                dag_definition: Some(r#"{"steps":[]}"#.to_owned()),
-                pipeline_type: Some("dag".to_owned()),
-                created_at: Timestamp::now(),
-                updated_at: Timestamp::now(),
-            };
-            pipelines.create_pipeline_preset(&pipeline).await.unwrap();
-            ids.push(job.id);
-            names.push(name);
-        }
-        for &(search, expected) in CASES {
-            let filters = JobPresetFilters {
-                search: Some(search.to_owned()),
-                ..Default::default()
-            };
-            let (rows, total) = queries
-                .list_presets_filtered(&filters, &Pagination::new(100, 0))
-                .await
-                .unwrap();
-            assert_eq!(total as usize, expected.len());
-            assert_ids(rows.iter().map(|row| row.id.clone()), &ids, expected);
-            let (page, page_total) = queries
-                .list_presets_filtered(&filters, &Pagination::new(2, 1))
-                .await
-                .unwrap();
-            assert_eq!(page_total, total);
-            assert_eq!(
-                page.into_iter().map(|row| row.id).collect::<Vec<_>>(),
-                rows.into_iter()
-                    .skip(1)
-                    .take(2)
-                    .map(|row| row.id)
-                    .collect::<Vec<_>>()
-            );
-            let filters = PipelinePresetFilters {
-                search: Some(search.to_owned()),
-            };
-            let (rows, total) = queries
-                .list_pipeline_presets_filtered(&filters, &Pagination::new(100, 0))
-                .await
-                .unwrap();
-            assert_eq!(total as usize, expected.len());
-            assert_ids(rows.iter().map(|row| row.id.clone()), &ids, expected);
-            let (page, page_total) = queries
-                .list_pipeline_presets_filtered(&filters, &Pagination::new(2, 1))
-                .await
-                .unwrap();
-            assert_eq!(page_total, total);
-            assert_eq!(
-                page.into_iter().map(|row| row.id).collect::<Vec<_>>(),
-                rows.into_iter()
-                    .skip(1)
-                    .take(2)
-                    .map(|row| row.id)
-                    .collect::<Vec<_>>()
-            );
-        }
-        for mask in 0..16 {
-            let filters = JobPresetFilters {
-                category: (mask & 1 != 0).then(|| "custom".to_owned()),
-                processor: (mask & 2 != 0).then(|| "execute".to_owned()),
-                name: (mask & 4 != 0).then(|| names[2].clone()),
-                search: (mask & 8 != 0).then(|| "%".to_owned()),
-            };
-            let expected: Vec<_> = (0..VALUES.len())
-                .filter(|index| {
-                    (filters.name.is_none() || *index == 2)
-                        && (filters.search.is_none() || [2, 8].contains(index))
-                })
-                .collect();
-            let (rows, total) = queries
-                .list_presets_filtered(&filters, &Pagination::new(100, 0))
-                .await
-                .unwrap();
-            assert_eq!(total as usize, expected.len());
-            assert_ids(rows.into_iter().map(|row| row.id), &ids, &expected);
         }
         pool.close().await;
     }

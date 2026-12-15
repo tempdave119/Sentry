@@ -33,7 +33,6 @@
 //! | POST | `/api/pipeline/validate` | Validate a DAG definition |
 //! | POST | `/api/pipeline/preview` | Dry-run post-processing against a past session |
 //! | GET | `/api/pipeline/processors` | List processors with their input and output contracts |
-//! | GET | `/api/pipeline/lint-report` | List stored pipelines with post-processing warnings |
 //!
 //! ## DAG Status & Operations
 //!
@@ -46,27 +45,6 @@
 //! | POST | `/api/pipeline/dag/{dag_id}/retry` | Retry failed or cancelled steps in a DAG |
 //! | DELETE | `/api/pipeline/dag/{dag_id}` | Cancel a DAG execution and all its steps |
 //! | POST | `/api/pipeline/dags/batch` | Cancel, retry or delete several DAG executions |
-//!
-//! ## Presets (Workflow Templates)
-//!
-//! | Method | Path | Description |
-//! |--------|------|-------------|
-//! | GET | `/api/pipeline/presets` | List pipeline presets (DAG workflows) |
-//! | GET | `/api/pipeline/presets/{id}` | Get a pipeline preset by ID |
-//! | GET | `/api/pipeline/presets/{id}/preview` | Preview jobs from a preset |
-//! | POST | `/api/pipeline/presets` | Create a pipeline preset |
-//! | PUT | `/api/pipeline/presets/{id}` | Update a pipeline preset |
-//! | DELETE | `/api/pipeline/presets/{id}` | Delete a pipeline preset |
-//!
-//! ## Recipes (Multi-Stage Outcome Bundles)
-//!
-//! | Method | Path | Description |
-//! |--------|------|-------------|
-//! | GET | `/api/pipeline/recipes` | List pipeline recipes with resolved DAGs and readiness checks |
-//! | GET | `/api/pipeline/recipes/{id}` | Get a pipeline recipe by ID |
-//! | POST | `/api/pipeline/recipes` | Create a pipeline recipe |
-//! | PUT | `/api/pipeline/recipes/{id}` | Update a pipeline recipe |
-//! | DELETE | `/api/pipeline/recipes/{id}` | Delete a pipeline recipe |
 //!
 //! ## Other
 //!
@@ -85,37 +63,24 @@
 pub(crate) mod dag;
 pub(crate) mod interrupted;
 pub(crate) mod jobs;
-pub(crate) mod presets;
 pub(crate) mod preview;
-pub(crate) mod recipes;
 
 // Handler imports feed `router()` below; external code (e.g.
 // `api::openapi::ApiDoc`) addresses handlers through the `dag`/`jobs`/
-// `presets`/`recipes` submodules directly, so no re-export is needed.
+// submodules directly, so no re-export is needed.
 use dag::{
     batch_dags, cancel_dag, delete_dag, get_dag_graph, get_dag_list_stats, get_dag_stats,
     get_dag_status, list_dags, list_processors, retry_all_failed_dags, retry_dag, validate_dag,
+};
+use interrupted::{
+    batch_delete_interrupted_outputs, delete_interrupted_output, list_interrupted_outputs,
 };
 use jobs::{
     batch_delete_outputs, cancel_job, cancel_pipeline, create_pipeline, delete_job, delete_output,
     get_job, get_job_progress, get_stats, list_job_logs, list_job_uploads, list_jobs,
     list_jobs_page, list_outputs, list_stalled_operations, retry_job, summarize_outputs,
 };
-use presets::{
-    create_pipeline_preset, delete_pipeline_preset, get_lint_report, get_pipeline_preset_by_id,
-    list_pipeline_presets, preview_pipeline_preset, update_pipeline_preset,
-};
 use preview::preview_pipeline;
-use recipes::{
-    create_pipeline_recipe, delete_pipeline_recipe, get_pipeline_recipe_by_id,
-    list_pipeline_recipes, update_pipeline_recipe,
-};
-
-use interrupted::{
-    batch_delete_interrupted_outputs, delete_interrupted_output, list_interrupted_outputs,
-};
-
-use dag::topological_sort;
 
 use axum::{
     Router,
@@ -131,10 +96,8 @@ use srec_core::domain::processor::{
 use crate::api::models::JobResponse;
 use crate::api::server::AppState;
 use crate::database::models::job::DagPipelineDefinition;
-use crate::database::repositories::preset::StepUser;
 use crate::database::repositories::{
-    PipelinePresetRepository, PipelineRecipeRepository, SessionRepository, StreamerRepository,
-    UploadRecordRepository,
+    SessionRepository, StreamerRepository, UploadRecordRepository,
 };
 use crate::pipeline::JobProgressSnapshot;
 
@@ -155,46 +118,6 @@ impl FromRef<AppState> for PipelineRouteState {
             queries: state.queries.clone(),
             pipeline_manager: state.pipeline_manager.clone(),
             streamer_repository: state.streamer_repository.clone(),
-        }
-    }
-}
-
-/// Dependencies of the pipeline-preset endpoints in `presets`: the preset
-/// store, `queries` for filtered preset searches, plus `pipeline_manager` to
-/// check a saved definition the way DAG creation will.
-#[derive(Clone)]
-pub struct PresetRouteState {
-    queries: crate::api::queries::ApiQueries,
-    pipeline_preset_repository: Arc<dyn PipelinePresetRepository>,
-    pipeline_manager: Arc<crate::pipeline::PipelineManager>,
-}
-
-impl FromRef<AppState> for PresetRouteState {
-    fn from_ref(state: &AppState) -> Self {
-        Self {
-            queries: state.queries.clone(),
-            pipeline_preset_repository: state.pipeline_preset_repository.clone(),
-            pipeline_manager: state.pipeline_manager.clone(),
-        }
-    }
-}
-
-/// Dependencies of the pipeline-recipe endpoints in `recipes`.
-#[derive(Clone)]
-pub struct RecipeRouteState {
-    queries: crate::api::queries::ApiQueries,
-    pipeline_preset_repository: Arc<dyn PipelinePresetRepository>,
-    pipeline_recipe_repository: Arc<dyn PipelineRecipeRepository>,
-    pipeline_manager: Arc<crate::pipeline::PipelineManager>,
-}
-
-impl FromRef<AppState> for RecipeRouteState {
-    fn from_ref(state: &AppState) -> Self {
-        Self {
-            queries: state.queries.clone(),
-            pipeline_preset_repository: state.pipeline_preset_repository.clone(),
-            pipeline_recipe_repository: state.pipeline_recipe_repository.clone(),
-            pipeline_manager: state.pipeline_manager.clone(),
         }
     }
 }
@@ -275,17 +198,6 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `GET /stats` - Get pipeline statistics
 /// - `GET /stalled-operations` - List ended jobs whose file operation still holds a worker
 /// - `POST /create` - Create a new DAG pipeline
-/// - `GET /presets` - List pipeline presets (DAG workflows)
-/// - `GET /presets/{id}` - Get a pipeline preset by ID
-/// - `POST /presets` - Create a DAG pipeline preset
-/// - `PUT /presets/{id}` - Update a DAG pipeline preset
-/// - `DELETE /presets/{id}` - Delete a pipeline preset
-/// - `GET /presets/{id}/preview` - Preview jobs from a preset
-/// - `GET /recipes` - List pipeline recipes
-/// - `GET /recipes/{id}` - Get a pipeline recipe by ID
-/// - `POST /recipes` - Create a pipeline recipe
-/// - `PUT /recipes/{id}` - Update a pipeline recipe
-/// - `DELETE /recipes/{id}` - Delete a pipeline recipe
 /// - `GET /dags` - List all DAG executions with filtering and pagination
 /// - `GET /dag/{dag_id}` - Get full DAG status with all steps
 /// - `GET /dag/{dag_id}/graph` - Get DAG visualization data
@@ -301,7 +213,6 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `POST /validate` - Validate a DAG definition
 /// - `POST /preview` - Dry-run post-processing against a past session
 /// - `GET /processors` - List processors with their input and output contracts
-/// - `GET /lint-report` - List stored pipelines with post-processing warnings
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/jobs", get(list_jobs))
@@ -333,28 +244,6 @@ pub fn router() -> Router<AppState> {
         .route("/validate", post(validate_dag))
         .route("/preview", post(preview_pipeline))
         .route("/processors", get(list_processors))
-        .route("/lint-report", get(get_lint_report))
-        .route(
-            "/presets",
-            get(list_pipeline_presets).post(create_pipeline_preset),
-        )
-        .route(
-            "/presets/{id}",
-            get(get_pipeline_preset_by_id)
-                .put(update_pipeline_preset)
-                .delete(delete_pipeline_preset),
-        )
-        .route("/presets/{id}/preview", get(preview_pipeline_preset))
-        .route(
-            "/recipes",
-            get(list_pipeline_recipes).post(create_pipeline_recipe),
-        )
-        .route(
-            "/recipes/{id}",
-            get(get_pipeline_recipe_by_id)
-                .put(update_pipeline_recipe)
-                .delete(delete_pipeline_recipe),
-        )
         .route("/dags", get(list_dags))
         .route("/dags/stats", get(get_dag_list_stats))
         .route("/dags/retry_failed", post(retry_all_failed_dags))
@@ -430,130 +319,6 @@ pub struct CreatePipelineResponse {
     pub pipeline_id: String,
     /// First job details.
     pub first_job: JobResponse,
-}
-
-/// Request body for creating a new DAG pipeline preset.
-///
-/// # Example
-///
-/// ```json
-/// {
-///     "name": "Stream Archive",
-///     "description": "Remux, thumbnail, and upload workflow",
-///     "dag": {
-///         "name": "Stream Archive",
-///         "steps": [
-///             {"id": "remux", "step": {"type": "preset", "name": "remux_clean"}, "depends_on": []},
-///             {"id": "thumbnail", "step": {"type": "preset", "name": "thumbnail_native"}, "depends_on": ["remux"]},
-///             {"id": "upload", "step": {"type": "preset", "name": "upload_and_delete"}, "depends_on": ["remux", "thumbnail"]}
-///         ]
-///     }
-/// }
-/// ```
-#[derive(Debug, Clone, serde::Deserialize, utoipa::ToSchema)]
-pub struct CreatePipelinePresetRequest {
-    /// Human-readable name.
-    pub name: String,
-    /// Optional description.
-    pub description: Option<String>,
-    /// DAG pipeline definition.
-    #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
-    pub dag: DagPipelineDefinition,
-}
-
-/// Request body for updating a DAG pipeline preset.
-#[derive(Debug, Clone, serde::Deserialize, utoipa::ToSchema)]
-pub struct UpdatePipelinePresetRequest {
-    /// Human-readable name.
-    pub name: String,
-    /// Optional description.
-    pub description: Option<String>,
-    /// DAG pipeline definition.
-    #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
-    pub dag: DagPipelineDefinition,
-}
-
-/// Query parameters for filtering pipeline presets.
-#[derive(Debug, Clone, serde::Deserialize, Default, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub struct PipelinePresetFilterParams {
-    /// Literal substring of name or description; ASCII case-insensitive.
-    pub search: Option<String>,
-}
-
-/// Response for pipeline preset list with pagination.
-#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
-pub struct PipelinePresetListResponse {
-    /// List of pipeline presets.
-    pub presets: Vec<PipelinePresetResponse>,
-    /// Total number of presets matching the filter.
-    pub total: u64,
-    /// Number of items returned.
-    pub limit: u32,
-    /// Number of items skipped.
-    pub offset: u32,
-}
-
-/// Response for a single DAG pipeline preset.
-#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
-pub struct PipelinePresetResponse {
-    pub id: String,
-    pub name: String,
-    pub description: Option<String>,
-    /// DAG definition.
-    #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
-    pub dag: DagPipelineDefinition,
-    /// The stages every step of the workflow fits. Empty when it fits none or
-    /// could not be resolved.
-    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
-    pub compatible_stages: Vec<Stage>,
-    /// Stored pipelines (workflows, streamers, templates, platforms, global)
-    /// that currently reference this workflow by name.
-    #[schema(value_type = Vec<crate::api::schemas::StepUser>)]
-    pub used_by: Vec<StepUser>,
-    pub created_at: jiff::Timestamp,
-    pub updated_at: jiff::Timestamp,
-}
-
-impl PipelinePresetResponse {
-    /// The response for `preset`, with the stages its workflow fits and the
-    /// stored pipelines that name it. Tools are not looked up, and a
-    /// repository failure while resolving the workflow is logged and leaves
-    /// the stages empty, so a list or save never fails over its badges.
-    pub(crate) async fn with_stages(
-        preset: crate::database::models::PipelinePreset,
-        pipeline_manager: &crate::pipeline::PipelineManager,
-        used_by: Vec<StepUser>,
-    ) -> Self {
-        let dag = preset.get_dag_definition().unwrap_or_else(|| {
-            // Default to empty DAG if missing
-            DagPipelineDefinition::new(&preset.name, vec![])
-        });
-        let compatible_stages = match pipeline_manager
-            .analyze_dag_definition_without_tools(dag.clone(), None)
-            .await
-        {
-            Ok(analysis) => analysis.compatible_stages,
-            Err(error) => {
-                tracing::warn!(
-                    preset_id = %preset.id,
-                    error = %error,
-                    "Could not work out the stages a workflow fits"
-                );
-                Vec::new()
-            }
-        };
-        Self {
-            id: preset.id,
-            name: preset.name,
-            description: preset.description,
-            dag,
-            compatible_stages,
-            used_by,
-            created_at: preset.created_at,
-            updated_at: preset.updated_at,
-        }
-    }
 }
 
 /// Query parameters for filtering media outputs.
@@ -878,64 +643,6 @@ impl From<crate::pipeline::RegisteredProcessor> for ProcessorContractResponse {
             skips_at_segment: contract.skips_at_segment(),
         }
     }
-}
-
-/// Stored pipelines that have post-processing warnings. Missing tools are
-/// not checked here, so `tool_not_found` never appears.
-#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
-pub struct LintReportResponse {
-    pub entries: Vec<LintReportEntry>,
-}
-
-/// One stored pipeline with its warnings.
-#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
-pub struct LintReportEntry {
-    /// The kind of configuration that keeps the pipeline.
-    pub scope_kind: crate::api::queries::PipelineScopeKind,
-    /// ID of that configuration: a platform, template, streamer or workflow
-    /// ID, or the global config's ID.
-    pub scope_id: String,
-    /// Its display name; a template's per-platform pipeline is named
-    /// `template (platform)`.
-    pub scope_name: String,
-    /// The stage the pipeline runs at; null for a workflow.
-    #[schema(value_type = Option<crate::api::schemas::Stage>)]
-    pub stage: Option<Stage>,
-    /// The platform of a template's per-platform override pipeline; omitted
-    /// for the template's own pipelines and every other scope.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub platform: Option<String>,
-    /// The pipeline's warnings, never empty.
-    #[schema(value_type = Vec<crate::api::schemas::ValidationIssue>)]
-    pub issues: Vec<crate::pipeline::ValidationIssue>,
-}
-
-/// Response for pipeline preset preview.
-#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
-pub struct PresetPreviewResponse {
-    /// Preset ID.
-    pub preset_id: String,
-    /// Preset name.
-    pub preset_name: String,
-    /// Preview of jobs that would be created.
-    pub jobs: Vec<PresetPreviewJob>,
-    /// Execution order (topologically sorted).
-    pub execution_order: Vec<String>,
-}
-
-/// A preview of a job that would be created from a preset.
-#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
-pub struct PresetPreviewJob {
-    /// Step ID.
-    pub step_id: String,
-    /// Processor type.
-    pub processor: String,
-    /// Dependencies (step IDs).
-    pub depends_on: Vec<String>,
-    /// Whether this is a root step (runs first).
-    pub is_root: bool,
-    /// Whether this is a leaf step (runs last).
-    pub is_leaf: bool,
 }
 
 /// Query parameters for filtering DAG executions.

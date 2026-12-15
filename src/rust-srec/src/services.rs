@@ -3,8 +3,6 @@
 //! This module provides the service container, startup data upgrades,
 //! database maintenance scheduling, and service-level adapters.
 
-pub(crate) mod baidupcs_auth;
-pub(crate) mod clouddrive2_connection;
 pub(crate) mod config_export;
 pub(crate) mod config_import;
 pub(crate) mod container;

@@ -51,7 +51,6 @@ const INTERNAL_CRATE_TARGETS: &[&str] = &[
     "platforms_parser",
     "sentry_platform_api",
     "sentry_plugin_douyin",
-    "clouddrive2",
 ];
 
 /// Module prefixes that moved from root `rust_srec::*` into extracted workspace crates or other
@@ -108,15 +107,6 @@ const LEGACY_MODULE_ALIASES: &[(&str, &[&str])] = &[
             "rust_srec::services::legacy_upgrade",
         ],
     ),
-    (
-        "rust_srec::baidupcs",
-        &[
-            "srec_processors::baidupcs",
-            "rust_srec::services::baidupcs_auth",
-        ],
-    ),
-    ("rust_srec::aliyunpan", &["srec_processors::aliyunpan"]),
-    ("rust_srec::clouddrive2", &["srec_processors::clouddrive2"]),
     ("rust_srec::i18n", &["srec_notify::i18n"]),
     (
         "rust_srec::pipeline",
@@ -797,7 +787,6 @@ mod tests {
                 "rust_srec::database::repositories",
                 "srec_sqlite::repositories::streamer",
             ),
-            ("rust_srec::baidupcs", "rust_srec::services::baidupcs_auth"),
             ("rust_srec::pipeline", "srec_processors::processors::remux"),
             ("rust_srec::pipeline", "rust_srec::services::pipeline_ports"),
         ];
@@ -811,13 +800,6 @@ mod tests {
                 "a `{old}` filter misses {module}"
             );
         }
-        assert!(
-            !filter_reaches(
-                "rust_srec::pipeline=debug",
-                "srec_processors::baidupcs::login"
-            ),
-            "BaiduPCS logged under `rust_srec::baidupcs`, not `rust_srec::pipeline`"
-        );
 
         // Every module the backend re-exports at its root from a workspace
         // crate keeps its `rust_srec::<name>` filter.

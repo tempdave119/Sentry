@@ -4,7 +4,6 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import { queryKeys } from '@/api/query-keys';
-import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { deleteStreamer, updateStreamer } from '@/server/functions';
 
 /**
@@ -21,7 +20,6 @@ export function useStreamerMutations() {
     onSuccess: () => {
       toast.success(i18n._(msg`Streamer deleted`));
       void queryClient.invalidateQueries({ queryKey: queryKeys.streamers.all });
-      void invalidateLintReport(queryClient);
     },
     onError: (error) =>
       toast.error(error.message || i18n._(msg`Failed to delete streamer`)),

@@ -69,8 +69,6 @@ export const ProxyReferencesSchema = z.object({
     }),
   ),
   notification_channels: z.array(NamedReferenceSchema),
-  /** Job presets whose upload step chooses the proxy. */
-  job_presets: z.array(NamedReferenceSchema),
   /** Configurations and workflows with an inline upload step choosing it. */
   pipelines: z.array(StepUserSchema),
 });

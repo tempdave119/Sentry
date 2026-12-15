@@ -316,27 +316,6 @@ pub struct DagPipelineDefinition {
     pub steps: Vec<DagStep>,
 }
 
-/// Job Preset configuration.
-#[derive(Serialize, Deserialize, utoipa::ToSchema)]
-pub struct JobPreset {
-    /// Unique identifier (UUID).
-    pub id: String,
-    /// Unique name of the preset (e.g., "hq_remux", "fast_upload").
-    pub name: String,
-    /// Optional description of what this preset does.
-    pub description: Option<String>,
-    /// Category for organizing presets (e.g., "remux", "compression", "thumbnail").
-    pub category: Option<String>,
-    /// Processor type this preset applies to (e.g., "remux", "upload").
-    pub processor: String,
-    /// JSON blob for the processor configuration.
-    pub config: String,
-    /// Creation timestamp.
-    pub created_at: Timestamp,
-    /// Last update timestamp.
-    pub updated_at: Timestamp,
-}
-
 #[derive(Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ProgressKind {
@@ -471,12 +450,6 @@ pub enum Needs {
 #[serde(rename_all = "snake_case")]
 pub enum Tool {
     Ffmpeg,
-    Rclone,
-    Rship,
-    #[serde(rename = "baidupcs")]
-    BaiduPcs,
-    #[serde(rename = "aliyunpan")]
-    AliyunPan,
     DanmakuFactory,
 }
 
@@ -635,15 +608,12 @@ pub struct ProxyReferences {
     pub streamers: Vec<NamedReference>,
     pub accounts: Vec<AccountReference>,
     pub notification_channels: Vec<NamedReference>,
-    /// Job presets whose upload step chooses the entry.
-    pub job_presets: Vec<NamedReference>,
     /// Configurations and workflows whose pipelines have an inline upload
     /// step choosing the entry.
     pub pipelines: Vec<StepUser>,
 }
 
-/// A platform, streamer, notification channel or job preset whose route
-/// names the entry.
+/// A platform, streamer or notification channel whose route names the entry.
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct NamedReference {
     pub id: String,

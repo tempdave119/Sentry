@@ -1,8 +1,6 @@
-//! Pipeline (post-processing) MCP tools: jobs, DAGs, pipeline presets, and
-//! job presets.
+//! Pipeline (post-processing) MCP tools: jobs and DAGs.
 //!
-//! Thin wrappers over the `api::routes::pipeline` and `api::routes::job`
-//! handlers.
+//! Thin wrappers over the `api::routes::pipeline` handlers.
 
 use axum::extract::{FromRef, State};
 use rmcp::{
@@ -14,11 +12,7 @@ use super::config_tools::{IdParams, PageParams};
 use super::{SrecMcpServer, tool_json};
 use crate::api::extract::{ApiPath, ApiQuery};
 use crate::api::models::JobFilterParams;
-use crate::api::routes::job::{self, JobPresetRouteState, PresetFilterParams};
-use crate::api::routes::pipeline::{
-    DagFilterParams, PipelinePresetFilterParams, PipelineRouteState, PresetRouteState, dag, jobs,
-    presets,
-};
+use crate::api::routes::pipeline::{DagFilterParams, PipelineRouteState, dag, jobs};
 
 #[derive(serde::Deserialize, schemars::JsonSchema)]
 pub struct JobListParams {
@@ -66,32 +60,6 @@ pub struct DagListParams {
     /// Filter by session ID
     pub session_id: Option<String>,
     /// Case-insensitive substring of the DAG's ID, name, session ID, streamer ID, or streamer name
-    pub search: Option<String>,
-}
-
-#[derive(serde::Deserialize, schemars::JsonSchema)]
-pub struct PresetListParams {
-    /// Maximum number of items to return (default 20, max 100)
-    pub limit: Option<u32>,
-    /// Number of items to skip (default 0)
-    pub offset: Option<u32>,
-    /// Search query (matches name or description)
-    pub search: Option<String>,
-}
-
-#[derive(serde::Deserialize, schemars::JsonSchema)]
-pub struct JobPresetListParams {
-    /// Maximum number of items to return (default 20, max 100)
-    pub limit: Option<u32>,
-    /// Number of items to skip (default 0)
-    pub offset: Option<u32>,
-    /// Filter by category
-    pub category: Option<String>,
-    /// Filter by processor type
-    pub processor: Option<String>,
-    /// Exact preset name; returns at most one preset
-    pub name: Option<String>,
-    /// Search query (substring of name or description)
     pub search: Option<String>,
 }
 
@@ -336,87 +304,5 @@ impl SrecMcpServer {
         self.require_write(&context)?;
         let state = PipelineRouteState::from_ref(&self.app_state);
         tool_json(dag::cancel_dag(State(state), ApiPath(params.dag_id)).await)
-    }
-
-    #[tool(
-        name = "pipeline_list_presets",
-        description = "List pipeline presets (reusable multi-step post-processing workflow definitions). Requires a full-access API key.",
-        annotations(read_only_hint = true, open_world_hint = false)
-    )]
-    pub async fn pipeline_list_presets(
-        &self,
-        Parameters(params): Parameters<PresetListParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_full_access(&context)?;
-        let state = PresetRouteState::from_ref(&self.app_state);
-        let filters = PipelinePresetFilterParams {
-            search: params.search,
-        };
-        let pagination = PageParams {
-            limit: params.limit,
-            offset: params.offset,
-        }
-        .to_pagination();
-        tool_json(
-            presets::list_pipeline_presets(State(state), ApiQuery(filters), ApiQuery(pagination))
-                .await,
-        )
-    }
-
-    #[tool(
-        name = "pipeline_get_preset",
-        description = "Get one pipeline preset by ID. Requires a full-access API key.",
-        annotations(read_only_hint = true, open_world_hint = false)
-    )]
-    pub async fn pipeline_get_preset(
-        &self,
-        Parameters(params): Parameters<IdParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_full_access(&context)?;
-        let state = PresetRouteState::from_ref(&self.app_state);
-        tool_json(presets::get_pipeline_preset_by_id(State(state), ApiPath(params.id)).await)
-    }
-
-    #[tool(
-        name = "job_preset_list",
-        description = "List job presets (reusable single-processor configurations referenced by pipelines). Requires a full-access API key.",
-        annotations(read_only_hint = true, open_world_hint = false)
-    )]
-    pub async fn job_preset_list(
-        &self,
-        Parameters(params): Parameters<JobPresetListParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_full_access(&context)?;
-        let state = JobPresetRouteState::from_ref(&self.app_state);
-        let filters = PresetFilterParams {
-            category: params.category,
-            processor: params.processor,
-            name: params.name,
-            search: params.search,
-        };
-        let pagination = PageParams {
-            limit: params.limit,
-            offset: params.offset,
-        }
-        .to_pagination();
-        tool_json(job::list_presets(State(state), ApiQuery(filters), ApiQuery(pagination)).await)
-    }
-
-    #[tool(
-        name = "job_preset_get",
-        description = "Get one job preset by ID. Requires a full-access API key.",
-        annotations(read_only_hint = true, open_world_hint = false)
-    )]
-    pub async fn job_preset_get(
-        &self,
-        Parameters(params): Parameters<IdParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_full_access(&context)?;
-        let state = JobPresetRouteState::from_ref(&self.app_state);
-        tool_json(job::get_preset(State(state), ApiPath(params.id)).await)
     }
 }

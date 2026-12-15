@@ -152,3 +152,9 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - `platforms-parser` 不再包含任何平台实现，只保留通用提取框架、媒体/Danmaku 协议、统计与 Streamlink 回退；原 `extractor::platforms::douyin`、内置平台注册表与内置弹幕 provider 已移除。
 - 核心 crate（`srec-recorder`、`srec-api`、`rust-srec`）不再直接依赖 `platforms-parser`，统一通过 `sentry-platform-api` 工作；`strev` CLI 同步迁移并在启动时安装抖音插件。
 - 测试：抖音插件 50 项（含 proto 校验）、平台 API 契约测试、`srec-recorder` 248 项、`srec-api` 129 项、`rust-srec` 122 项与平台元数据集成测试通过；clippy 与 fmt 通过。
+
+## 8. Phase 2 收口记录（2026-12-15）
+
+- 前端：导航收口为值守台 / 直播预览 / 主播 / 录制历史 / 通知 / 设置；通知页与渠道表单只保留 Telegram / Email；下线工作流、下载、引擎、模板、API Key、桌面入口并重定向；全局设置收敛为录制与存储 / 检测与网络 / 弹幕；平台与主播编辑器移除通用管道编辑器；清理未引用组件与测试。
+- 后端：移除 `/api/job/presets`、`/api/pipeline/presets`、`/api/pipeline/recipes`、`/api/pipeline/lint-report` 路由及 MCP 预设查询工具；移除 `/api/tools/{baidupcs,aliyunpan,clouddrive2}` 路由、BaiduPCS/CloudDrive2 启动凭据接线与前端对应 API 模块；`PipelineManager` 不再注册 rclone / rship / baidupcs / aliyunpan / clouddrive2 上传处理器，`/api/pipeline/processors` 只返回 Sentry 后处理处理器；代理引用不再统计 job presets。
+- 兼容边界：未修改历史迁移与数据库 schema；旧迁移已写入的预设种子与上传记录表仍保留在数据库中以兼容已有部署，仅停止对外入口与处理器注册。若需物理删除种子行，需另立数据库数据迁移审批。

@@ -19,22 +19,9 @@ use crate::api::models::{
     UpdateFilterRequest, UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest,
     UpdateTemplateRequest,
 };
-use crate::api::routes::aliyunpan::{
-    AliyunPanDriveInfo, AliyunPanLoginCancelResponse, AliyunPanLoginCompleteResponse,
-    AliyunPanLoginSessionRequest, AliyunPanLoginStartResponse, AliyunPanLogoutResponse,
-    AliyunPanStatusResponse, AliyunPanSwitchDriveRequest, AliyunPanSwitchDriveResponse,
-    AliyunPanToolRequest,
-};
 use crate::api::routes::auth::{
     ApiKeyResponse, ChangePasswordRequest, CreateApiKeyRequest, CreateApiKeyResponse, LoginRequest,
     LoginResponse, LogoutRequest, RefreshRequest,
-};
-use crate::api::routes::baidupcs::{
-    BaiduPcsLoginRequest, BaiduPcsLoginResponse, BaiduPcsLogoutResponse, BaiduPcsStatusResponse,
-    BaiduPcsToolRequest,
-};
-use crate::api::routes::clouddrive2::{
-    CloudDrive2ConnectRequest, CloudDrive2ConnectionStatus, CloudDrive2StatusResponse,
 };
 use crate::api::routes::direct_downloads::{
     BatchCreateDirectDownloadRequest, BatchCreateDirectDownloadResponse,
@@ -45,10 +32,6 @@ use crate::api::routes::direct_downloads::{
 };
 use crate::api::routes::engines::{CreateEngineRequest, EngineTestResponse, UpdateEngineRequest};
 use crate::api::routes::ffmpeg::FfmpegCapabilitiesResponse;
-use crate::api::routes::job::{
-    ClonePresetRequest, CreatePresetRequest, JobPresetResponse, PresetListResponse,
-    UpdatePresetRequest,
-};
 use crate::api::routes::logging::{
     ArchiveTokenResponse, LogEntriesResponse, LogEntry, LogFileInfo, LogFilesResponse,
 };
@@ -62,11 +45,10 @@ use crate::api::routes::pipeline::interrupted::{
 };
 use crate::api::routes::pipeline::{
     BatchDagAction, BatchDagItemResult, BatchDagRequest, BatchDagResponse,
-    BatchDeleteOutputsRequest, BatchDeleteOutputsResponse, CreatePipelinePresetRequest,
-    CreatePipelineRequest, CreatePipelineResponse, DagCancelResponse, DagGraphResponse,
-    DagListResponse, DagListStatsResponse, DagRetryResponse, DagStatsResponse, DagStatusResponse,
-    DeleteOutputResponse, PipelinePresetListResponse, PipelinePresetResponse,
-    PresetPreviewResponse, UpdatePipelinePresetRequest, ValidateDagRequest, ValidateDagResponse,
+    BatchDeleteOutputsRequest, BatchDeleteOutputsResponse, CreatePipelineRequest,
+    CreatePipelineResponse, DagCancelResponse, DagGraphResponse, DagListResponse,
+    DagListStatsResponse, DagRetryResponse, DagStatsResponse, DagStatusResponse,
+    DeleteOutputResponse, ValidateDagRequest, ValidateDagResponse,
 };
 
 /// Liveness check response.
@@ -114,7 +96,6 @@ pub struct MessageResponse {
         (name = "media", description = "Media content delivery endpoints"),
         (name = "engines", description = "Download engine configuration endpoints"),
         (name = "notifications", description = "Notification channel management endpoints"),
-        (name = "job", description = "Job preset management endpoints"),
         (name = "export_import", description = "Configuration backup and restore endpoints")
         ,
         (name = "credentials", description = "Account profile, selection and sign-in endpoints"),
@@ -201,20 +182,6 @@ pub struct MessageResponse {
         crate::api::routes::pipeline::dag::validate_dag,
         crate::api::routes::pipeline::preview::preview_pipeline,
         crate::api::routes::pipeline::dag::list_processors,
-        crate::api::routes::pipeline::presets::get_lint_report,
-        // Pipeline preset endpoints
-        crate::api::routes::pipeline::presets::list_pipeline_presets,
-        crate::api::routes::pipeline::presets::get_pipeline_preset_by_id,
-        crate::api::routes::pipeline::presets::create_pipeline_preset,
-        crate::api::routes::pipeline::presets::update_pipeline_preset,
-        crate::api::routes::pipeline::presets::delete_pipeline_preset,
-        crate::api::routes::pipeline::presets::preview_pipeline_preset,
-        // Recipe endpoints
-        crate::api::routes::pipeline::recipes::list_pipeline_recipes,
-        crate::api::routes::pipeline::recipes::get_pipeline_recipe_by_id,
-        crate::api::routes::pipeline::recipes::create_pipeline_recipe,
-        crate::api::routes::pipeline::recipes::update_pipeline_recipe,
-        crate::api::routes::pipeline::recipes::delete_pipeline_recipe,
         // DAG endpoints
         crate::api::routes::pipeline::dag::list_dags,
         crate::api::routes::pipeline::dag::get_dag_list_stats,
@@ -275,13 +242,6 @@ pub struct MessageResponse {
         crate::api::routes::notifications::get_subscriptions,
         crate::api::routes::notifications::update_subscriptions,
         crate::api::routes::notifications::test_channel,
-        // Job preset endpoints
-        crate::api::routes::job::list_presets,
-        crate::api::routes::job::get_preset,
-        crate::api::routes::job::create_preset,
-        crate::api::routes::job::update_preset,
-        crate::api::routes::job::delete_preset,
-        crate::api::routes::job::clone_preset,
         // Export/Import endpoints
         crate::api::routes::export_import::export_config,
         crate::api::routes::export_import::import_config,
@@ -307,21 +267,6 @@ pub struct MessageResponse {
         crate::api::routes::proxies::system_proxy,
         crate::api::routes::proxies::effective_route,
         crate::api::routes::proxies::test_proxy,
-        // BaiduPCS-Go tool endpoints
-        crate::api::routes::baidupcs::baidupcs_status,
-        crate::api::routes::baidupcs::baidupcs_login,
-        crate::api::routes::baidupcs::baidupcs_logout,
-        // Aliyunpan tool endpoints
-        crate::api::routes::aliyunpan::aliyunpan_status,
-        crate::api::routes::aliyunpan::aliyunpan_login_start,
-        crate::api::routes::aliyunpan::aliyunpan_login_complete,
-        crate::api::routes::aliyunpan::aliyunpan_login_cancel,
-        crate::api::routes::aliyunpan::aliyunpan_switch_drive,
-        crate::api::routes::aliyunpan::aliyunpan_logout,
-        // CloudDrive2 connection endpoints
-        crate::api::routes::clouddrive2::clouddrive2_status,
-        crate::api::routes::clouddrive2::clouddrive2_connect,
-        crate::api::routes::clouddrive2::clouddrive2_disconnect,
         // FFmpeg tool endpoints
         crate::api::routes::ffmpeg::ffmpeg_capabilities,
     ),
@@ -450,13 +395,6 @@ pub struct MessageResponse {
             PaginatedResponse<crate::api::schemas::NotificationEventLogDbModel>,
             crate::api::schemas::NotificationEventTypeInfo,
             crate::api::schemas::NotificationChannelInstance,
-            // Job preset schemas
-            CreatePresetRequest,
-            UpdatePresetRequest,
-            ClonePresetRequest,
-            JobPresetResponse,
-            PresetListResponse,
-            crate::api::schemas::JobPreset,
             // Export/Import schemas
             ConfigExport,
             ImportRequest,
@@ -517,42 +455,12 @@ pub struct MessageResponse {
             crate::api::routes::parse::RenewPlaybackRequest,
             crate::api::playback_context::ManagedPlayback,
             crate::api::playback_context::PlaybackStream,
-            // BaiduPCS-Go tool schemas
-            BaiduPcsToolRequest,
-            BaiduPcsStatusResponse,
-            BaiduPcsLoginRequest,
-            BaiduPcsLoginResponse,
-            BaiduPcsLogoutResponse,
-            // Aliyunpan tool schemas
-            AliyunPanToolRequest,
-            AliyunPanDriveInfo,
-            AliyunPanStatusResponse,
-            AliyunPanLoginStartResponse,
-            AliyunPanLoginSessionRequest,
-            AliyunPanLoginCompleteResponse,
-            AliyunPanLoginCancelResponse,
-            AliyunPanSwitchDriveRequest,
-            AliyunPanSwitchDriveResponse,
-            AliyunPanLogoutResponse,
-            // CloudDrive2 connection schemas
-            CloudDrive2ConnectRequest,
-            CloudDrive2StatusResponse,
-            CloudDrive2ConnectionStatus,
             // FFmpeg tool schemas
             FfmpegCapabilitiesResponse,
             // Pipeline DAG schemas
             CreatePipelineRequest,
             CreatePipelineResponse,
-            CreatePipelinePresetRequest,
-            UpdatePipelinePresetRequest,
-            PipelinePresetListResponse,
-            PipelinePresetResponse,
-            crate::api::routes::pipeline::recipes::CreatePipelineRecipeRequest,
-            crate::api::routes::pipeline::recipes::UpdatePipelineRecipeRequest,
-            crate::api::routes::pipeline::recipes::PipelineRecipeResponse,
-            crate::api::routes::pipeline::recipes::PipelineRecipeListResponse,
-            PresetPreviewResponse,
-            DagStatusResponse,
+                    DagStatusResponse,
             DagGraphResponse,
             DagListResponse,
             DagListStatsResponse,

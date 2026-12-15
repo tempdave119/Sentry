@@ -104,7 +104,7 @@ impl McpToolGroup {
             }
             Self::Streamers => "monitored streamers and recording filters",
             Self::Sessions => "recording sessions, segments, and danmu/chat statistics or XML",
-            Self::Pipeline => "post-processing jobs, DAGs, pipeline presets, and job presets",
+            Self::Pipeline => "post-processing jobs and DAGs",
             Self::Notifications => "notification channels, subscriptions, and delivery events",
             Self::System => "server health diagnostics and live URL extraction",
         }

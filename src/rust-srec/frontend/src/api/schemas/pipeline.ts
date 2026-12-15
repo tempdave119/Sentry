@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PipelineStepSchema } from './common';
 
 import { JobProgressSnapshotSchema } from './session';
 import { paginated } from './common';
@@ -187,39 +188,6 @@ export const StepUserSchema = z.object({
   removing: z.boolean(),
 });
 export type StepUser = z.infer<typeof StepUserSchema>;
-
-export const JobPresetSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  category: z.string().nullable().optional(),
-  processor: z.string(),
-  config: z.string().transform((str) => {
-    try {
-      return JSON.parse(str);
-    } catch {
-      return {};
-    }
-  }),
-  /** Stored pipelines referencing this preset by name; absent from older backends. */
-  used_by: z.array(StepUserSchema).optional(),
-  created_at: z.string(),
-  updated_at: z.string(),
-});
-export type JobPreset = z.infer<typeof JobPresetSchema>;
-
-export const VALID_CATEGORIES = [
-  'remux', // Container format conversion (no re-encoding)
-  'compression', // Re-encoding/transcoding
-  'thumbnail', // Image/preview generation
-  'audio', // Audio extraction
-  'archive', // Archiving/compression
-  'upload', // Cloud upload (rclone)
-  'cleanup', // File deletion
-  'file_ops', // Copy/move operations
-  'custom', // Custom execute commands
-  'metadata', // Metadata operations
-] as const;
 
 // --- DAG Pipeline Schemas ---
 
@@ -412,112 +380,6 @@ export const ValidationIssueSchema = z.object({
   message: z.string(),
 });
 export type ValidationIssue = z.infer<typeof ValidationIssueSchema>;
-
-/** One stored stage or workflow with warnings, from `GET /pipeline/lint-report`. */
-export const LintReportEntrySchema = z.object({
-  scope_kind: z.enum([
-    'global',
-    'platform',
-    'template',
-    'streamer',
-    'workflow',
-  ]),
-  scope_id: z.string(),
-  scope_name: z.string(),
-  /** Set for a template's per-platform override pipeline. */
-  platform: z.string().optional(),
-  /** Null for a workflow, which is checked without a stage. */
-  stage: StageSchema.nullish().catch(null),
-  issues: z.array(ValidationIssueSchema),
-});
-export type LintReportEntry = z.infer<typeof LintReportEntrySchema>;
-
-export const LintReportSchema = z.object({
-  // An entry of a kind this build cannot open is dropped instead of failing the report.
-  entries: z
-    .array(LintReportEntrySchema.nullable().catch(null))
-    .transform((entries) =>
-      entries.filter((entry): entry is LintReportEntry => entry !== null),
-    ),
-});
-
-// --- Pipeline Presets (Workflows) ---
-
-import { PipelineStepSchema } from './common';
-
-export const PipelinePresetSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  dag: DagPipelineDefinitionSchema,
-  created_at: z.string(),
-  updated_at: z.string(),
-  /**
-   * Stages every step of the workflow fits. Absent from older backends; an empty list means
-   * it fits none or could not be resolved, and either way nothing is suggested.
-   */
-  compatible_stages: StageListSchema.optional(),
-  /** Stored pipelines referencing this workflow by name; absent from older backends. */
-  used_by: z.array(StepUserSchema).optional(),
-});
-export type PipelinePreset = z.infer<typeof PipelinePresetSchema>;
-
-export const CreatePipelinePresetRequestSchema = z.object({
-  name: z.string().min(1),
-  description: z.string().nullable().optional(),
-  dag: DagPipelineDefinitionSchema,
-});
-
-export const UpdatePipelinePresetRequestSchema =
-  CreatePipelinePresetRequestSchema;
-
-export const PipelinePresetListResponseSchema = z.object({
-  presets: z.array(PipelinePresetSchema),
-  total: z.number(),
-  limit: z.number(),
-  offset: z.number(),
-});
-
-// --- Pipeline Recipes (multi-stage outcome bundles) ---
-
-export const PipelineRecipeSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable().optional(),
-  segment_workflow: z.string().nullable().optional(),
-  paired_workflow: z.string().nullable().optional(),
-  session_workflow: z.string().nullable().optional(),
-  segment_dag: DagPipelineDefinitionSchema.nullable().optional(),
-  paired_dag: DagPipelineDefinitionSchema.nullable().optional(),
-  session_dag: DagPipelineDefinitionSchema.nullable().optional(),
-  stages: StageListSchema.default([]),
-  requires_danmu: z.boolean().default(false),
-  required_tools: z.array(z.string()).default([]),
-  missing_tools: z.array(z.string()).default([]),
-  used_by: z.array(StepUserSchema).optional(),
-  created_at: z.string(),
-  updated_at: z.string(),
-});
-export type PipelineRecipe = z.infer<typeof PipelineRecipeSchema>;
-
-export const CreatePipelineRecipeRequestSchema = z.object({
-  name: z.string().min(1),
-  description: z.string().nullable().optional(),
-  segment_workflow: z.string().nullable().optional(),
-  paired_workflow: z.string().nullable().optional(),
-  session_workflow: z.string().nullable().optional(),
-  requires_danmu: z.boolean().optional(),
-});
-
-export const UpdatePipelineRecipeRequestSchema =
-  CreatePipelineRecipeRequestSchema;
-
-export const PipelineRecipeListResponseSchema = z.object({
-  recipes: z.array(PipelineRecipeSchema),
-  total: z.number(),
-  limit: z.number(),
-  offset: z.number(),
-});
 
 // Batch endpoints share one item-result shape across DAGs and media outputs: the
 // backend applies items sequentially without rolling back, so a request can be
