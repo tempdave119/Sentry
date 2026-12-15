@@ -45,14 +45,9 @@ import type { SessionSegment } from '@/api/schemas/session';
 import { SessionHeader } from '@/components/sessions/session-header';
 import { OverviewTab } from '@/components/sessions/overview-tab';
 import { RecordingsTab } from '@/components/sessions/recordings-tab';
-import { SessionPipelineNotes } from '@/components/sessions/session-pipeline-notes';
 import { DanmuViewer } from '@/components/danmu/danmu-viewer';
 
-import { TimelineTab } from '@/components/sessions/timeline-tab';
-import {
-  AmbientBackground,
-  DetailLoadError,
-} from '@/components/shared/detail-page';
+import { DetailLoadError } from '@/components/shared/detail-page';
 
 export const Route = createLazyFileRoute(
   '/_authed/_dashboard/sessions/$sessionId',
@@ -343,12 +338,9 @@ function SessionDetailPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-background overflow-hidden selection:bg-primary/20">
-      <AmbientBackground />
-
-      <div className="relative z-10 w-full px-4 py-6 pb-32 md:px-12 lg:px-16 xl:px-24">
+    <div className="min-h-screen w-full px-4 py-6 pb-32 md:px-8 lg:px-10">
+      <div className="w-full">
         <SessionHeader session={session} />
-        <SessionPipelineNotes notes={session.pipeline_notes} />
 
         <Tabs defaultValue="overview" className="space-y-6 md:space-y-8">
           <div className="flex items-center justify-between -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto scrollbar-hide">
@@ -358,19 +350,6 @@ function SessionDetailPage() {
                 className="rounded-full px-4 md:px-6 h-8 md:h-9 transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm hover:text-foreground/80"
               >
                 <Trans>Overview</Trans>
-              </TabsTrigger>
-              <TabsTrigger
-                value="timeline"
-                className="rounded-full px-4 md:px-6 h-8 md:h-9 transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm hover:text-foreground/80 gap-2"
-              >
-                <Trans>Timeline</Trans>
-                <Badge
-                  variant="secondary"
-                  className="rounded-full px-1.5 h-5 text-[10px] min-w-5 justify-center bg-muted/50 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-                >
-                  {(session.titles?.length ?? 0) +
-                    (session.events?.length ?? 0)}
-                </Badge>
               </TabsTrigger>
               <TabsTrigger
                 value="recordings"
@@ -404,13 +383,6 @@ function SessionDetailPage() {
                 void danmuStatsQuery.refetch();
               }}
             />
-          </TabsContent>
-
-          <TabsContent
-            value="timeline"
-            className="mt-6 focus-visible:outline-none"
-          >
-            <TimelineTab session={session} />
           </TabsContent>
 
           <TabsContent

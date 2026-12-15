@@ -173,3 +173,13 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - 预览控制：新增停止录制（按下载/按主播）与按主播立即检查开录接口；预览页提供加入/移出监控、开始/停止录制。
 - 核心页：首页重做为值守台（直播中/录制中/今日录制/存储、存储与通知状态、主播卡片、最近录制）；录制历史详情移除 Pipeline Jobs 页签。
 - 待补：真机浏览器 + 实况直播间冒烟、长时内存与录制解耦运行验证、移动端目视；设置页/主播页在 Phase 2 收口基础上做后续视觉细化。
+
+## 11. Phase 3.5：去上游化第一轮（2026-12-15）
+
+- 边界确认（用户）：保留系统健康、备份与恢复、外观语言；隐藏/删除许可证、日志、代理、平台配置入口。
+- 导航与路由：主导航文案改为 Sentry 语义（Watch Desk / Live Preview / Streamers / Recordings）；设置侧栏仅保留全局、备份恢复、系统健康、外观与语言；删除 config/platforms、engines、templates、proxies、logging、license、api-keys、desktop 与 pipeline/downloads 重定向占位路由，运行 `pnpm build` 重建 routeTree。
+- 页面重做：直播预览页改为简洁标题栏与空状态并移除 AmbientBackground/渐变装饰；登录页重写 AuthShell 为纯色卡片与 Sentry 文案；录制详情去掉 Timeline 页签、Pipeline Notes、渐变头部，保留概览/文件与 MP4 回放、弹幕查看；录制历史列表标题改 Recordings；备份页移除云备份，主题页收敛为明暗/跟随系统 + 语言（移除主题预设/导入/调色器）。
+- 主播与卡片：主播页移除平台筛选、优先级筛选、异常状态筛选与排序浮层；批量操作移除设置优先级；卡片移除上传指示器与无损切片入口；主播录制字段移除优先级选择。
+- 清理：删除孤立的上传/无损切片/时间线/流水备注/云备份/平台卡片/代理面板/主题预设/调色器/许可证组件与测试；重建 Lingui 目录（en/zh-CN 各约 1625 条，移除约 2.5 万行已下线功能文案），补齐 4 条缺失中文。
+- 验证：`typecheck`、`lint`（0 warnings）、`build` 通过；前端全量测试 100 文件 / 585 用例通过。
+- 待后续：主播编辑器 Advanced 表单、设置全局页视觉、后台 API 表面（pipeline/templates/engines/MCP/Swagger）与剩余上游文案/组件的继续收口；部署后逐页浏览器走查。

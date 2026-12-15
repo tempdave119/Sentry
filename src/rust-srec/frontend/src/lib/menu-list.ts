@@ -37,12 +37,12 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
       menus: [
         {
           href: '/dashboard',
-          label: i18n._(msg`Dashboard`),
+          label: i18n._(msg`Watch Desk`),
           icon: LayoutGrid,
         },
         {
           href: '/player',
-          label: i18n._(msg`Player`),
+          label: i18n._(msg`Live Preview`),
           icon: Play,
         },
         {
@@ -52,7 +52,7 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
         },
         {
           href: '/sessions',
-          label: i18n._(msg`Sessions`),
+          label: i18n._(msg`Recordings`),
           icon: Film,
         },
       ],

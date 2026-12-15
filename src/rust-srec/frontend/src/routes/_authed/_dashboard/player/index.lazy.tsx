@@ -1,4 +1,4 @@
-import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
+import { createLazyFileRoute } from '@tanstack/react-router';
 import React, {
   useState,
   useEffect,
@@ -10,7 +10,6 @@ import React, {
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  createDirectDownload,
   createStreamer,
   listStreamers,
   parseUrl,
@@ -21,7 +20,6 @@ import {
 } from '@/server/functions';
 import { queryKeys } from '@/api/query-keys';
 import { renewPlayback } from '@/server/functions/parse';
-import { invalidateDirectDownloadQueries } from '@/api/direct-downloads';
 import type {
   DirectStreamFormat,
   ParseUrlResponse,
@@ -64,7 +62,6 @@ import { msg } from '@lingui/core/macro';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
-import { AmbientBackground } from '@/components/shared/detail-page';
 import { CreateFab } from '@/components/shared/page-actions';
 import {
   selectInitialStream,
@@ -138,14 +135,10 @@ function makePlayer(
 
 function PlayerPage() {
   const { i18n } = useLingui();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [players, setPlayers] = useState<PlayerInstance[]>([]);
   const [isImmersive, setIsImmersive] = useState(false);
   const [isAddStreamOpen, setIsAddStreamOpen] = useState(false);
-  const [downloadingPlayerId, setDownloadingPlayerId] = useState<string | null>(
-    null,
-  );
 
   // 监控列表用来把正在预览的直播间对上已监控的主播：展示名字、绑定弹幕与
   // 监控/录制操作都基于这层对应关系。
@@ -350,49 +343,6 @@ function PlayerPage() {
     );
   };
 
-  const directDownloadMutation = useMutation({
-    mutationFn: (player: PlayerInstance) => {
-      const mergedHeaders = mergeHeadersCaseInsensitive(
-        player.currentStream.headers,
-        player.headers,
-      );
-      const streamFormat = player.currentStream.format?.toLowerCase();
-      const directFormat: DirectStreamFormat =
-        streamFormat === 'flv'
-          ? 'flv'
-          : streamFormat === 'hls'
-            ? 'hls'
-            : (player.format ?? 'auto');
-      const displayTitle =
-        typeof player.response.media_info?.title === 'string' &&
-        player.response.media_info.title.trim()
-          ? player.response.media_info.title.trim()
-          : undefined;
-      return createDirectDownload({
-        data: {
-          url: player.currentStream.url,
-          name: displayTitle,
-          format: directFormat,
-          headers: mergedHeaders,
-        },
-      });
-    },
-    onMutate: (player) => setDownloadingPlayerId(player.id),
-    onSuccess: () => {
-      void invalidateDirectDownloadQueries(queryClient);
-      toast.success(i18n._(msg`Download started`), {
-        action: {
-          label: i18n._(msg`View Downloads`),
-          onClick: () => void navigate({ to: '/downloads' }),
-        },
-      });
-    },
-    onError: (err) => {
-      toast.error(errorMessage(err, i18n._(msg`Failed to start download`)));
-    },
-    onSettled: () => setDownloadingPlayerId(null),
-  });
-
   const handleMuteChange = useCallback((playerId: string, muted: boolean) => {
     setPlayers((prev) => {
       const player = prev.find((p) => p.id === playerId);
@@ -546,15 +496,6 @@ function PlayerPage() {
             onStopRecording={(id) => stopRecordingMutation.mutate(id)}
             onRemove={() => handleRemovePlayer(player.id)}
             onRefreshSource={() => handleRefreshSource(player)}
-            onDownload={
-              !player.response.playback &&
-              Boolean(player.currentStream.url.trim()) &&
-              (player.currentStream.format?.toLowerCase() === 'flv' ||
-                player.currentStream.format?.toLowerCase() === 'hls')
-                ? () => directDownloadMutation.mutate(player)
-                : undefined
-            }
-            downloading={downloadingPlayerId === player.id}
             onStreamSelect={(stream) => handleStreamChange(player.id, stream)}
             onMuteChange={(muted) => handleMuteChange(player.id, muted)}
             onVolumeChange={(volume) => handleVolumeChange(player.id, volume)}
@@ -565,52 +506,38 @@ function PlayerPage() {
   );
 
   return (
-    <div className="relative overflow-x-hidden selection:bg-primary/20">
-      <AmbientBackground />
-
-      <div className="relative z-10 w-full pb-20">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-12"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center justify-center w-16 h-16 rounded-2xl shadow-xl ring-1 ring-white/10 backdrop-blur-md bg-gradient-to-br from-primary/20 to-primary/5">
-                <Video className="h-8 w-8 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight">
-                  <Trans>Stream Player</Trans>
-                </h1>
-                <p className="text-muted-foreground">
-                  <Trans>Parse and play live streams</Trans>
-                </p>
-              </div>
-            </div>
-            {players.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 hidden sm:flex"
-                onClick={() => setIsImmersive(!isImmersive)}
-              >
-                {isImmersive ? (
-                  <>
-                    <Minimize2 className="h-4 w-4" />
-                    <Trans>Exit Immersive</Trans>
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="h-4 w-4" />
-                    <Trans>Immersive Mode</Trans>
-                  </>
-                )}
-              </Button>
-            )}
+    <div className="w-full min-w-0">
+      <div className="w-full pb-20">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              <Trans>Live Preview</Trans>
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              <Trans>Watch live video and realtime danmu</Trans>
+            </p>
           </div>
-        </motion.div>
+          {players.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => setIsImmersive(!isImmersive)}
+            >
+              {isImmersive ? (
+                <>
+                  <Minimize2 className="h-4 w-4" />
+                  <Trans>Exit Immersive</Trans>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-4 w-4" />
+                  <Trans>Immersive Mode</Trans>
+                </>
+              )}
+            </Button>
+          )}
+        </div>
 
         {/* Players Grid */}
         {players.length > 0 ? (
@@ -620,64 +547,35 @@ function PlayerPage() {
             playerGrid
           )
         ) : isLoading ? (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6"
-          >
-            <div className="relative">
-              <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full" />
-              <div className="relative p-8 rounded-full bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-xl border border-white/10 shadow-2xl ring-1 ring-white/5">
-                <Loader2 className="h-20 w-20 text-primary/80 animate-spin" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-3xl font-bold tracking-tight text-foreground/90">
-                <Trans>Parsing Stream...</Trans>
-              </h3>
-              <p className="text-muted-foreground text-lg max-w-md mx-auto leading-relaxed">
-                <Trans>Please wait while we resolve the stream URL.</Trans>
-              </p>
-            </div>
-          </motion.div>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-20 text-center">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              <Trans>Resolving the stream…</Trans>
+            </p>
+          </div>
         ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6"
-          >
-            <div className="relative">
-              <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full" />
-              <div className="relative p-8 rounded-full bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-xl border border-white/10 shadow-2xl ring-1 ring-white/5">
-                <Video className="h-20 w-20 text-primary/80" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-3xl font-bold tracking-tight text-foreground/90">
-                <Trans>Ready to Watch</Trans>
-              </h3>
-              <p className="text-muted-foreground text-lg max-w-md mx-auto leading-relaxed">
-                <Trans>Add a stream to start your viewing session.</Trans>
+          <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed px-6 py-20 text-center">
+            <Video className="h-8 w-8 text-muted-foreground/70" />
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold tracking-tight">
+                <Trans>No live room in preview</Trans>
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                <Trans>Paste a Douyin live room link to start watching</Trans>
               </p>
             </div>
-            <Button
-              size="lg"
-              className="mt-8 gap-2 rounded-full h-12 px-8 text-base shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all duration-300 hover:scale-105"
-              onClick={() => setIsAddStreamOpen(true)}
-            >
-              <Plus className="h-5 w-5" />
-              <Trans>Add Stream</Trans>
+            <Button size="sm" onClick={() => setIsAddStreamOpen(true)}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              <Trans>Add live room</Trans>
             </Button>
-          </motion.div>
+          </div>
         )}
 
         {/* FAB */}
         <AnimatePresence>
           {!isImmersive && players.length > 0 && (
             <CreateFab
-              label={i18n._(msg`Add Stream`)}
+              label={i18n._(msg`Add live room`)}
               onClick={() => setIsAddStreamOpen(true)}
             />
           )}
@@ -688,10 +586,10 @@ function PlayerPage() {
           <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto border-border/50 bg-background/80 backdrop-blur-xl duration-200">
             <DialogHeader>
               <DialogTitle>
-                <Trans>Add Stream</Trans>
+                <Trans>Add live room</Trans>
               </DialogTitle>
               <DialogDescription>
-                <Trans>Enter a URL to parse and play a stream</Trans>
+                <Trans>Paste a Douyin live room link</Trans>
               </DialogDescription>
             </DialogHeader>
             <div className="mt-4">
@@ -730,8 +628,6 @@ interface PlayerItemProps {
   onStopRecording: (streamerId: string) => void;
   onRemove: () => void;
   onRefreshSource: () => Promise<void>;
-  onDownload?: () => void;
-  downloading?: boolean;
   onStreamSelect: (stream: StreamOption) => void;
   onMuteChange: (muted: boolean) => void;
   onVolumeChange: (volume: number) => void;
@@ -748,8 +644,6 @@ const PlayerItem = React.memo(function PlayerItem({
   onStopRecording,
   onRemove,
   onRefreshSource,
-  onDownload,
-  downloading,
   onStreamSelect,
   onMuteChange,
   onVolumeChange,
@@ -915,8 +809,6 @@ const PlayerItem = React.memo(function PlayerItem({
               liveDanmuKey={player.id}
               headers={headers}
               streamData={player.currentStream.data}
-              onDownload={onDownload}
-              downloading={downloading}
               onRemove={onRemove}
               muted={player.muted}
               volume={player.volume}

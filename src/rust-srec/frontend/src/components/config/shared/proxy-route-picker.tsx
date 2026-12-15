@@ -1,6 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import {
   useFormContext,
   useWatch,
@@ -11,14 +10,7 @@ import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import type { I18n } from '@lingui/core';
-import {
-  AlertTriangle,
-  Info,
-  Monitor,
-  Plus,
-  Settings2,
-  Shield,
-} from 'lucide-react';
+import { AlertTriangle, Info, Monitor, Plus, Shield } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -271,15 +263,6 @@ export function ProxyRoutePicker({
           </SelectItem>
         </SelectContent>
       </Select>
-      <div className="flex justify-end px-1">
-        <Link
-          to="/config/proxies"
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:underline"
-        >
-          <Settings2 className="size-3" />
-          <Trans>Manage proxies</Trans>
-        </Link>
-      </div>
       <RouteNotes
         route={route}
         selected={selected}

@@ -5,12 +5,8 @@ import { useLingui } from '@lingui/react';
 import {
   Activity,
   Archive,
-  BadgeCheck,
   Globe,
-  Network,
   Palette,
-  Share2,
-  Terminal,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -19,7 +15,6 @@ import {
   SidebarNavItem,
 } from '@/components/sidebar/sidebar-nav-item';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 import { cn } from '@/lib/utils';
 
 interface SettingsMenuProps {
@@ -51,7 +46,6 @@ function SettingsMenuComponent({
   const pathname = useLocation({
     select: (location) => location.pathname,
   });
-  const hasLicenseManagement = useHasBackendCapability('license_management');
 
   const groups = React.useMemo<SettingsNavGroup[]>(
     () => [
@@ -66,11 +60,6 @@ function SettingsMenuComponent({
             href: '/config/global',
             icon: Globe,
           },
-          {
-            title: i18n._(msg`Platforms`),
-            href: '/config/platforms',
-            icon: Share2,
-          },
         ],
       },
       {
@@ -79,16 +68,6 @@ function SettingsMenuComponent({
           msg({ message: 'System', context: 'settings-nav-group' }),
         ),
         items: [
-          {
-            title: i18n._(msg`Proxies`),
-            href: '/config/proxies',
-            icon: Network,
-          },
-          {
-            title: i18n._(msg`Logging`),
-            href: '/config/logging',
-            icon: Terminal,
-          },
           {
             title: i18n._(msg`Backup & Restore`),
             href: '/config/backup',
@@ -99,15 +78,6 @@ function SettingsMenuComponent({
             href: '/system/health',
             icon: Activity,
           },
-          ...(hasLicenseManagement
-            ? [
-                {
-                  title: i18n._(msg`License`),
-                  href: '/config/license',
-                  icon: BadgeCheck,
-                },
-              ]
-            : []),
         ],
       },
       {
@@ -124,7 +94,7 @@ function SettingsMenuComponent({
         ],
       },
     ],
-    [i18n, hasLicenseManagement],
+    [i18n],
   );
 
   return (

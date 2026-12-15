@@ -15,10 +15,8 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { useMenuDialog } from '@/hooks/use-menu-dialog';
 import { z } from 'zod';
 import { StreamerSchema } from '@/api/schemas';
-import { useLosslessCutItem } from './lossless-cut-action';
 
 interface StreamActionsMenuProps {
-  downloadId?: string;
   streamer: z.infer<typeof StreamerSchema>;
   /** Called once the person has confirmed the delete. */
   onDelete: (id: string) => void;
@@ -26,12 +24,10 @@ interface StreamActionsMenuProps {
 }
 
 export const StreamActionsMenu = ({
-  downloadId,
   streamer,
   onDelete,
   onToggle,
 }: StreamActionsMenuProps) => {
-  const cutAction = useLosslessCutItem(downloadId);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { menuButtonRef, openDialog, onCloseAutoFocus } = useMenuDialog();
   return (
@@ -78,12 +74,6 @@ export const StreamActionsMenu = ({
               </>
             )}
           </DropdownMenuItem>
-          {cutAction && (
-            <>
-              <DropdownMenuSeparator />
-              {cutAction}
-            </>
-          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild className="cursor-pointer group">
             <Link to="/player" search={{ url: streamer.url }}>

@@ -60,14 +60,9 @@ export function OwnerLink({
       );
     case 'platform':
       return (
-        <Link
-          to="/config/platforms/$platformId"
-          params={{ platformId: owner.id }}
-          className={NAME_LINK}
-          title={title}
-        >
+        <span className={NAME_LINK} title={title}>
           {content}
-        </Link>
+        </span>
       );
     case 'template':
       return (

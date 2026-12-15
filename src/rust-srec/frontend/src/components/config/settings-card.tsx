@@ -1,10 +1,6 @@
 import type { ElementType, ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
-import { Trans } from '@lingui/react/macro';
-import { ArrowLeft, Loader2, Save } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -172,71 +168,5 @@ export function SettingsIdBadge({ id }: { id: string }) {
     >
       {id}
     </Badge>
-  );
-}
-
-type SettingsEditorActionsProps = (
-  | {
-      /** Destination for link-based back navigation. */
-      backTo: '/config/engines';
-      onBack?: never;
-    }
-  | {
-      backTo?: never;
-      /** Imperative back handler (e.g. `useGoBack`). */
-      onBack: () => void;
-    }
-) & {
-  isSaving: boolean;
-  /** Submit button label when idle; defaults to "Save Changes". */
-  submitLabel?: ReactNode;
-};
-
-/** Shared Back + Save/Create action bar for settings detail/editor hero cards. */
-export function SettingsEditorActions({
-  backTo,
-  onBack,
-  isSaving,
-  submitLabel,
-}: SettingsEditorActionsProps) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {backTo ? (
-        <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
-          <Link to={backTo}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <Trans>Back</Trans>
-          </Link>
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onBack}
-          className="h-9 gap-1.5"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <Trans>Back</Trans>
-        </Button>
-      )}
-      <Button
-        type="submit"
-        size="sm"
-        disabled={isSaving}
-        className="h-9 gap-2 px-4 font-semibold"
-      >
-        {isSaving ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <Save className="h-4 w-4" aria-hidden="true" />
-        )}
-        {isSaving ? (
-          <Trans>Saving...</Trans>
-        ) : (
-          (submitLabel ?? <Trans>Save Changes</Trans>)
-        )}
-      </Button>
-    </div>
   );
 }

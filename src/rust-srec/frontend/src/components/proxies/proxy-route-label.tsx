@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
@@ -10,7 +9,6 @@ import type {
   RouteSource,
   SavedProxy,
 } from '@/api/schemas/proxies';
-import { NAME_LINK } from '@/components/shared/list-panel';
 
 /** `host:port`, or the host alone when the URL leaves the port out. */
 export function proxyAddress(proxy: Pick<SavedProxy, 'host' | 'port'>) {
@@ -95,10 +93,5 @@ export function ProxyRouteValue({
       </span>
     );
   const name = routeName(i18n, route, proxies);
-  if (route.kind !== 'proxy') return <span>{name}</span>;
-  return (
-    <Link to="/config/proxies" className={NAME_LINK}>
-      {name}
-    </Link>
-  );
+  return <span>{name}</span>;
 }
