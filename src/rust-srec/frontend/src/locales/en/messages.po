@@ -18945,3 +18945,6 @@ msgstr "Storage retention"
 
 msgid "Output cleanup by retention days."
 msgstr "Output cleanup by retention days."
+
+msgid "Auto MP4 conversion and source FLV retention are configured in Global Settings → Recording & Storage."
+msgstr "Auto MP4 conversion and source FLV retention are configured in Global Settings → Recording & Storage."

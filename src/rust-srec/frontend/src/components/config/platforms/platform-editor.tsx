@@ -1,4 +1,3 @@
-import type { Stage } from '@/api/schemas';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -25,16 +24,7 @@ import {
 } from '@/components/pipeline/constants';
 import { formatPlatformName } from '@/lib/platform';
 import { SharedConfigEditor } from '../shared-config-editor';
-import type { RecordDanmuLayer } from '../shared/use-effective-record-danmu';
-import type { PipelineInheritLayer } from '../shared/use-effective-pipelines';
 
-/** A platform that leaves Record Danmu unset takes the global value. */
-const RECORD_DANMU_FROM_GLOBAL: readonly RecordDanmuLayer[] = [
-  { kind: 'global' },
-];
-const PIPELINE_FROM_GLOBAL: readonly PipelineInheritLayer[] = [
-  { kind: 'global' },
-];
 import type { ProxyRouteInherit } from '../shared/proxy-route-picker';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
@@ -91,15 +81,12 @@ interface PlatformEditorProps {
     onSaved?: (saved: z.infer<typeof PlatformConfigSchema>) => void,
   ) => void;
   isUpdating: boolean;
-  /** See `SharedConfigEditorProps.pipelineStage`. */
-  pipelineStage?: Stage;
 }
 
 export function PlatformEditor({
   platform,
   onSubmit,
   isUpdating,
-  pipelineStage,
 }: PlatformEditorProps) {
   const goBack = useGoBack('/config/platforms');
   const { data: engines = [] } = useQuery(enginesQueryOptions);
@@ -156,7 +143,6 @@ export function PlatformEditor({
         >
           <SharedConfigEditor
             form={form}
-            pipelineStage={pipelineStage}
             heroHeader={{
               title: formatPlatformName(platform.name),
               description: (
@@ -185,9 +171,6 @@ export function PlatformEditor({
               limits: '',
               danmu: '',
               danmuStatistics: '',
-              pipeline: 'pipeline',
-              sessionCompletePipeline: 'session_complete_pipeline',
-              pairedSegmentPipeline: 'paired_segment_pipeline',
               monitoring: '',
             }}
             credentialScope={credentialScope}
@@ -215,9 +198,6 @@ export function PlatformEditor({
             defaultTab="specific"
             proxyInherit={GLOBAL_ROUTE}
             danmuUnsupported={platform.danmu_supported === false}
-            recordDanmuInherits={RECORD_DANMU_FROM_GLOBAL}
-            pipelineInherits={PIPELINE_FROM_GLOBAL}
-            pipelineScope="platform"
             configMode="object"
             availableTabs={[
               'filters',
@@ -225,7 +205,6 @@ export function PlatformEditor({
               'network',
               'proxy',
               'danmu',
-              'pipeline',
             ]}
           />
         </motion.div>

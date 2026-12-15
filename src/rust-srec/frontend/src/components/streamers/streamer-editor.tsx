@@ -1,4 +1,3 @@
-import type { Stage } from '@/api/schemas';
 import { ReactNode, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
@@ -56,8 +55,6 @@ interface StreamerEditorProps {
   sidebar?: ReactNode;
   /** Appended after General and Advanced, e.g. the Filters tab. */
   extraTabs?: StreamerTab[];
-  /** Opens Advanced on its post-processing tab at this stage, as a link asked for. */
-  pipelineStage?: Stage;
 }
 
 /**
@@ -75,7 +72,6 @@ export function StreamerEditor({
   header,
   sidebar,
   extraTabs = [],
-  pipelineStage,
 }: StreamerEditorProps) {
   const { i18n } = useLingui();
   const goBack = useGoBack('/streamers');
@@ -188,7 +184,6 @@ export function StreamerEditor({
             streamerId={streamer?.id}
             platformConfigId={platformConfigId}
             credentialPlatform={credentialPlatform}
-            pipelineStage={pipelineStage}
           />
         </TabCard>
       ),
@@ -306,11 +301,7 @@ export function StreamerEditor({
             >
               <form id="streamer-form" onSubmit={submit}>
                 <motion.div variants={itemVariants}>
-                  <StreamerTabs
-                    tabs={tabs}
-                    // A link to a pipeline stage opens the tab holding post-processing.
-                    defaultValue={pipelineStage ? 'advanced' : undefined}
-                  />
+                  <StreamerTabs tabs={tabs} />
                 </motion.div>
               </form>
             </div>

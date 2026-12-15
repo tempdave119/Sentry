@@ -18945,3 +18945,6 @@ msgstr "存储保留"
 
 msgid "Output cleanup by retention days."
 msgstr "按保留天数自动清理录制输出。"
+
+msgid "Auto MP4 conversion and source FLV retention are configured in Global Settings → Recording & Storage."
+msgstr "自动转 MP4 与源 FLV 保留策略在「全局设置 → 录制与存储」中统一配置。"

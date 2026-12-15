@@ -27,7 +27,6 @@ export const Route = createLazyFileRoute(
 
 function EditPlatformPage() {
   const { platformId } = Route.useParams();
-  const { stage } = Route.useSearch();
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
 
@@ -96,7 +95,6 @@ function EditPlatformPage() {
   return (
     <PlatformEditor
       platform={platform}
-      pipelineStage={stage}
       onSubmit={(values, onSaved) =>
         updateMutation.mutate(
           { values, name: platform.name },

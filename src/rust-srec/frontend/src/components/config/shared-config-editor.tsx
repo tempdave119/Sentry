@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import {
   get,
   useFormState,
@@ -16,16 +16,15 @@ import {
   SettingsCard,
   type SettingsCardProps,
 } from '@/components/config/settings-card';
-import type { EngineConfig, Stage } from '@/api/schemas';
+import type { EngineConfig } from '@/api/schemas';
 import { Trans } from '@lingui/react/macro';
 import {
   Filter,
   FolderOutput,
-  Layers,
+  Info,
   Network,
   MessageSquare,
   Shield,
-  Workflow,
 } from 'lucide-react';
 import { StreamSelectionTab } from './shared/stream-selection-tab';
 import { LimitsCard } from './shared/limits-card';
@@ -33,16 +32,13 @@ import { OutputSettingsCard } from './shared/output-settings-card';
 import { RecordDanmuCard } from './shared/record-danmu-card';
 import { DanmuStatisticsCard } from './shared/danmu-statistics-card';
 import { MonitoringCheckCard } from './shared/monitoring-check-card';
-import { PipelineTabsSection } from './shared/pipeline-tabs-section';
 import { NetworkSettingsCard } from './shared/network-settings-card';
 import {
   ProxyRouteCard,
   type ProxyRouteInherit,
 } from './shared/proxy-route-picker';
 import { configPath } from './shared/form-path';
-import type { RecordDanmuLayer } from './shared/use-effective-record-danmu';
-import type { PipelineInheritLayer } from './shared/use-effective-pipelines';
-import type { PipelineScopeKind } from './shared/pipeline-scope-strip';
+import { Callout } from '@/components/shared/callout';
 import type {
   CredentialOwner,
   CredentialPlatform,
@@ -63,9 +59,6 @@ export interface SharedConfigPaths<T extends FieldValues> {
   // Danmu statistics base path. Omit to skip the card for a layer that statistics are not resolved
   // from.
   danmuStatistics?: string;
-  pipeline: Path<T>;
-  sessionCompletePipeline?: Path<T>;
-  pairedSegmentPipeline?: Path<T>;
   // Per-platform / per-template / per-streamer overrides for live polling and
   // offline-confirmation cadence. Omit to skip the card entirely.
   monitoring?: string;
@@ -76,8 +69,7 @@ type ConfigTabType =
   | 'output'
   | 'network'
   | 'proxy'
-  | 'danmu'
-  | 'pipeline';
+  | 'danmu';
 
 export interface ExtraTab {
   value: string;
@@ -108,25 +100,8 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    * (templates, or a streamer URL still being detected).
    */
   danmuUnsupported?: boolean;
-  /**
-   * Layers Record Danmu is inherited from, most specific first; keep it memoized. Lets the
-   * pipeline tab warn when "Part + chat ready" has steps but chat is never recorded.
-   */
-  recordDanmuInherits?: readonly RecordDanmuLayer[];
-  /**
-   * Layers pipeline stages inherit from, most specific first; keep it memoized. Lets the
-   * lifecycle canvas show inherited steps and where they come from.
-   */
-  pipelineInherits?: readonly PipelineInheritLayer[];
-  /**
-   * Opens the post-processing tab at this stage, as a link asked for. Only a page's top-level
-   * editor passes it.
-   */
-  pipelineStage?: Stage;
-  /** Saved streamer ID; enables dry-run post-processing preview against past recordings. */
-  streamerId?: string;
-  /** Configuration layer being edited; shows precedence context in the Pipeline tab. */
-  pipelineScope?: PipelineScopeKind;
+  /** Show the per-streamer detection schedule override field. */
+  showPollSchedule?: boolean;
   /** Optional contextual notice shown inside the Monitoring card. */
   monitoringNotice?: ReactNode;
   /**
@@ -197,14 +172,7 @@ export function SharedConfigEditor<T extends FieldValues>({
   form,
   paths,
   engines,
-  availableTabs = [
-    'filters',
-    'output',
-    'network',
-    'proxy',
-    'danmu',
-    'pipeline',
-  ],
+  availableTabs = ['filters', 'output', 'network', 'proxy', 'danmu'],
   defaultTab = 'filters',
   extraTabs = [],
   proxyInherit,
@@ -212,30 +180,13 @@ export function SharedConfigEditor<T extends FieldValues>({
   credentialScope,
   credentialPlatform,
   danmuUnsupported,
-  recordDanmuInherits,
-  pipelineInherits,
-  pipelineStage,
-  streamerId,
-  pipelineScope,
+  showPollSchedule = false,
   monitoringNotice,
   heroHeader,
 }: SharedConfigEditorProps<T>) {
-  // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
-  // applied again.
-  const [linkedStage, setLinkedStage] = useState(pipelineStage);
-  const clearLinkedStage = useCallback(() => setLinkedStage(undefined), []);
   const showTab = (tab: ConfigTabType) =>
     availableTabs.includes(tab) &&
     (tab !== 'proxy' || paths.proxyRoute !== undefined);
-
-  const recordDanmu = useMemo(
-    () =>
-      recordDanmuInherits && {
-        field: configPath<T>(paths.danmu, 'record_danmu'),
-        inherits: recordDanmuInherits,
-      },
-    [paths.danmu, recordDanmuInherits],
-  );
 
   // `NetworkSettingsCard` is memoized, so a fresh object here would re-render it on every
   // render of this editor.
@@ -280,13 +231,6 @@ export function SharedConfigEditor<T extends FieldValues>({
           ? [base(paths.danmuStatistics, 'danmu_statistics')]
           : []),
       ],
-      pipeline: [
-        paths.pipeline,
-        ...(paths.sessionCompletePipeline
-          ? [paths.sessionCompletePipeline]
-          : []),
-        ...(paths.pairedSegmentPipeline ? [paths.pairedSegmentPipeline] : []),
-      ],
     };
   }, [
     paths.credentialSelection,
@@ -295,11 +239,8 @@ export function SharedConfigEditor<T extends FieldValues>({
     paths.limits,
     paths.monitoring,
     paths.output,
-    paths.pairedSegmentPipeline,
-    paths.pipeline,
     paths.proxyRoute,
     paths.retryPolicy,
-    paths.sessionCompletePipeline,
     paths.streamSelection,
   ]);
 
@@ -407,30 +348,12 @@ export function SharedConfigEditor<T extends FieldValues>({
           </span>
         </ConfigTabTrigger>
       )}
-      {showTab('pipeline') && (
-        <ConfigTabTrigger
-          control={formControl}
-          value="pipeline"
-          errorPaths={tabErrorPaths.pipeline}
-          docked={docked}
-        >
-          <Workflow
-            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
-            aria-hidden="true"
-          />
-          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
-            <Trans>Pipeline</Trans>
-          </span>
-        </ConfigTabTrigger>
-      )}
     </>
   );
 
   return (
     <Tabs
-      defaultValue={
-        pipelineStage && showTab('pipeline') ? 'pipeline' : defaultTab
-      }
+      defaultValue={defaultTab}
       className={docked ? 'w-full gap-6' : 'w-full'}
     >
       {heroHeader ? (
@@ -513,6 +436,12 @@ export function SharedConfigEditor<T extends FieldValues>({
                 form={form}
                 basePath={paths.limits === '' ? undefined : paths.limits}
               />
+              <Callout tone="info" icon={Info}>
+                <Trans>
+                  Auto MP4 conversion and source FLV retention are configured in
+                  Global Settings → Recording &amp; Storage.
+                </Trans>
+              </Callout>
             </motion.div>
           </TabsContent>
         )}
@@ -543,7 +472,7 @@ export function SharedConfigEditor<T extends FieldValues>({
                     paths.monitoring === '' ? undefined : paths.monitoring
                   }
                   notice={monitoringNotice}
-                  showPollSchedule={pipelineScope === 'streamer'}
+                  showPollSchedule={showPollSchedule}
                 />
               )}
             </motion.div>
@@ -607,49 +536,6 @@ export function SharedConfigEditor<T extends FieldValues>({
           </TabsContent>
         )}
 
-        {showTab('pipeline') && (
-          <TabsContent
-            value="pipeline"
-            className="mt-0 focus-visible:outline-none"
-          >
-            <motion.div
-              variants={tabContentVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              className="space-y-6"
-            >
-              <SettingsCard
-                title={<Trans>Post-processing</Trans>}
-                description={
-                  <Trans>
-                    Choose the actions to run at each recording stage.
-                  </Trans>
-                }
-                icon={Layers}
-                iconColor="text-orange-500"
-                iconBgColor="bg-orange-500/10"
-              >
-                <PipelineTabsSection
-                  form={form}
-                  names={{
-                    perSegment: paths.pipeline,
-                    paired: paths.pairedSegmentPipeline,
-                    session: paths.sessionCompletePipeline,
-                  }}
-                  mode={configMode}
-                  danmuUnsupported={danmuUnsupported}
-                  recordDanmu={recordDanmu}
-                  pipelineInherits={pipelineInherits}
-                  initialStage={linkedStage}
-                  onInitialStageShown={clearLinkedStage}
-                  streamerId={streamerId}
-                  scope={pipelineScope}
-                />
-              </SettingsCard>
-            </motion.div>
-          </TabsContent>
-        )}
       </div>
     </Tabs>
   );
