@@ -19028,3 +19028,52 @@ msgstr "Live"
 msgctxt "preview action"
 msgid "Recording"
 msgstr "Recording"
+
+msgctxt "page title"
+msgid "Watch Desk"
+msgstr "Watch Desk"
+
+msgid "Live now"
+msgstr "Live now"
+
+msgid "queued"
+msgstr "queued"
+
+msgid "No queue"
+msgstr "No queue"
+
+msgid "Today's recordings"
+msgstr "Today's recordings"
+
+msgid "free"
+msgstr "free"
+
+msgid "Disk usage unavailable"
+msgstr "Disk usage unavailable"
+
+msgid "Storage channels"
+msgstr "Storage channels"
+
+msgid "No storage probe reported"
+msgstr "No storage probe reported"
+
+msgid "Manage"
+msgstr "Manage"
+
+msgid "No notification channel configured"
+msgstr "No notification channel configured"
+
+msgid "enabled"
+msgstr "enabled"
+
+msgid "Live status, recordings and channels at a glance"
+msgstr "Live status, recordings and channels at a glance"
+
+msgid "No streamers yet. Add a Douyin room to start watching."
+msgstr "No streamers yet. Add a Douyin room to start watching."
+
+msgid "danmaku"
+msgstr "danmaku"
+
+msgid "Monitored"
+msgstr "Monitored"

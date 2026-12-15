@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { ingestDanmuPreview, useDanmuPreviewStore } from '@/store/danmu-preview';
+import {
+  ingestDanmuPreview,
+  useDanmuPreviewStore,
+} from '@/store/danmu-preview';
 import type { DanmuOverlay, LiveDanmuItem } from './danmu-overlay';
 import { useLiveDanmu, type LiveDanmuEntry } from './use-live-danmu';
 

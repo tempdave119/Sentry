@@ -258,7 +258,11 @@ export function DanmuPreviewPanel({
           <SelectContent>
             {DELAY_OPTIONS_SEC.map((sec) => (
               <SelectItem key={sec} value={String(sec)}>
-                {sec === 0 ? <Trans context="danmu delay">Live</Trans> : `${sec}s`}
+                {sec === 0 ? (
+                  <Trans context="danmu delay">Live</Trans>
+                ) : (
+                  `${sec}s`
+                )}
               </SelectItem>
             ))}
           </SelectContent>

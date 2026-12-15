@@ -439,7 +439,9 @@ function PlayerPage() {
       toast.success(i18n._(msg`Added to monitoring`));
     },
     onError: (error) => {
-      toast.error(errorMessage(error, i18n._(msg`Failed to update monitoring`)));
+      toast.error(
+        errorMessage(error, i18n._(msg`Failed to update monitoring`)),
+      );
     },
   });
 
@@ -451,7 +453,9 @@ function PlayerPage() {
       toast.success(i18n._(msg`Removed from monitoring`));
     },
     onError: (error) => {
-      toast.error(errorMessage(error, i18n._(msg`Failed to update monitoring`)));
+      toast.error(
+        errorMessage(error, i18n._(msg`Failed to update monitoring`)),
+      );
     },
   });
 
@@ -463,9 +467,7 @@ function PlayerPage() {
       toast.success(i18n._(msg`Recording requested`));
     },
     onError: (error) => {
-      toast.error(
-        errorMessage(error, i18n._(msg`Failed to start recording`)),
-      );
+      toast.error(errorMessage(error, i18n._(msg`Failed to start recording`)));
     },
   });
 
@@ -780,7 +782,14 @@ const PlayerItem = React.memo(function PlayerItem({
       ...streamerNames,
       [player.id]: streamer?.name || channelTitle || creator || player.title,
     }),
-    [streamerNames, player.id, streamer?.name, channelTitle, creator, player.title],
+    [
+      streamerNames,
+      player.id,
+      streamer?.name,
+      channelTitle,
+      creator,
+      player.title,
+    ],
   );
 
   // 直播弹幕与预览面板绑定在这个 player 的 key 上（每路预览独立 WS），

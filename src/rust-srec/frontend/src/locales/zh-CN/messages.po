@@ -19028,3 +19028,52 @@ msgstr "实时"
 msgctxt "preview action"
 msgid "Recording"
 msgstr "录制中"
+
+msgctxt "page title"
+msgid "Watch Desk"
+msgstr "值守台"
+
+msgid "Live now"
+msgstr "直播中"
+
+msgid "queued"
+msgstr "排队中"
+
+msgid "No queue"
+msgstr "队列空闲"
+
+msgid "Today's recordings"
+msgstr "今日录制"
+
+msgid "free"
+msgstr "可用"
+
+msgid "Disk usage unavailable"
+msgstr "暂无法读取磁盘占用"
+
+msgid "Storage channels"
+msgstr "存储通道"
+
+msgid "No storage probe reported"
+msgstr "暂无存储探测数据"
+
+msgid "Manage"
+msgstr "管理"
+
+msgid "No notification channel configured"
+msgstr "尚未配置通知渠道"
+
+msgid "enabled"
+msgstr "已启用"
+
+msgid "Live status, recordings and channels at a glance"
+msgstr "直播、录制与通道状态一目了然"
+
+msgid "No streamers yet. Add a Douyin room to start watching."
+msgstr "还没有主播，添加一个抖音直播间开始值守。"
+
+msgid "danmaku"
+msgstr "条弹幕"
+
+msgid "Monitored"
+msgstr "已监控"
