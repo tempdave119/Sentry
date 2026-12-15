@@ -19077,3 +19077,9 @@ msgstr "danmaku"
 
 msgid "Monitored"
 msgstr "Monitored"
+
+msgid "Hide danmu sidebar"
+msgstr "Hide danmu sidebar"
+
+msgid "Show danmu sidebar"
+msgstr "Show danmu sidebar"

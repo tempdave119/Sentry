@@ -19077,3 +19077,9 @@ msgstr "条弹幕"
 
 msgid "Monitored"
 msgstr "已监控"
+
+msgid "Hide danmu sidebar"
+msgstr "隐藏弹幕边栏"
+
+msgid "Show danmu sidebar"
+msgstr "显示弹幕边栏"

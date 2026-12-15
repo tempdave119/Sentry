@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { setupI18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DanmuPreviewPanel, isDue } from '../danmu-preview-panel';
 import {
@@ -66,6 +66,13 @@ describe('DanmuPreviewPanel', () => {
     expect(screen.getByText('乙房间的弹幕')).toBeInTheDocument();
     expect(screen.queryByText('甲房间的弹幕')).not.toBeInTheDocument();
     expect(screen.getByText('乙')).toBeInTheDocument();
+  });
+
+  it('invokes onHide from the header toggle', () => {
+    const onHide = vi.fn();
+    renderPanel({ streamerId: 's1', onHide });
+    fireEvent.click(screen.getByRole('button', { name: 'Hide danmu sidebar' }));
+    expect(onHide).toHaveBeenCalledOnce();
   });
 
   it('hides join messages by default and shows gift names with counts and prices', () => {

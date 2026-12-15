@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { ArrowDown, Gift, MessagesSquare, Timer } from 'lucide-react';
+import {
+  ArrowDown,
+  Gift,
+  MessagesSquare,
+  PanelRightClose,
+  Timer,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDanmuPreviewStore, type DanmuEntry } from '@/store/danmu-preview';
 import {
@@ -33,6 +39,8 @@ interface DanmuPreviewPanelProps {
   streamerId?: string;
   /** 主播 id → 展示名。缺省时回退显示短 id。 */
   streamerNames?: Record<string, string>;
+  /** 收起面板到边栏；提供后才显示收起按钮。 */
+  onHide?: () => void;
   className?: string;
 }
 
@@ -132,6 +140,7 @@ function DanmuRow({ entry }: { entry: DanmuEntry }) {
 export function DanmuPreviewPanel({
   streamerId,
   streamerNames,
+  onHide,
   className,
 }: DanmuPreviewPanelProps) {
   const { i18n } = useLingui();
@@ -284,6 +293,18 @@ export function DanmuPreviewPanel({
           {showJoins ? <Trans>Hide joins</Trans> : <Trans>Show joins</Trans>}
           {!showJoins && joinCount > 0 && ` (${joinCount})`}
         </button>
+
+        {onHide && (
+          <button
+            type="button"
+            onClick={onHide}
+            aria-label={i18n._(msg`Hide danmu sidebar`)}
+            title={i18n._(msg`Hide danmu sidebar`)}
+            className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <PanelRightClose className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
       <div
