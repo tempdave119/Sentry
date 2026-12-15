@@ -198,6 +198,13 @@ impl ProviderRegistry {
             .iter()
             .find(|provider| provider.platform().eq_ignore_ascii_case(platform))
             .cloned()
+            .or_else(|| {
+                // Process-registered providers stay a fallback (as in the SDK
+                // registry), so test and extension providers never shadow a plugin.
+                danmaku::registry::registered_providers()
+                    .into_iter()
+                    .find(|provider| provider.platform().eq_ignore_ascii_case(platform))
+            })
     }
 
     pub fn get_by_url(&self, url: &str) -> Option<Arc<dyn danmaku::DanmuProvider>> {
@@ -205,6 +212,11 @@ impl ProviderRegistry {
             .iter()
             .find(|provider| provider.supports_url(url))
             .cloned()
+            .or_else(|| {
+                danmaku::registry::registered_providers()
+                    .into_iter()
+                    .find(|provider| provider.supports_url(url))
+            })
     }
 
     pub fn platforms(&self) -> Vec<&str> {

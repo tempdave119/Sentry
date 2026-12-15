@@ -18,6 +18,12 @@ pub fn register_provider(provider: Arc<dyn DanmuProvider>) {
     REGISTERED.write().push(provider);
 }
 
+/// Providers registered for the rest of the process, in registration order.
+#[doc(hidden)]
+pub fn registered_providers() -> Vec<Arc<dyn DanmuProvider>> {
+    REGISTERED.read().clone()
+}
+
 /// Registry of available danmu providers.
 #[derive(Default)]
 pub struct ProviderRegistry {
