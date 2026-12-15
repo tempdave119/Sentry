@@ -41,7 +41,8 @@ function autoMp4Enabled(pipeline: DagPipelineDefinition | null | undefined) {
   const config = remuxConfigOf(pipeline);
   return (
     config !== null &&
-    String(config.format ?? '').toLowerCase() === 'mp4'
+    typeof config.format === 'string' &&
+    config.format.toLowerCase() === 'mp4'
   );
 }
 
