@@ -1,0 +1,344 @@
+notification:
+  # ============ Stream events ============
+  stream_online:
+    title: "🔴 %{streamer_name} is now live!"
+    description:
+      with_category: "%{title} (%{category})"
+      plain: "%{title}"
+  stream_offline:
+    title: "⚫ %{streamer_name} went offline"
+    description:
+      with_duration: "Stream duration: %{duration}"
+      plain: "Stream ended"
+
+  # ============ Download events ============
+  download_started:
+    title: "⬇️ Started recording %{streamer_name}"
+    description: "Session: %{session_id}"
+  download_completed:
+    title: "✅ Finished recording %{streamer_name}"
+    description: "Size: %{size}, Duration: %{duration}"
+  download_error:
+    title: "❌ Download error for %{streamer_name}"
+    description:
+      recoverable: "%{error_message} (will retry)"
+      unrecoverable: "%{error_message}"
+  download_cancelled:
+    title: "⏹️ Download cancelled for %{streamer_name}"
+    description: "Session: %{session_id}"
+  download_rejected:
+    title: "🚫 Download rejected for %{streamer_name}"
+    description: "%{reason}"
+
+  # ============ Segment events ============
+  segment_started:
+    title: "📼 Segment %{segment_index} started for %{streamer_name}"
+    description: "Path: %{segment_path}"
+  segment_completed:
+    title: "✅ Segment %{segment_index} completed for %{streamer_name}"
+    description: "Path: %{segment_path}, Size: %{size}, Duration: %{duration}"
+
+  # ============ Pipeline events ============
+  pipeline_started:
+    title: "⚙️ Started %{job_type} job"
+    description: "Job ID: %{job_id}"
+  pipeline_completed:
+    title: "✅ Completed %{job_type} job"
+    description:
+      with_output: "Output: %{output_path} (%{duration})"
+      without_output: "Completed in %{duration}"
+  pipeline_failed:
+    title: "❌ Failed %{job_type} job"
+    description: "%{error_message}"
+  pipeline_cancelled:
+    title: "⚪ Cancelled %{job_type} job"
+    description:
+      with_pipeline: "Job %{job_id} cancelled (pipeline: %{pipeline_id})"
+      plain: "Job %{job_id} cancelled"
+  pipeline_queue_warning:
+    title: "⚠️ Pipeline queue warning: %{queue_depth} jobs"
+    description: "Queue depth %{queue_depth} exceeds warning threshold %{threshold}"
+  pipeline_queue_critical:
+    title: "🚨 Pipeline queue critical: %{queue_depth} jobs"
+    description: "Queue depth %{queue_depth} exceeds critical threshold %{threshold}"
+
+  # ============ System events ============
+  fatal_error:
+    title: "🚨 Fatal error for %{streamer_name}: %{error_type}"
+    description: "%{message}"
+  streamer_checks_failing:
+    title: "⚠️ Checks for %{streamer_name} keep failing"
+    description: "%{count} attempts in a row failed on %{platform}, so Sentry now waits longer between retries, up to an hour, until one succeeds. Last error: %{last_error}"
+  streamer_checks_restored:
+    title: "✅ Checks for %{streamer_name} work again"
+    description: "A status check succeeded after repeated failures, so monitoring is back to its normal interval."
+  out_of_space:
+    title: "💾 Low disk space on %{path}"
+    description: "Available: %{available} (threshold: %{threshold})"
+  system_startup:
+    title: "🚀 System started (v%{version})"
+    description: "System initialized successfully (v%{version})"
+  system_shutdown:
+    title: "🛑 System shutting down: %{reason}"
+    description: "%{reason}"
+
+  platform_throttled:
+    title: "⏳ %{platform} is rate limiting requests"
+    description: "%{platform} asked Sentry to slow down on %{route}. Live checks, credential refreshes and parsing for this platform that use this connection are paused until %{retry_at}, then resume automatically; other connections continue. If this keeps happening, increase the platform's Fetch Delay."
+    route:
+      direct: "direct connections"
+      system: "the system proxy"
+      proxy: "proxy “%{name}”"
+
+  bigo_notifications_failing:
+    title:
+      not_arriving: "🔕 BIGO is not sending live notifications"
+      disconnected: "🔕 Bigo live notifications disconnected"
+    description:
+      not_arriving: "BIGO confirmed the follows but sent no live notification for the latest Bigo stream starts that checks found, so Bigo streamers are polled until a notification arrives. Check that the notification account is not signed in to the BIGO app, and that live notifications are on in its BIGO settings."
+      disconnected: "Sentry has not been connected to BIGO's live notifications for more than 5 minutes, so Bigo streamers are polled meanwhile. It keeps trying to reconnect; the Bigo platform settings show the status."
+      disconnected_with_error: "Sentry has not been connected to BIGO's live notifications for more than 5 minutes, so Bigo streamers are polled meanwhile. It keeps trying to reconnect; the Bigo platform settings show the status. Last error: %{message}"
+  bigo_notifications_restored:
+    title:
+      not_arriving: "🔔 BIGO is sending live notifications again"
+      disconnected: "🔔 Bigo live notifications reconnected"
+    description:
+      not_arriving: "A live notification arrived from BIGO, so Bigo streamers use notifications again."
+      disconnected: "Sentry is connected to BIGO's live notifications again."
+
+  # ============ Output-root write gate (#508) ============
+  # Already localized and shipped in the gate PR; preserved verbatim.
+  output_path_inaccessible:
+    title: "💾 Output path inaccessible: %{path}"
+    description:
+      not_found: |-
+        The output path %{path} is not writable: the directory or mount appears orphaned.
+
+        If you cleared recording files via a host file manager (for example BaoTa panel) on a bind-mounted Docker volume, the mount is now stale and the container must be restarted to recover. Clean up recordings through the Sentry UI or `docker exec` instead.
+
+        See the Docker troubleshooting docs for safe cleanup paths.
+      storage_full: |-
+        The output path %{path} is out of disk space. Recordings are paused until space is available.
+
+        Free space via the Sentry UI, remove files via `docker exec`, or expand the underlying volume. The gate will automatically resume recordings within 30 seconds of space becoming available.
+      permission_denied: |-
+        The output path %{path} is not writable due to a permission error. Check ownership and mode of the directory inside the container.
+      read_only: |-
+        The output path %{path} is mounted read-only. Recordings cannot continue until the filesystem is remounted read-write.
+      timed_out: |-
+        Writability probe for %{path} timed out. The filesystem may be hung (NFS stale handle, broken bind mount, hung block device).
+      other: "The output path %{path} is not writable: %{kind}."
+
+  # ============ GPU health monitor (#555) ============
+  gpu_unavailable:
+    title: "🎮 GPU unavailable (kind=%{error_kind})"
+    description:
+      nvml_unknown_error: |-
+        The GPU is no longer accessible to the container. NVML reports `Unknown Error` even though `/dev/nvidia*` device nodes are still present.
+
+        This is the well-known NVIDIA Container Toolkit + cgroup-v2 reconciliation issue: the host's systemd reloaded the device cgroup (often during a Docker daemon reload, package upgrade, or `nvidia-ctk` reconfigure) and silently stripped the container's GPU access.
+
+        Workaround: set `no-cgroups = true` in `/etc/nvidia-container-runtime/config.toml` and restart Docker, or switch Docker's cgroup driver to `cgroupfs`. Recordings using NVENC/NVDEC will fail until the container is restarted or the cgroup is restored.
+
+        Probe details: %{message}
+      driver_mismatch: |-
+        The host NVIDIA driver was upgraded without restarting `nvidia-uvm` or the container. Restart the container (or reboot the host) to load matching libraries.
+
+        Probe details: %{message}
+      no_device: |-
+        `nvidia-smi` reports no CUDA-capable device. Verify GPU passthrough in your `docker-compose.yml` (the `nvidia` device reservation) and that `NVIDIA_VISIBLE_DEVICES` is set on the container.
+
+        Probe details: %{message}
+      timed_out: |-
+        The GPU health probe timed out. The driver may be hung — check `dmesg` on the host for NVRM/Xid errors.
+
+        Probe details: %{message}
+      not_installed: |-
+        `nvidia-smi` was on PATH at startup but is no longer executable. Likely a partial driver upgrade or volume change.
+
+        Probe details: %{message}
+      dri_permission_denied: |-
+        The Linux GPU render node under `/dev/dri` could not be opened due to a permission error.
+
+        If you run Sentry in Docker as a non-root user, add the host's `video` and `render` group IDs under `group_add`, or verify the container's device cgroup still permits `/dev/dri` access. Hardware encoding via VA-API, QSV, or Vulkan will fail until permissions are restored.
+
+        Probe details: %{message}
+      dri_unavailable: |-
+        The Linux GPU render node under `/dev/dri` is no longer accessible. Verify `/dev/dri` device passthrough in your `docker-compose.dri.yml` and check the host GPU driver status (`dmesg`).
+
+        Probe details: %{message}
+      other: |-
+        GPU probe failed (kind=%{kind}). Probe details: %{message}
+
+  # ============ Credential events ============
+  credential:
+    scope_with_account: "%{scope}, account %{account}"
+    unavailable:
+      title: "🔐 %{platform} credentials unavailable (%{scope})"
+      message: "Credential selection is waiting for an eligible account. Scope: %{scope}. Reason: %{reason}."
+      reason:
+        login_required: "every usable account needs a new login"
+        profiles_disabled: "every selected account is disabled"
+        resting: "every usable account is temporarily cooling down after the platform turned it away"
+        bound_profile_unavailable: "the account pinned to the recording is unavailable"
+        binding_policy_changed: "the account selection changed during the recording"
+        attempts_exhausted: "every attempt allowed for this check failed"
+    refreshed:
+      title: "🔐 %{platform} credentials refreshed (%{scope})"
+      message: "✅ %{platform} credentials refreshed successfully (%{scope})"
+    refresh_failed:
+      title:
+        requires_relogin: "🔐 %{platform} refresh failed (re-login required) (%{scope})"
+        retrying: "🔐 %{platform} refresh failed (%{scope})"
+      message:
+        requires_relogin: |-
+          ❌ %{platform} credential refresh failed - MANUAL RE-LOGIN REQUIRED
+          Scope: %{scope}
+          Error: %{error}
+          Failures: %{failure_count}
+        retrying: |-
+          ⚠️ %{platform} credential refresh failed (attempt %{failure_count})
+          Scope: %{scope}
+          Error: %{error}
+    invalid:
+      title: "🔐 %{platform} credentials invalid (%{scope})"
+      message: |-
+        🚫 %{platform} credentials are INVALID - manual re-login required
+        Scope: %{scope}
+        Reason: %{reason}
+        Error code: %{error_code}
+    expiring_soon:
+      title: "🔐 %{platform} credentials expiring soon (%{scope})"
+      message: |-
+        ⏰ %{platform} credentials expiring in %{days_remaining} days (%{expires_at})
+        Scope: %{scope}
+        Action: Consider refreshing soon
+    session_save_failed:
+      title: "🔐 %{platform} session cookies not saved (%{scope})"
+      message: |-
+        ⚠️ %{platform} logged in during a live check, but the new session cookies could not be saved. Recording is unaffected; the next check will log in again until saving works.
+        Scope: %{scope}
+        Error: %{error}
+  # ============ External tool events ============
+  baidupcs_relogin_failed:
+    title: "🔐 Baidu Netdisk auto re-login failed (%{config_dir})"
+    description: |-
+      Stored credentials were rejected; uploads keep failing until you log in again from a baidupcs preset.
+      Output: %{message}
+
+  # ============ Structured presentation labels ============
+  priority:
+    low: "Low"
+    normal: "Normal"
+    high: "High"
+    critical: "Critical"
+
+  event_label:
+    stream_online: "Stream Online"
+    stream_offline: "Stream Offline"
+    download_started: "Recording Started"
+    download_completed: "Recording Completed"
+    download_error: "Recording Error"
+    segment_started: "Segment Started"
+    segment_completed: "Segment Completed"
+    download_cancelled: "Recording Cancelled"
+    download_rejected: "Recording Rejected"
+    pipeline_started: "Pipeline Started"
+    pipeline_completed: "Pipeline Completed"
+    pipeline_failed: "Pipeline Failed"
+    pipeline_cancelled: "Pipeline Cancelled"
+    fatal_error: "Fatal Error"
+    streamer_checks_failing: "Checks Failing"
+    streamer_checks_restored: "Checks Restored"
+    out_of_space: "Low Disk Space"
+    output_path_inaccessible: "Output Path Inaccessible"
+    gpu_unavailable: "GPU Unavailable"
+    pipeline_queue_warning: "Pipeline Queue Warning"
+    pipeline_queue_critical: "Pipeline Queue Critical"
+    system_startup: "System Startup"
+    system_shutdown: "System Shutdown"
+    platform_throttled: "Platform Rate Limited"
+    bigo_notifications_failing: "Bigo Notifications Failing"
+    bigo_notifications_restored: "Bigo Notifications Restored"
+    credential_refreshed: "Credential Refreshed"
+    credential_refresh_failed: "Credential Refresh Failed"
+    credential_invalid: "Credential Invalid"
+    credential_unavailable: "Credentials Unavailable"
+    credential_expiring: "Credential Expiring"
+    credential_session_save_failed: "Session Save Failed"
+    baidupcs_relogin_failed: "Baidu Netdisk Re-login Failed"
+
+  fields:
+    streamer: "Streamer"
+    platform: "Platform"
+    category: "Category"
+    session: "Session"
+    duration: "Duration"
+    size: "Size"
+    segment: "Segment"
+    path: "Path"
+    output: "Output"
+    job: "Job"
+    job_id: "Job ID"
+    pipeline: "Pipeline"
+    status: "Status"
+    error_type: "Error type"
+    error: "Error"
+    reason: "Reason"
+    failures: "Failures"
+    available: "Available"
+    threshold: "Threshold"
+    queue_depth: "Queue depth"
+    version: "Version"
+    connection: "Connection"
+    resume_at: "Resumes at"
+    scope: "Scope"
+    error_code: "Error code"
+    expires_at: "Expires"
+    config_dir: "Profile"
+    action: "Action"
+
+  details:
+    error_details: "Error details"
+    probe_details: "Troubleshooting & probe details"
+    guidance: "Details & recovery"
+    output_tail: "Command output"
+
+  progress:
+    disk_free: "Free / threshold"
+    queue_depth: "Queue / threshold"
+
+  status_values:
+    will_retry: "Will retry automatically"
+    unrecoverable: "Requires attention"
+    manual_relogin: "Manual re-login required"
+    retrying: "Retrying automatically"
+    refresh_soon: "Refresh credentials soon"
+    expires_in_days: "In %{days} days (%{expires_at})"
+
+  actions:
+    open_stream: "Open stream"
+    view_session: "View session"
+    view_job: "View job"
+    view_streamer: "View streamer"
+    view_health: "System health"
+    view_credentials: "Platform settings"
+    view_presets: "Pipeline presets"
+    view_jobs: "Pipeline jobs"
+
+  live_card:
+    phase:
+      live: "Live"
+      recording: "Recording"
+      recorded: "Recorded"
+      processing: "Processing"
+      archived: "Archived"
+      ended: "Ended"
+      cancelled: "Cancelled"
+    started_at: "Started"
+    ended_at: "Ended"
+    segments: "Segments"
+    segment_unit: "%{count} segs"
+    timeline: "Progress"
+    recording_step: "Recording"
+    latest_issue: "Latest issue"

@@ -1,0 +1,59 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { useForm, type UseFormReturn } from 'react-hook-form';
+
+import { Form } from '@/components/ui/form';
+import { WebhookForm } from '../webhook-form';
+import { renderWithProviders } from '@/test/render';
+
+type Values = { settings: Record<string, unknown> };
+
+function renderForm(headers: Array<[string, string]>) {
+  let form!: UseFormReturn<Values>;
+  function Harness() {
+    form = useForm<Values>({
+      defaultValues: {
+        settings: {
+          url: 'https://example.invalid/hook',
+          method: 'POST',
+          headers,
+          timeout_secs: 30,
+          min_priority: 2,
+          locale: 'en',
+          enabled: true,
+          auth: { type: 'None' },
+        },
+      },
+    });
+    return (
+      <Form {...form}>
+        <WebhookForm />
+      </Form>
+    );
+  }
+  renderWithProviders(<Harness />);
+  return { stored: () => form.getValues('settings') };
+}
+
+const keyInputs = () =>
+  screen.queryAllByPlaceholderText('Key') as HTMLInputElement[];
+const removeRow = (index: number) =>
+  fireEvent.click(
+    within(keyInputs()[index].closest('div.group')!).getAllByRole('button')[0],
+  );
+
+describe('WebhookForm custom headers', () => {
+  // Rows keyed by position would leave the survivor rendered on the deleted
+  // row's element, taking the caret and focus ring with it.
+  it('removes the row that was asked for and leaves the other one in place', () => {
+    const { stored } = renderForm([
+      ['X-Token', 'abc'],
+      ['X-Trace', 'def'],
+    ]);
+    const second = keyInputs()[1];
+
+    removeRow(0);
+
+    expect(keyInputs()).toEqual([second]);
+    expect(stored().headers).toEqual([['X-Trace', 'def']]);
+  });
+});

@@ -191,3 +191,9 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - 主应用改为从 `@/modules/sentry-live-preview` 使用上述能力：`components/player/live-danmu-bridge.tsx` 仅保留 token 解析与 WS URL 拼接适配；删除应用侧重复的 store/panel/use-live-danmu/overlay 桥文件；直播页文案按 `i18n.locale` 选择中/英文标签。
 - 验证：包内测试 19 项（store 5、panel 6、layout/action bar/overlay 4、ws 4）；前端全量 101 文件 / 590 用例通过；typecheck / lint / build 通过；Lingui 目录精简至 1605 条。
 - 依赖边界：peer 仅 `react`/`react-dom`/`lucide-react`；无 zustand/Tailwind/路由/请求库依赖；视频播放器与后端弹幕采集/落盘不在包内。
+
+## 13. 功能切片包：分时段检测与通知（2026-12-15）
+
+- `packages/sentry-poll-schedule/`（zip：`dist/sentry-poll-schedule-0.1.0.zip`）：分时段检测完整切片——`poll_schedule.rs`（解析/校验/时段计算）、`schedule.rs`（槽位间隔与边界钳制）、迁移 `20261214140000_add_global_poll_windows.sql`、全局与主播前端字段、`INTEGRATION.md` 精确接线点与后端/前端集成说明。
+- `packages/sentry-notifications/`（zip：`dist/sentry-notifications-0.1.0.zip`）：通知完整切片——`srec-notify` crate 全量、API 路由与查询、SQLite 模型/仓库、`notification_bridge.rs`、相关 9 个迁移、前端通知组件/页面/schema/server functions、`backend/WIRING.md` 事件源与接线点说明。
+- 两个包为基线 `802c3c0` 的只读快照，主仓库仍是单一事实来源；`packages/README.md` 为索引。
