@@ -29,7 +29,13 @@ import { errorMessage } from '@/lib/api-error';
 import { mergeHeadersCaseInsensitive } from '@/lib/direct-download-headers';
 import { normalizeStreamerUrl } from '@/lib/url';
 import { extractRoomId } from '@/lib/room-url';
-import { DanmuPreviewPanel } from '@/components/danmu/danmu-preview-panel';
+import {
+  DanmuPreviewPanel,
+  LIVE_PREVIEW_LABELS_EN,
+  LIVE_PREVIEW_LABELS_ZH,
+  LivePreviewLayout,
+  PreviewActionBar,
+} from '@/modules/sentry-live-preview';
 import { useDownloadStore } from '@/store/downloads';
 import { UrlInputForm } from '@/components/player/url-input-form';
 import { Button } from '@/components/ui/button';
@@ -44,18 +50,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  BellOff,
-  BellPlus,
-  Maximize2,
-  Minimize2,
-  PanelRightOpen,
-  Play,
-  Plus,
-  Square,
-  Video,
-  Loader2,
-} from 'lucide-react';
+import { Maximize2, Minimize2, Plus, Video, Loader2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
@@ -649,7 +644,9 @@ const PlayerItem = React.memo(function PlayerItem({
   onVolumeChange,
 }: PlayerItemProps) {
   const { i18n } = useLingui();
-  const [danmuOpen, setDanmuOpen] = useState(true);
+  const labels = i18n.locale.toLowerCase().startsWith('zh')
+    ? LIVE_PREVIEW_LABELS_ZH
+    : LIVE_PREVIEW_LABELS_EN;
   const headers = React.useMemo(
     () =>
       mergeHeadersCaseInsensitive(player.currentStream.headers, player.headers),
@@ -704,150 +701,85 @@ const PlayerItem = React.memo(function PlayerItem({
   );
 
   return (
-    // 左画面 + 右弹幕；弹幕面板可收起为右侧窄边栏，再点开即可恢复。
-    // 高度封顶 62vh，避免弹幕面板被拉伸到与 16:9 画面等高。
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        {isMonitored && streamer ? (
-          <>
-            <span className="text-muted-foreground truncate text-xs">
-              {i18n._(msg`Monitoring`)}{' '}
-              {streamer.name ? `· ${streamer.name}` : ''}
-            </span>
-            {isRecording && (
-              <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[11px]">
-                <Trans context="preview action">Recording</Trans>
-              </span>
-            )}
-            <div className="ml-auto flex items-center gap-1.5">
-              {isRecording ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 px-2 text-xs"
-                  disabled={isActing}
-                  onClick={() => onStopRecording(streamer.id)}
-                >
-                  <Square className="h-3 w-3" />
-                  <Trans>Stop recording</Trans>
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 px-2 text-xs"
-                  disabled={isActing}
-                  onClick={() => onStartRecording(streamer.id)}
-                >
-                  <Play className="h-3 w-3" />
-                  <Trans>Start recording</Trans>
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 gap-1 px-2 text-xs text-muted-foreground"
-                disabled={isActing}
-                onClick={() => onRemoveFromMonitoring(streamer)}
-              >
-                <BellOff className="h-3 w-3" />
-                <Trans>Unmonitor</Trans>
-              </Button>
+    <LivePreviewLayout
+      labels={labels}
+      toolbar={
+        <PreviewActionBar
+          labels={labels}
+          streamerName={streamer?.name}
+          monitored={isMonitored}
+          recording={isRecording}
+          busy={isActing}
+          onAddToMonitoring={() =>
+            onAddToMonitor({
+              url: player.title,
+              name: monitorName,
+              existing: streamer,
+            })
+          }
+          onRemoveFromMonitoring={() => {
+            if (streamer) onRemoveFromMonitoring(streamer);
+          }}
+          onStartRecording={() => {
+            if (streamer) onStartRecording(streamer.id);
+          }}
+          onStopRecording={() => {
+            if (streamer) onStopRecording(streamer.id);
+          }}
+        />
+      }
+      video={
+        <Suspense
+          fallback={
+            <div className="flex h-full w-full items-center justify-center rounded-xl bg-muted/10">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
-          </>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 gap-1 px-2 text-xs"
-            disabled={isActing}
-            onClick={() =>
-              onAddToMonitor({
-                url: player.title,
-                name: monitorName,
-                existing: streamer,
-              })
+          }
+        >
+          <PlayerCard
+            url={player.currentStream.url}
+            title={
+              channelTitle ??
+              (typeof player.response.media_info?.title === 'string' &&
+              player.response.media_info.title.trim()
+                ? player.response.media_info.title
+                : undefined)
             }
-          >
-            <BellPlus className="h-3 w-3" />
-            <Trans>Add to monitoring</Trans>
-          </Button>
-        )}
-      </div>
-
-      <div
-        className={cn(
-          'grid w-full grid-cols-1 items-start gap-3 transition-[grid-template-columns] duration-200 md:grid-cols-[minmax(0,1fr)_340px]',
-          !danmuOpen && 'md:grid-cols-[minmax(0,1fr)_44px]',
-        )}
-      >
-        <div className="h-[min(62vh,660px)] min-h-[360px]">
-          <Suspense
-            fallback={
-              <div className="flex h-full w-full items-center justify-center rounded-xl bg-muted/10">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
+            sourceUrl={player.title}
+            creator={creator}
+            quality={player.currentStream.quality}
+            sourceDetails={player.currentStream}
+            onRefreshSource={onRefreshSource}
+            mediaType={player.currentStream.format}
+            isLive={player.response.is_live}
+            liveDanmuHandle={player.response.danmu_handle}
+            liveDanmuKey={player.id}
+            headers={headers}
+            streamData={player.currentStream.data}
+            onRemove={onRemove}
+            muted={player.muted}
+            volume={player.volume}
+            onMuteChange={onMuteChange}
+            onVolumeChange={onVolumeChange}
+            contentClassName="min-h-0"
+            settingsContent={
+              <StreamInfoCard
+                mediaInfo={parsedMedia(player.response)}
+                selectedStream={player.currentStream}
+                onStreamSelect={onStreamSelect}
+              />
             }
-          >
-            <PlayerCard
-              url={player.currentStream.url}
-              title={
-                channelTitle ??
-                (typeof player.response.media_info?.title === 'string' &&
-                player.response.media_info.title.trim()
-                  ? player.response.media_info.title
-                  : undefined)
-              }
-              sourceUrl={player.title}
-              creator={creator}
-              quality={player.currentStream.quality}
-              sourceDetails={player.currentStream}
-              onRefreshSource={onRefreshSource}
-              mediaType={player.currentStream.format}
-              isLive={player.response.is_live}
-              liveDanmuHandle={player.response.danmu_handle}
-              liveDanmuKey={player.id}
-              headers={headers}
-              streamData={player.currentStream.data}
-              onRemove={onRemove}
-              muted={player.muted}
-              volume={player.volume}
-              onMuteChange={onMuteChange}
-              onVolumeChange={onVolumeChange}
-              contentClassName="min-h-0"
-              settingsContent={
-                <StreamInfoCard
-                  mediaInfo={parsedMedia(player.response)}
-                  selectedStream={player.currentStream}
-                  onStreamSelect={onStreamSelect}
-                />
-              }
-            />
-          </Suspense>
-        </div>
-
-        {danmuOpen ? (
-          <DanmuPreviewPanel
-            streamerId={player.id}
-            streamerNames={panelNames}
-            onHide={() => setDanmuOpen(false)}
-            className="h-[min(62vh,660px)] min-h-[360px]"
           />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setDanmuOpen(true)}
-            aria-label={i18n._(msg`Show danmu sidebar`)}
-            title={i18n._(msg`Show danmu sidebar`)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border bg-card text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground md:h-[min(62vh,660px)] md:min-h-[360px] md:flex-col"
-          >
-            <PanelRightOpen className="h-4 w-4 shrink-0" />
-            <span className="text-xs tracking-wide md:[writing-mode:vertical-rl]">
-              <Trans>Live danmu</Trans>
-            </span>
-          </button>
-        )}
-      </div>
-    </div>
+        </Suspense>
+      }
+      danmu={({ hide }) => (
+        <DanmuPreviewPanel
+          streamerId={player.id}
+          streamerNames={panelNames}
+          labels={labels}
+          onHide={hide}
+        />
+      )}
+    />
   );
 });

@@ -13,7 +13,7 @@ import {
   type DanmuPreferences,
 } from './danmu-preferences';
 import { DanmuSettingsPanel } from './danmu-settings-panel';
-import { LiveOverlayFeed } from './live-danmu-bridge';
+import { LiveOverlayFeed } from '@/modules/sentry-live-preview';
 
 const LAYER = 'danmu';
 /**
@@ -226,7 +226,10 @@ export function PlayerDanmu({
     <>
       {/* Live chat is connected only while it can be shown. */}
       {liveHandle && liveKey && preferences.visible && (
-        <LiveOverlayFeed previewKey={liveKey} overlay={mounted.overlay} />
+        <LiveOverlayFeed
+          previewKey={liveKey}
+          onItems={(items) => mounted.overlay.push(items)}
+        />
       )}
       {panelOpen &&
         createPortal(

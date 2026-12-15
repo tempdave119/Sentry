@@ -183,3 +183,11 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - 清理：删除孤立的上传/无损切片/时间线/流水备注/云备份/平台卡片/代理面板/主题预设/调色器/许可证组件与测试；重建 Lingui 目录（en/zh-CN 各约 1625 条，移除约 2.5 万行已下线功能文案），补齐 4 条缺失中文。
 - 验证：`typecheck`、`lint`（0 warnings）、`build` 通过；前端全量测试 100 文件 / 585 用例通过。
 - 待后续：主播编辑器 Advanced 表单、设置全局页视觉、后台 API 表面（pipeline/templates/engines/MCP/Swagger）与剩余上游文案/组件的继续收口；部署后逐页浏览器走查。
+
+## 12. 直播预览独立模块包（2026-12-15）
+
+- 新增可移植前端模块包 `src/rust-srec/frontend/src/modules/sentry-live-preview/`（含 `package.json`、`README.md`、`tsconfig.json`、`src/`、`__tests__/`），打包产物 `dist/sentry-live-preview-0.1.0.zip`（本地构建，`dist/` 不入库）。
+- 包内包含：`LivePreviewLayout`（左画面右弹幕、折叠边栏、<768px 上下堆叠）、`DanmuPreviewPanel`（全部消息类型、礼物名称/数量/抖币、进场折叠、延迟 0/2/5/8/15s、贴底滚动、回到最新）、`PreviewActionBar`（加入/移出监控、开始/停止录制）、`store.ts`（零第三方状态库的 100ms 合批 + 每路 2000 环形缓冲）、`use-live-danmu-socket.ts`（原生 WebSocket、batch 帧校验、4404/4422/4429 与退避重连）、`LiveDanmuStream`/`LiveOverlayFeed`、中英文标签与自包含 `live-preview.css`（`--slp-*` 变量，`.dark` 深色适配）。
+- 主应用改为从 `@/modules/sentry-live-preview` 使用上述能力：`components/player/live-danmu-bridge.tsx` 仅保留 token 解析与 WS URL 拼接适配；删除应用侧重复的 store/panel/use-live-danmu/overlay 桥文件；直播页文案按 `i18n.locale` 选择中/英文标签。
+- 验证：包内测试 19 项（store 5、panel 6、layout/action bar/overlay 4、ws 4）；前端全量 101 文件 / 590 用例通过；typecheck / lint / build 通过；Lingui 目录精简至 1605 条。
+- 依赖边界：peer 仅 `react`/`react-dom`/`lucide-react`；无 zustand/Tailwind/路由/请求库依赖；视频播放器与后端弹幕采集/落盘不在包内。

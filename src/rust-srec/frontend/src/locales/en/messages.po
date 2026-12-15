@@ -98,7 +98,7 @@ msgid "{0} s"
 msgstr "{0} s"
 
 #. placeholder {0}: newPlayers.length
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:259
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:254
 msgid "{0} stream(s) added successfully"
 msgstr "{0} stream(s) added successfully"
 
@@ -443,9 +443,9 @@ msgstr "Add Filter"
 msgid "Add Header"
 msgstr "Add Header"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:569
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:578
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:589
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:564
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:573
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:584
 msgid "Add live room"
 msgstr "Add live room"
 
@@ -485,17 +485,13 @@ msgstr "Add stream room and Web UI quick-open links below cards."
 msgid "Add Streamer"
 msgstr "Add Streamer"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:773
-msgid "Add to monitoring"
-msgstr "Add to monitoring"
-
 #: src/components/logging/module-log-levels-card.tsx:1450
 #: src/components/logging/module-log-levels-card.tsx:1547
 msgctxt "change status"
 msgid "Added"
 msgstr "Added"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:390
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:385
 msgid "Added to monitoring"
 msgstr "Added to monitoring"
 
@@ -563,10 +559,6 @@ msgstr "All built-in modules are added. Type a crate or module path to add a cus
 #: src/components/logging/log-viewer.tsx:383
 msgid "All Levels"
 msgstr "All Levels"
-
-#: src/components/danmu/danmu-preview-panel.tsx:240
-msgid "All rooms"
-msgstr "All rooms"
 
 #: src/components/credentials/account-selection-section.tsx:56
 msgid "All selected accounts are disabled. Enable one or change the selection."
@@ -787,10 +779,6 @@ msgstr "Back to app"
 msgid "Back to dashboard"
 msgstr "Back to dashboard"
 
-#: src/components/danmu/danmu-preview-panel.tsx:340
-msgid "Back to latest"
-msgstr "Back to latest"
-
 #: src/components/streamers/streamer-editor.tsx:281
 msgid "Back to link"
 msgstr "Back to link"
@@ -844,7 +832,7 @@ msgid "Batch Detection"
 msgstr "Batch Detection"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:274
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:269
 msgid "Batch parse error: {0}"
 msgstr "Batch parse error: {0}"
 
@@ -1216,10 +1204,6 @@ msgstr "Close playback details"
 msgid "Codec"
 msgstr "Codec"
 
-#: src/components/danmu/danmu-preview-panel.tsx:123
-msgid "coins"
-msgstr "coins"
-
 #: src/components/sidebar/sidebar-toggle.tsx:42
 msgid "Collapse sidebar"
 msgstr "Collapse sidebar"
@@ -1572,10 +1556,6 @@ msgstr "Danmu"
 msgid "Danmu Control"
 msgstr "Danmu Control"
 
-#: src/components/danmu/danmu-preview-panel.tsx:259
-msgid "Danmu delay"
-msgstr "Danmu delay"
-
 #: src/components/config/shared/danmu-unsupported-alert.tsx:15
 msgid "Danmu is not available on this platform"
 msgstr "Danmu is not available on this platform"
@@ -1588,10 +1568,6 @@ msgstr "Danmu Service"
 #: src/components/player/player-danmu.tsx:29
 msgid "Danmu settings"
 msgstr "Danmu settings"
-
-#: src/components/danmu/danmu-preview-panel.tsx:234
-msgid "Danmu source"
-msgstr "Danmu source"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:170
 #: src/components/sessions/danmu-stats-panel.tsx:181
@@ -1678,10 +1654,6 @@ msgstr "Degraded"
 #: src/components/config/global/network-system-card.tsx:110
 msgid "Delay between the re-checks used to confirm a streamer has really gone offline."
 msgstr "Delay between the re-checks used to confirm a streamer has really gone offline."
-
-#: src/components/danmu/danmu-preview-panel.tsx:261
-msgid "Delay danmu to match the video, which usually trails the chat"
-msgstr "Delay danmu to match the video, which usually trails the chat"
 
 #: src/components/credentials/account-row.tsx:312
 #: src/components/credentials/delete-profile-dialog.tsx:153
@@ -2250,8 +2222,8 @@ msgstr "Excluded from the frequent-words chart, on top of the built-in list. One
 msgid "Executions"
 msgstr "Executions"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:471
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:530
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:466
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:525
 msgid "Exit Immersive"
 msgstr "Exit Immersive"
 
@@ -2447,7 +2419,7 @@ msgstr "Failed to open the release page."
 msgid "Failed to parse danmu file"
 msgstr "Failed to parse danmu file"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:200
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:195
 msgid "Failed to parse URL"
 msgstr "Failed to parse URL"
 
@@ -2463,11 +2435,11 @@ msgstr "Failed to send test notification"
 msgid "Failed to skip this update version."
 msgstr "Failed to skip this update version."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:421
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:416
 msgid "Failed to start recording"
 msgstr "Failed to start recording"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:436
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:431
 msgid "Failed to stop recording"
 msgstr "Failed to stop recording"
 
@@ -2487,8 +2459,8 @@ msgstr "Failed to update filter"
 msgid "Failed to update logging configuration"
 msgstr "Failed to update logging configuration"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:394
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:408
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:389
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:403
 msgid "Failed to update monitoring"
 msgstr "Failed to update monitoring"
 
@@ -2893,18 +2865,9 @@ msgstr "Hide"
 msgid "Hide danmu"
 msgstr "Hide danmu"
 
-#: src/components/danmu/danmu-preview-panel.tsx:301
-#: src/components/danmu/danmu-preview-panel.tsx:302
-msgid "Hide danmu sidebar"
-msgstr "Hide danmu sidebar"
-
 #: src/components/default-catch-boundary.tsx:50
 msgid "Hide details"
 msgstr "Hide details"
-
-#: src/components/danmu/danmu-preview-panel.tsx:293
-msgid "Hide joins"
-msgstr "Hide joins"
 
 #: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
@@ -3042,7 +3005,7 @@ msgctxt "file kind"
 msgid "image"
 msgstr "image"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:535
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:530
 msgid "Immersive Mode"
 msgstr "Immersive Mode"
 
@@ -3196,10 +3159,6 @@ msgstr "Job"
 msgid "Jobs"
 msgstr "Jobs"
 
-#: src/components/danmu/danmu-preview-panel.tsx:290
-msgid "Joins often make up most messages, so they are folded by default"
-msgstr "Joins often make up most messages, so they are folded by default"
-
 #: src/components/config/platforms/tabs/platform-specific-tab.tsx:273
 msgid "JSON"
 msgstr "JSON"
@@ -3350,11 +3309,6 @@ msgstr "Limits & Validation"
 msgid "Live"
 msgstr "Live"
 
-#: src/components/danmu/danmu-preview-panel.tsx:271
-msgctxt "danmu delay"
-msgid "Live"
-msgstr "Live"
-
 #: src/components/player/player-card.tsx:375
 #: src/components/sessions/session-card.tsx:176
 #: src/components/sessions/session-header.tsx:30
@@ -3365,11 +3319,6 @@ msgstr "LIVE"
 msgid "Live cover photo"
 msgstr "Live cover photo"
 
-#: src/components/danmu/danmu-preview-panel.tsx:215
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:846
-msgid "Live danmu"
-msgstr "Live danmu"
-
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:370
 msgid "Live now"
 msgstr "Live now"
@@ -3379,7 +3328,7 @@ msgid "Live preview"
 msgstr "Live preview"
 
 #: src/lib/menu-list.ts:45
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:514
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:509
 msgid "Live Preview"
 msgstr "Live Preview"
 
@@ -3647,7 +3596,6 @@ msgstr "Monitored"
 
 #: src/components/config/global/network-system-card.tsx:60
 #: src/components/config/shared/monitoring-check-card.tsx:55
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:714
 msgid "Monitoring"
 msgstr "Monitoring"
 
@@ -3842,7 +3790,7 @@ msgstr "No accounts available."
 msgid "No accounts yet"
 msgstr "No accounts yet"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:430
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:425
 msgid "No active recording for this streamer"
 msgstr "No active recording for this streamer"
 
@@ -3896,7 +3844,7 @@ msgstr "No keywords set"
 msgid "No limit"
 msgstr "No limit"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:561
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:556
 msgid "No live room in preview"
 msgstr "No live room in preview"
 
@@ -3929,11 +3877,11 @@ msgstr "No notification channel configured"
 msgid "No platform recognizes this link, so it cannot be recorded."
 msgstr "No platform recognizes this link, so it cannot be recorded."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:197
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:192
 msgid "No playable stream found in response"
 msgstr "No playable stream found in response"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:268
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:263
 msgid "No playable streams found"
 msgstr "No playable streams found"
 
@@ -4292,7 +4240,7 @@ msgid "Parse Batch"
 msgstr "Parse Batch"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:206
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:201
 msgid "Parse error: {0}"
 msgstr "Parse error: {0}"
 
@@ -4364,11 +4312,11 @@ msgstr "Past"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "Paste a channel link. Everything else can wait."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:592
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:587
 msgid "Paste a Douyin live room link"
 msgstr "Paste a Douyin live room link"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:564
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:559
 msgid "Paste a Douyin live room link to start watching"
 msgstr "Paste a Douyin live room link to start watching"
 
@@ -4818,11 +4766,6 @@ msgctxt "live recordings using an account"
 msgid "Recording"
 msgstr "Recording"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:719
-msgctxt "preview action"
-msgid "Recording"
-msgstr "Recording"
-
 #: src/components/sidebar/settings-menu.tsx:55
 msgctxt "settings-nav-group"
 msgid "Recording"
@@ -4866,7 +4809,7 @@ msgstr "Recording is paused"
 msgid "Recording rejected"
 msgstr "Recording rejected"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:418
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:413
 msgid "Recording requested"
 msgstr "Recording requested"
 
@@ -4874,7 +4817,7 @@ msgstr "Recording requested"
 msgid "Recording started"
 msgstr "Recording started"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:432
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:427
 msgid "Recording stopped"
 msgstr "Recording stopped"
 
@@ -4973,7 +4916,7 @@ msgstr "Remove player"
 msgid "Remove this filter from the streamer? This cannot be undone."
 msgstr "Remove this filter from the streamer? This cannot be undone."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:404
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:399
 msgid "Removed from monitoring"
 msgstr "Removed from monitoring"
 
@@ -5057,7 +5000,7 @@ msgstr "Resolution change"
 msgid "Resolving stream"
 msgstr "Resolving stream"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:553
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:548
 msgid "Resolving the stream…"
 msgstr "Resolving the stream…"
 
@@ -5430,7 +5373,7 @@ msgstr "Selected stream"
 msgid "Sentry"
 msgstr "Sentry"
 
-#: src/components/auth/auth-shell.tsx:102
+#: src/components/auth/auth-shell.tsx:80
 msgid "Sentry · Douyin live recording and danmu"
 msgstr "Sentry · Douyin live recording and danmu"
 
@@ -5540,11 +5483,6 @@ msgstr "Show all {0}"
 msgid "Show danmu"
 msgstr "Show danmu"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:840
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:841
-msgid "Show danmu sidebar"
-msgstr "Show danmu sidebar"
-
 #: src/components/default-catch-boundary.tsx:55
 msgid "Show details"
 msgstr "Show details"
@@ -5556,10 +5494,6 @@ msgstr "Show download details"
 #: src/components/sessions/recordings-tab.tsx:204
 msgid "Show in folder"
 msgstr "Show in folder"
-
-#: src/components/danmu/danmu-preview-panel.tsx:293
-msgid "Show joins"
-msgstr "Show joins"
 
 #: src/components/sessions/danmu-stats-panel.tsx:590
 msgid "Show less"
@@ -5676,7 +5610,7 @@ msgstr "Skip"
 msgid "Skip Interactive Games"
 msgstr "Skip Interactive Games"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:264
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:259
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "Skipped {skippedCount} duplicate stream(s)"
 
@@ -5734,10 +5668,6 @@ msgstr "Start"
 msgid "Start Over"
 msgstr "Start Over"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:743
-msgid "Start recording"
-msgstr "Start recording"
-
 #: src/components/sessions/overview-tab.tsx:283
 msgid "Started"
 msgstr "Started"
@@ -5759,10 +5689,6 @@ msgstr "Stay"
 #: src/components/player/playback-presets.ts:8
 msgid "Stay closer to live. Network interruptions may cause more buffering."
 msgstr "Stay closer to live. Network interruptions may cause more buffering."
-
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:732
-msgid "Stop recording"
-msgstr "Stop recording"
 
 #: src/components/config/shared/end-stream-on-danmu-close-field.tsx:20
 msgid "Stop recording when danmu control signals stream closed."
@@ -5818,7 +5744,7 @@ msgstr "Stream offline"
 msgid "Stream online"
 msgstr "Stream online"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:195
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:190
 msgid "Stream parsed successfully"
 msgstr "Stream parsed successfully"
 
@@ -6288,7 +6214,7 @@ msgstr "This source needs custom request headers. Use Auto or Server proxy to ke
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "This source needs request headers, so Direct is unavailable."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:180
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:175
 msgid "This stream is already active"
 msgstr "This stream is already active"
 
@@ -6611,8 +6537,8 @@ msgstr "Unknown"
 msgid "Unknown account"
 msgstr "Unknown account"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:206
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:274
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:201
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:269
 msgid "Unknown error"
 msgstr "Unknown error"
 
@@ -6623,10 +6549,6 @@ msgstr "Unknown filter type"
 #: src/components/logging/module-log-levels-card.tsx:318
 msgid "Unmatched brackets or braces in filter directive."
 msgstr "Unmatched brackets or braces in filter directive."
-
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:754
-msgid "Unmonitor"
-msgstr "Unmonitor"
 
 #: src/components/streamers/unrecordable-reason.ts:42
 msgid "Unrecordable"
@@ -6865,14 +6787,6 @@ msgstr "W"
 msgid "Waiting for connection..."
 msgstr "Waiting for connection..."
 
-#: src/components/danmu/danmu-preview-panel.tsx:319
-msgid "Waiting for danmu to catch up…"
-msgstr "Waiting for danmu to catch up…"
-
-#: src/components/danmu/danmu-preview-panel.tsx:321
-msgid "Waiting for danmu… (stream offline or connecting)"
-msgstr "Waiting for danmu… (stream offline or connecting)"
-
 #: src/components/streamers/card/use-streamer-status.tsx:409
 msgid "Waiting since"
 msgstr "Waiting since"
@@ -6903,7 +6817,7 @@ msgctxt "page title"
 msgid "Watch Desk"
 msgstr "Watch Desk"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:517
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:512
 msgid "Watch live video and realtime danmu"
 msgstr "Watch live video and realtime danmu"
 

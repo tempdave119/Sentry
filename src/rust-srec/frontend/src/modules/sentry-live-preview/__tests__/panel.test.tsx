@@ -1,17 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { DanmuPreviewPanel, isDue } from '../danmu-preview-panel';
+import { DanmuPreviewPanel, isDue } from '../src/DanmuPreviewPanel';
+import { LIVE_PREVIEW_LABELS_EN } from '../src/labels';
 import {
   flushDanmuPreviewNow,
   ingestDanmuPreview,
   resetDanmuPreviewQueue,
   useDanmuPreviewStore,
-  type DanmuEntry,
   type DanmuEntryInput,
-} from '@/store/danmu-preview';
+} from '../src/store';
+import type { DanmuEntry } from '../src/types';
 
 function entry(overrides: Partial<DanmuEntryInput> = {}): DanmuEntryInput {
   return {
@@ -29,16 +27,6 @@ function entry(overrides: Partial<DanmuEntryInput> = {}): DanmuEntryInput {
   };
 }
 
-const i18n = setupI18n({ locale: 'zh-CN', messages: { 'zh-CN': {} } });
-
-function renderPanel(props: Partial<Parameters<typeof DanmuPreviewPanel>[0]>) {
-  return render(
-    <I18nProvider i18n={i18n}>
-      <DanmuPreviewPanel {...props} />
-    </I18nProvider>,
-  );
-}
-
 describe('DanmuPreviewPanel', () => {
   beforeEach(() => {
     resetDanmuPreviewQueue();
@@ -50,8 +38,7 @@ describe('DanmuPreviewPanel', () => {
     ingestDanmuPreview(entry({ streamerId: 's2', content: '乙房间的弹幕' }));
     flushDanmuPreviewNow();
 
-    renderPanel({});
-
+    render(<DanmuPreviewPanel />);
     expect(screen.getByText('甲房间的弹幕')).toBeInTheDocument();
     expect(screen.getByText('乙房间的弹幕')).toBeInTheDocument();
   });
@@ -61,16 +48,21 @@ describe('DanmuPreviewPanel', () => {
     ingestDanmuPreview(entry({ streamerId: 's2', content: '乙房间的弹幕' }));
     flushDanmuPreviewNow();
 
-    renderPanel({ streamerId: 's2', streamerNames: { s2: '乙' } });
-
+    render(<DanmuPreviewPanel streamerId="s2" streamerNames={{ s2: '乙' }} />);
     expect(screen.getByText('乙房间的弹幕')).toBeInTheDocument();
     expect(screen.queryByText('甲房间的弹幕')).not.toBeInTheDocument();
     expect(screen.getByText('乙')).toBeInTheDocument();
   });
 
-  it('invokes onHide from the header toggle', () => {
+  it('invokes onHide from the header toggle with the configured labels', () => {
     const onHide = vi.fn();
-    renderPanel({ streamerId: 's1', onHide });
+    render(
+      <DanmuPreviewPanel
+        streamerId="s1"
+        labels={LIVE_PREVIEW_LABELS_EN}
+        onHide={onHide}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Hide danmu sidebar' }));
     expect(onHide).toHaveBeenCalledOnce();
   });
@@ -89,8 +81,7 @@ describe('DanmuPreviewPanel', () => {
     );
     flushDanmuPreviewNow();
 
-    renderPanel({ streamerId: 's1' });
-
+    render(<DanmuPreviewPanel streamerId="s1" />);
     expect(screen.queryByText('进场了')).not.toBeInTheDocument();
     expect(screen.getByText('送礼人')).toBeInTheDocument();
     expect(screen.getByText(/小心心 x2/)).toBeInTheDocument();

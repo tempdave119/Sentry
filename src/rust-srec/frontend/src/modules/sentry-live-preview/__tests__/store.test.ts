@@ -5,7 +5,7 @@ import {
   resetDanmuPreviewQueue,
   useDanmuPreviewStore,
   type DanmuEntryInput,
-} from '../danmu-preview';
+} from '../src/store';
 
 function entry(overrides: Partial<DanmuEntryInput> = {}): DanmuEntryInput {
   return {
@@ -23,7 +23,7 @@ function entry(overrides: Partial<DanmuEntryInput> = {}): DanmuEntryInput {
   };
 }
 
-describe('danmu preview store', () => {
+describe('sentry-live-preview store', () => {
   beforeEach(() => {
     resetDanmuPreviewQueue();
     useDanmuPreviewStore.getState().clearAll();
@@ -34,7 +34,6 @@ describe('danmu preview store', () => {
     expect(
       useDanmuPreviewStore.getState().byStreamer.get('s1'),
     ).toBeUndefined();
-
     flushDanmuPreviewNow();
     expect(useDanmuPreviewStore.getState().byStreamer.get('s1')).toHaveLength(
       1,
@@ -46,7 +45,6 @@ describe('danmu preview store', () => {
       ingestDanmuPreview(entry({ content: `m${i}` }));
     }
     flushDanmuPreviewNow();
-
     const list = useDanmuPreviewStore.getState().byStreamer.get('s1');
     expect(list).toHaveLength(MAX_ENTRIES_PER_STREAMER);
     expect(list?.[0].content).toBe('m5');
@@ -59,7 +57,6 @@ describe('danmu preview store', () => {
     ingestDanmuPreview(entry({ streamerId: 's1', content: 'a' }));
     ingestDanmuPreview(entry({ streamerId: 's2', content: 'b' }));
     flushDanmuPreviewNow();
-
     const first = useDanmuPreviewStore.getState().byStreamer.get('s1');
     const second = useDanmuPreviewStore.getState().byStreamer.get('s2');
     expect(first).toHaveLength(1);
@@ -71,7 +68,6 @@ describe('danmu preview store', () => {
     ingestDanmuPreview(entry({ streamerId: 's1' }));
     ingestDanmuPreview(entry({ streamerId: 's2' }));
     flushDanmuPreviewNow();
-
     const before = useDanmuPreviewStore.getState().version;
     useDanmuPreviewStore.getState().clearStreamer('s1');
     expect(useDanmuPreviewStore.getState().byStreamer.has('s1')).toBe(false);

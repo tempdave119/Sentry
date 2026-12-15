@@ -1,0 +1,25 @@
+{
+  "name": "sentry-live-preview",
+  "version": "0.1.0",
+  "description": "Sentry live preview layout, collapsible danmu panel, batched danmu store and WebSocket bridge.",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/live-preview.css"
+  },
+  "peerDependencies": {
+    "lucide-react": ">=0.400.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

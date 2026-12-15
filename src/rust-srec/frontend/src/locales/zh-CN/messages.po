@@ -98,7 +98,7 @@ msgid "{0} s"
 msgstr "{0} 秒"
 
 #. placeholder {0}: newPlayers.length
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:259
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:254
 msgid "{0} stream(s) added successfully"
 msgstr "成功添加 {0} 个流"
 
@@ -443,9 +443,9 @@ msgstr "添加过滤器"
 msgid "Add Header"
 msgstr "添加请求头"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:569
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:578
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:589
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:564
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:573
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:584
 msgid "Add live room"
 msgstr "添加直播间"
 
@@ -485,17 +485,13 @@ msgstr "在卡片底部添加直播间与 Web 界面快捷跳转按钮。"
 msgid "Add Streamer"
 msgstr "添加主播"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:773
-msgid "Add to monitoring"
-msgstr "加入监控"
-
 #: src/components/logging/module-log-levels-card.tsx:1450
 #: src/components/logging/module-log-levels-card.tsx:1547
 msgctxt "change status"
 msgid "Added"
 msgstr "新增"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:390
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:385
 msgid "Added to monitoring"
 msgstr "已加入监控"
 
@@ -563,10 +559,6 @@ msgstr "所有内置模块均已添加。输入模块路径可添加自定义目
 #: src/components/logging/log-viewer.tsx:383
 msgid "All Levels"
 msgstr "所有级别"
-
-#: src/components/danmu/danmu-preview-panel.tsx:240
-msgid "All rooms"
-msgstr "全部房间"
 
 #: src/components/credentials/account-selection-section.tsx:56
 msgid "All selected accounts are disabled. Enable one or change the selection."
@@ -787,10 +779,6 @@ msgstr "返回应用"
 msgid "Back to dashboard"
 msgstr "返回仪表盘"
 
-#: src/components/danmu/danmu-preview-panel.tsx:340
-msgid "Back to latest"
-msgstr "回到最新"
-
 #: src/components/streamers/streamer-editor.tsx:281
 msgid "Back to link"
 msgstr "返回链接"
@@ -844,7 +832,7 @@ msgid "Batch Detection"
 msgstr "批量检测"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:274
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:269
 msgid "Batch parse error: {0}"
 msgstr "批量解析失败：{0}"
 
@@ -1216,10 +1204,6 @@ msgstr "关闭播放详情"
 msgid "Codec"
 msgstr "编解码器"
 
-#: src/components/danmu/danmu-preview-panel.tsx:123
-msgid "coins"
-msgstr "抖币"
-
 #: src/components/sidebar/sidebar-toggle.tsx:42
 msgid "Collapse sidebar"
 msgstr "收起侧边栏"
@@ -1572,10 +1556,6 @@ msgstr "弹幕"
 msgid "Danmu Control"
 msgstr "弹幕控制"
 
-#: src/components/danmu/danmu-preview-panel.tsx:259
-msgid "Danmu delay"
-msgstr "画面延迟"
-
 #: src/components/config/shared/danmu-unsupported-alert.tsx:15
 msgid "Danmu is not available on this platform"
 msgstr "此平台不支持弹幕"
@@ -1588,10 +1568,6 @@ msgstr "弹幕服务"
 #: src/components/player/player-danmu.tsx:29
 msgid "Danmu settings"
 msgstr "弹幕设置"
-
-#: src/components/danmu/danmu-preview-panel.tsx:234
-msgid "Danmu source"
-msgstr "弹幕来源"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:170
 #: src/components/sessions/danmu-stats-panel.tsx:181
@@ -1678,10 +1654,6 @@ msgstr "降级"
 #: src/components/config/global/network-system-card.tsx:110
 msgid "Delay between the re-checks used to confirm a streamer has really gone offline."
 msgstr "用于确认主播确实已下播的复查之间的间隔。"
-
-#: src/components/danmu/danmu-preview-panel.tsx:261
-msgid "Delay danmu to match the video, which usually trails the chat"
-msgstr "把弹幕延后显示，抵消直播画面相对弹幕的滞后"
 
 #: src/components/credentials/account-row.tsx:312
 #: src/components/credentials/delete-profile-dialog.tsx:153
@@ -2250,8 +2222,8 @@ msgstr "在内置列表之外，额外从高频词图表中排除的词。每行
 msgid "Executions"
 msgstr "执行记录"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:471
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:530
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:466
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:525
 msgid "Exit Immersive"
 msgstr "退出沉浸模式"
 
@@ -2447,7 +2419,7 @@ msgstr "无法打开发布页面。"
 msgid "Failed to parse danmu file"
 msgstr "弹幕文件解析失败"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:200
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:195
 msgid "Failed to parse URL"
 msgstr "解析 URL 失败"
 
@@ -2463,11 +2435,11 @@ msgstr "发送测试通知失败"
 msgid "Failed to skip this update version."
 msgstr "跳过此更新版本失败。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:421
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:416
 msgid "Failed to start recording"
 msgstr "开始录制失败"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:436
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:431
 msgid "Failed to stop recording"
 msgstr "停止录制失败"
 
@@ -2487,8 +2459,8 @@ msgstr "更新过滤器失败"
 msgid "Failed to update logging configuration"
 msgstr "更新日志配置失败"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:394
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:408
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:389
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:403
 msgid "Failed to update monitoring"
 msgstr "更新监控失败"
 
@@ -2893,18 +2865,9 @@ msgstr "屏蔽类型"
 msgid "Hide danmu"
 msgstr "隐藏弹幕"
 
-#: src/components/danmu/danmu-preview-panel.tsx:301
-#: src/components/danmu/danmu-preview-panel.tsx:302
-msgid "Hide danmu sidebar"
-msgstr "隐藏弹幕边栏"
-
 #: src/components/default-catch-boundary.tsx:50
 msgid "Hide details"
 msgstr "隐藏详情"
-
-#: src/components/danmu/danmu-preview-panel.tsx:293
-msgid "Hide joins"
-msgstr "隐藏进场"
 
 #: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
@@ -3042,7 +3005,7 @@ msgctxt "file kind"
 msgid "image"
 msgstr "图片"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:535
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:530
 msgid "Immersive Mode"
 msgstr "沉浸模式"
 
@@ -3196,10 +3159,6 @@ msgstr "任务"
 msgid "Jobs"
 msgstr "处理任务"
 
-#: src/components/danmu/danmu-preview-panel.tsx:290
-msgid "Joins often make up most messages, so they are folded by default"
-msgstr "进场消息通常占大多数，默认折叠"
-
 #: src/components/config/platforms/tabs/platform-specific-tab.tsx:273
 msgid "JSON"
 msgstr "JSON"
@@ -3350,11 +3309,6 @@ msgstr "限制与校验"
 msgid "Live"
 msgstr "直播"
 
-#: src/components/danmu/danmu-preview-panel.tsx:271
-msgctxt "danmu delay"
-msgid "Live"
-msgstr "实时"
-
 #: src/components/player/player-card.tsx:375
 #: src/components/sessions/session-card.tsx:176
 #: src/components/sessions/session-header.tsx:30
@@ -3365,11 +3319,6 @@ msgstr "直播中"
 msgid "Live cover photo"
 msgstr "开播封面图"
 
-#: src/components/danmu/danmu-preview-panel.tsx:215
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:846
-msgid "Live danmu"
-msgstr "实时弹幕"
-
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:370
 msgid "Live now"
 msgstr "直播中"
@@ -3379,7 +3328,7 @@ msgid "Live preview"
 msgstr "实时预览"
 
 #: src/lib/menu-list.ts:45
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:514
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:509
 msgid "Live Preview"
 msgstr "直播预览"
 
@@ -3647,7 +3596,6 @@ msgstr "已监控"
 
 #: src/components/config/global/network-system-card.tsx:60
 #: src/components/config/shared/monitoring-check-card.tsx:55
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:714
 msgid "Monitoring"
 msgstr "监控"
 
@@ -3842,7 +3790,7 @@ msgstr "暂无可用账号。"
 msgid "No accounts yet"
 msgstr "还没有账号"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:430
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:425
 msgid "No active recording for this streamer"
 msgstr "该主播当前没有进行中的录制"
 
@@ -3896,7 +3844,7 @@ msgstr "未设置关键字"
 msgid "No limit"
 msgstr "不限"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:561
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:556
 msgid "No live room in preview"
 msgstr "还没有在预览的直播间"
 
@@ -3929,11 +3877,11 @@ msgstr "尚未配置通知渠道"
 msgid "No platform recognizes this link, so it cannot be recorded."
 msgstr "无法识别该链接所属的平台，因此无法录制。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:197
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:192
 msgid "No playable stream found in response"
 msgstr "响应中未找到可播放的流"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:268
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:263
 msgid "No playable streams found"
 msgstr "未找到可播放的流"
 
@@ -4292,7 +4240,7 @@ msgid "Parse Batch"
 msgstr "批量解析"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:206
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:201
 msgid "Parse error: {0}"
 msgstr "解析失败：{0}"
 
@@ -4364,11 +4312,11 @@ msgstr "过去"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "先粘贴频道链接，其他设置稍后再填。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:592
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:587
 msgid "Paste a Douyin live room link"
 msgstr "粘贴抖音直播间链接"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:564
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:559
 msgid "Paste a Douyin live room link to start watching"
 msgstr "粘贴抖音直播间链接开始观看"
 
@@ -4818,11 +4766,6 @@ msgctxt "live recordings using an account"
 msgid "Recording"
 msgstr "正在录制"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:719
-msgctxt "preview action"
-msgid "Recording"
-msgstr "录制中"
-
 #: src/components/sidebar/settings-menu.tsx:55
 msgctxt "settings-nav-group"
 msgid "Recording"
@@ -4866,7 +4809,7 @@ msgstr "录制已暂停"
 msgid "Recording rejected"
 msgstr "录制被拒绝"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:418
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:413
 msgid "Recording requested"
 msgstr "已请求开始录制"
 
@@ -4874,7 +4817,7 @@ msgstr "已请求开始录制"
 msgid "Recording started"
 msgstr "录制已开始"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:432
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:427
 msgid "Recording stopped"
 msgstr "已停止录制"
 
@@ -4973,7 +4916,7 @@ msgstr "移除播放器"
 msgid "Remove this filter from the streamer? This cannot be undone."
 msgstr "确定要从该主播移除此过滤器吗？此操作无法撤销。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:404
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:399
 msgid "Removed from monitoring"
 msgstr "已移出监控"
 
@@ -5057,7 +5000,7 @@ msgstr "分辨率变化"
 msgid "Resolving stream"
 msgstr "解析直播中"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:553
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:548
 msgid "Resolving the stream…"
 msgstr "正在解析直播流…"
 
@@ -5430,7 +5373,7 @@ msgstr "已选择的流"
 msgid "Sentry"
 msgstr "Sentry"
 
-#: src/components/auth/auth-shell.tsx:102
+#: src/components/auth/auth-shell.tsx:80
 msgid "Sentry · Douyin live recording and danmu"
 msgstr "Sentry · 抖音直播录制与弹幕"
 
@@ -5540,11 +5483,6 @@ msgstr "显示全部 {0} 位"
 msgid "Show danmu"
 msgstr "显示弹幕"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:840
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:841
-msgid "Show danmu sidebar"
-msgstr "显示弹幕边栏"
-
 #: src/components/default-catch-boundary.tsx:55
 msgid "Show details"
 msgstr "显示详情"
@@ -5556,10 +5494,6 @@ msgstr "显示录制下载详情"
 #: src/components/sessions/recordings-tab.tsx:204
 msgid "Show in folder"
 msgstr "在文件夹中显示"
-
-#: src/components/danmu/danmu-preview-panel.tsx:293
-msgid "Show joins"
-msgstr "显示进场"
 
 #: src/components/sessions/danmu-stats-panel.tsx:590
 msgid "Show less"
@@ -5676,7 +5610,7 @@ msgstr "跳过"
 msgid "Skip Interactive Games"
 msgstr "跳过互动玩法"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:264
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:259
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "跳过了 {skippedCount} 个重复的流"
 
@@ -5734,10 +5668,6 @@ msgstr "开始"
 msgid "Start Over"
 msgstr "重新开始"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:743
-msgid "Start recording"
-msgstr "开始录制"
-
 #: src/components/sessions/overview-tab.tsx:283
 msgid "Started"
 msgstr "已开始"
@@ -5759,10 +5689,6 @@ msgstr "留在此页"
 #: src/components/player/playback-presets.ts:8
 msgid "Stay closer to live. Network interruptions may cause more buffering."
 msgstr "尽量接近直播最新位置，网络中断时可能更频繁地缓冲。"
-
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:732
-msgid "Stop recording"
-msgstr "停止录制"
 
 #: src/components/config/shared/end-stream-on-danmu-close-field.tsx:20
 msgid "Stop recording when danmu control signals stream closed."
@@ -5818,7 +5744,7 @@ msgstr "已下播"
 msgid "Stream online"
 msgstr "开播"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:195
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:190
 msgid "Stream parsed successfully"
 msgstr "流解析成功"
 
@@ -6288,7 +6214,7 @@ msgstr "此直播源需要自定义请求头。请使用自动模式或服务器
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "此来源需要请求头，因此无法使用直连。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:180
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:175
 msgid "This stream is already active"
 msgstr "该流已处于活动状态"
 
@@ -6611,8 +6537,8 @@ msgstr "未知"
 msgid "Unknown account"
 msgstr "未知账号"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:206
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:274
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:201
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:269
 msgid "Unknown error"
 msgstr "未知错误"
 
@@ -6623,10 +6549,6 @@ msgstr "未知的过滤器类型"
 #: src/components/logging/module-log-levels-card.tsx:318
 msgid "Unmatched brackets or braces in filter directive."
 msgstr "过滤指令中的括号未成对闭合。"
-
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:754
-msgid "Unmonitor"
-msgstr "移出监控"
 
 #: src/components/streamers/unrecordable-reason.ts:42
 msgid "Unrecordable"
@@ -6865,14 +6787,6 @@ msgstr "三"
 msgid "Waiting for connection..."
 msgstr "正在等待连接..."
 
-#: src/components/danmu/danmu-preview-panel.tsx:319
-msgid "Waiting for danmu to catch up…"
-msgstr "等待弹幕追上画面…"
-
-#: src/components/danmu/danmu-preview-panel.tsx:321
-msgid "Waiting for danmu… (stream offline or connecting)"
-msgstr "等待弹幕…（直播间未开播或正在连接）"
-
 #: src/components/streamers/card/use-streamer-status.tsx:409
 msgid "Waiting since"
 msgstr "等待时长"
@@ -6903,7 +6817,7 @@ msgctxt "page title"
 msgid "Watch Desk"
 msgstr "值守台"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:517
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:512
 msgid "Watch live video and realtime danmu"
 msgstr "观看直播画面与实时弹幕"
 
