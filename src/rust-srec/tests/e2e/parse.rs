@@ -524,12 +524,14 @@ async fn live_danmu_streams_a_parsed_rooms_chat_until_the_socket_closes() {
     let mut socket = app.connect_socket(&path(handle), None).await;
     danmu.wait_for_connection(1).await;
     danmu.chat("alice", "  hello  ");
-    assert_eq!(
-        next_json(&mut socket).await,
-        json!({"type": "batch", "items": [
-            {"text": "hello", "color": null, "kind": "chat", "user": "alice"},
-        ]})
-    );
+    let frame = next_json(&mut socket).await;
+    assert_eq!(frame["type"], "batch", "{frame}");
+    let item = &frame["items"][0];
+    assert_eq!(item["type"], "chat", "{frame}");
+    assert_eq!(item["username"], "alice", "{frame}");
+    assert_eq!(item["content"], "hello", "{frame}");
+    assert_eq!(item["color"], serde_json::Value::Null, "{frame}");
+    assert!(item["timestamp_ms"].as_i64().is_some(), "{frame}");
 
     socket.close(None).await.expect("close the socket");
     eventually(WAIT, "the danmu connection released", || async {
@@ -575,7 +577,7 @@ async fn live_danmu_follows_a_recording_of_the_room_and_connects_itself_after_it
     })
     .await
     .expect("recorded chat reaches the live socket");
-    assert_eq!(first["items"][0]["user"], "alice", "{first}");
+    assert_eq!(first["items"][0]["username"], "alice", "{first}");
     assert_eq!(danmu.connections(), 1, "the socket opened no connection");
 
     room.push(FlvLoop::tiny().stream(3));
@@ -588,18 +590,19 @@ async fn live_danmu_follows_a_recording_of_the_room_and_connects_itself_after_it
     let after = tokio::time::timeout(WAIT, async {
         loop {
             let frame = next_json(&mut socket).await;
-            if frame["items"][0]["user"] == "bob" {
+            if frame["items"][0]["username"] == "bob" {
                 return frame;
             }
         }
     })
     .await
     .expect("the socket's own connection delivers chat");
+    assert_eq!(after["type"], "batch", "{after}");
+    assert_eq!(after["items"][0]["type"], "chat", "{after}");
+    assert_eq!(after["items"][0]["username"], "bob", "{after}");
     assert_eq!(
-        after,
-        json!({"type": "batch", "items": [
-            {"text": "after the recording", "color": null, "kind": "chat", "user": "bob"},
-        ]})
+        after["items"][0]["content"], "after the recording",
+        "{after}"
     );
 
     app.shutdown().await;

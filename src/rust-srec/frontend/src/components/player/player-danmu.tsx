@@ -13,7 +13,7 @@ import {
   type DanmuPreferences,
 } from './danmu-preferences';
 import { DanmuSettingsPanel } from './danmu-settings-panel';
-import { useLiveDanmu } from './use-live-danmu';
+import { LiveOverlayFeed } from './live-danmu-bridge';
 
 const LAYER = 'danmu';
 /**
@@ -86,13 +86,13 @@ export function PlayerDanmu({
   player,
   url,
   liveHandle,
-  onLiveExpired,
+  liveKey,
 }: {
   player: Artplayer | null;
   url?: string;
   liveHandle?: string | null;
-  /** Asks for a renewed `liveHandle` after the server forgot this one. */
-  onLiveExpired?: () => void;
+  /** Store key the live chat feed writes to; the overlay replays new entries from it. */
+  liveKey?: string;
 }) {
   const { i18n } = useLingui();
   const track = useDanmuTrack(url);
@@ -225,12 +225,8 @@ export function PlayerDanmu({
   return (
     <>
       {/* Live chat is connected only while it can be shown. */}
-      {liveHandle && preferences.visible && (
-        <LiveDanmuFeed
-          handle={liveHandle}
-          overlay={mounted.overlay}
-          onExpired={onLiveExpired}
-        />
+      {liveHandle && liveKey && preferences.visible && (
+        <LiveOverlayFeed previewKey={liveKey} overlay={mounted.overlay} />
       )}
       {panelOpen &&
         createPortal(
@@ -251,15 +247,3 @@ export function PlayerDanmu({
   );
 }
 
-function LiveDanmuFeed({
-  handle,
-  overlay,
-  onExpired,
-}: {
-  handle: string;
-  overlay: DanmuOverlay;
-  onExpired?: () => void;
-}) {
-  useLiveDanmu(handle, (items) => overlay.push(items), onExpired);
-  return null;
-}

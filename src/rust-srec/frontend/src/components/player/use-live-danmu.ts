@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { sessionQueryOptions } from '@/api/session';
 import { useAuthedWebSocket } from '@/hooks/use-authed-websocket';
-import type { LiveDanmuItem } from './danmu-overlay';
 
 /** The handle is unknown or expired; only a renewed one can connect. */
 const CLOSE_UNKNOWN_HANDLE = 4404;
@@ -11,19 +10,37 @@ const CLOSE_UNSUPPORTED = 4422;
 const CLOSE_TOO_MANY = 4429;
 const TOO_MANY_MIN_DELAY_MS = 15_000;
 
-function isItem(value: unknown): value is LiveDanmuItem {
+/** One live danmu item as the server relays it (all message types). */
+export interface LiveDanmuEntry {
+  type: string;
+  user_id: string;
+  username: string;
+  content: string;
+  color: number | null;
+  timestamp_ms: number;
+  gift_name: string;
+  gift_count: number;
+  gift_price: number;
+}
+
+function isItem(value: unknown): value is LiveDanmuEntry {
   if (!value || typeof value !== 'object') return false;
   const item = value as Record<string, unknown>;
   return (
-    typeof item.text === 'string' &&
+    typeof item.type === 'string' &&
+    typeof item.user_id === 'string' &&
+    typeof item.username === 'string' &&
+    typeof item.content === 'string' &&
     (item.color === null || typeof item.color === 'number') &&
-    (item.kind === 'chat' || item.kind === 'superchat') &&
-    typeof item.user === 'string'
+    typeof item.timestamp_ms === 'number' &&
+    typeof item.gift_name === 'string' &&
+    typeof item.gift_count === 'number' &&
+    typeof item.gift_price === 'number'
   );
 }
 
-/** The comments in a `batch` frame; nothing for any other or malformed frame. */
-function parseLiveDanmuFrame(data: unknown): LiveDanmuItem[] {
+/** The items in a `batch` frame; nothing for any other or malformed frame. */
+function parseLiveDanmuFrame(data: unknown): LiveDanmuEntry[] {
   if (typeof data !== 'string') return [];
   let frame: unknown;
   try {
@@ -38,13 +55,13 @@ function parseLiveDanmuFrame(data: unknown): LiveDanmuItem[] {
 }
 
 /**
- * Streams a live source's chat to `onItems` while mounted. Unexpected drops
+ * Streams a live source's chat to `onEntries` while mounted. Unexpected drops
  * are retried with backoff; a new `handle` opens a new socket. When the
  * server no longer knows the handle, `onExpired` is asked for a renewed one.
  */
 export function useLiveDanmu(
   handle: string,
-  onItems: (items: LiveDanmuItem[]) => void,
+  onEntries: (entries: LiveDanmuEntry[]) => void,
   onExpired?: () => void,
 ): void {
   const { data: session } = useQuery({
@@ -58,8 +75,8 @@ export function useLiveDanmu(
     path: `/parse/danmu/ws?handle=${encodeURIComponent(handle)}`,
     debugLabel: 'DANMU WS',
     onMessage: (event) => {
-      const items = parseLiveDanmuFrame(event.data);
-      if (items.length > 0) onItems(items);
+      const entries = parseLiveDanmuFrame(event.data);
+      if (entries.length > 0) onEntries(entries);
     },
     reconnectDelay: (event, delay) => {
       if (event.code === CLOSE_UNKNOWN_HANDLE) {

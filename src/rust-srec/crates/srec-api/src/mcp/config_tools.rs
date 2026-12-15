@@ -9,7 +9,7 @@ use rmcp::{
 };
 
 use super::{SrecMcpServer, invalid_json_param, tool_json};
-use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
+use crate::api::extract::{ApiJson, ApiPath};
 use crate::api::models::{PaginationParams, UpdateGlobalConfigRequest};
 use crate::api::routes::config::{self, ConfigRouteState};
 use crate::api::routes::engines::{self, EngineRouteState, UpdateEngineRequest};

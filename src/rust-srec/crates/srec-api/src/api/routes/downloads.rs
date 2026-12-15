@@ -12,7 +12,7 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
     },
     response::IntoResponse,
-    routing::get,
+    routing::{get, post},
 };
 use bytes::Bytes;
 use futures::{SinkExt, StreamExt};
@@ -41,7 +41,9 @@ use crate::api::proto::{
 use crate::api::server::AppState;
 use crate::database::repositories::streamer::SqlxStreamerRepository;
 use crate::domain::streamer::{CheckOutcome, CheckRecord};
-use crate::downloader::{DownloadManagerEvent, DownloadProgressEvent, DownloadTerminalEvent};
+use crate::downloader::{
+    DownloadManagerEvent, DownloadProgressEvent, DownloadStopCause, DownloadTerminalEvent,
+};
 use crate::pipeline::{PipelineManager, UploadStatusEvent, UploadTerminalStatus};
 
 #[derive(Clone)]
@@ -97,10 +99,79 @@ pub struct WsAuthParams {
 
 /// Create the downloads router.
 pub fn router() -> Router<AppState> {
-    Router::new().route("/ws", get(download_progress_ws)).route(
-        "/{download_id}/split",
-        axum::routing::post(request_manual_split),
-    )
+    Router::new()
+        .route("/ws", get(download_progress_ws))
+        .route("/{download_id}/split", post(request_manual_split))
+        .route("/{download_id}/stop", post(stop_download))
+        .route(
+            "/streamer/{streamer_id}/stop",
+            post(stop_streamer_downloads),
+        )
+}
+
+#[derive(Debug, serde::Serialize, utoipa::ToSchema)]
+pub struct StopStreamerResponse {
+    /// Recording attempts the stop was requested for.
+    pub stopped: usize,
+}
+
+/// Request stopping one active recording; finalization (session end, remux,
+/// notifications) continues asynchronously and is observed over the download WebSocket.
+#[utoipa::path(
+    post,
+    path = "/api/downloads/{download_id}/stop",
+    params(("download_id" = String, Path, description = "Active recording attempt ID")),
+    responses(
+        (status = 204, description = "Stop requested"),
+        (status = 401, description = "Authentication required"),
+        (status = 403, description = "Full access required"),
+        (status = 404, description = "Recording attempt not found")
+    ),
+    security(("bearer_auth" = [])),
+    tag = "downloads"
+)]
+pub async fn stop_download(
+    State(state): State<DownloadRouteState>,
+    ApiPath(download_id): ApiPath<String>,
+) -> Result<axum::http::StatusCode, ApiError> {
+    state
+        .download_manager
+        .request_stop_download(&download_id, DownloadStopCause::User)?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
+/// Request stopping every active recording belonging to a streamer.
+#[utoipa::path(
+    post,
+    path = "/api/downloads/streamer/{streamer_id}/stop",
+    params(("streamer_id" = String, Path, description = "Streamer ID")),
+    responses(
+        (status = 200, description = "Stop requested for the streamer's active recordings", body = StopStreamerResponse),
+        (status = 401, description = "Authentication required"),
+        (status = 403, description = "Full access required")
+    ),
+    security(("bearer_auth" = [])),
+    tag = "downloads"
+)]
+pub async fn stop_streamer_downloads(
+    State(state): State<DownloadRouteState>,
+    ApiPath(streamer_id): ApiPath<String>,
+) -> Result<axum::Json<StopStreamerResponse>, ApiError> {
+    let targets: Vec<String> = state
+        .download_manager
+        .get_active_downloads()
+        .into_iter()
+        .filter(|download| download.streamer_id == streamer_id)
+        .map(|download| download.id)
+        .collect();
+    let mut stopped = 0usize;
+    for download_id in targets {
+        state
+            .download_manager
+            .request_stop_download(&download_id, DownloadStopCause::User)?;
+        stopped += 1;
+    }
+    Ok(axum::Json(StopStreamerResponse { stopped }))
 }
 
 #[derive(serde::Serialize, utoipa::ToSchema)]

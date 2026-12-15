@@ -97,10 +97,10 @@ pub struct LiveDanmuQuery {
     token: Option<String>,
 }
 
-/// Live chat of a parsed stream, as JSON text frames:
-/// `{"type":"batch","items":[{"text","color","kind","user"}]}` at most every
-/// 200 ms. The server reconnects to the platform on its own while the socket
-/// is open.
+/// Live chat of a parsed stream, as JSON text frames: `{"type":"batch",
+/// "items":[{"type","user_id","username","content","color","timestamp_ms",
+/// "gift_name","gift_count","gift_price"}]}` at most every 200 ms. The server
+/// reconnects to the platform on its own while the socket is open.
 ///
 /// A managed parse's handle is rechecked against its playback context when
 /// the socket opens and on every 30 s heartbeat. After the upgrade, an

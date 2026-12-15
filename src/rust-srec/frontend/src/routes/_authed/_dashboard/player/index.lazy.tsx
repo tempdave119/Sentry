@@ -3,22 +3,36 @@ import React, {
   useState,
   useEffect,
   useRef,
+  useMemo,
   Suspense,
   useCallback,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createDirectDownload,
+  createStreamer,
+  listStreamers,
   parseUrl,
   parseUrlBatch,
+  startStreamerRecording,
+  stopStreamerRecording,
+  updateStreamer,
 } from '@/server/functions';
+import { queryKeys } from '@/api/query-keys';
 import { renewPlayback } from '@/server/functions/parse';
 import { invalidateDirectDownloadQueries } from '@/api/direct-downloads';
-import type { DirectStreamFormat, ParseUrlResponse } from '@/api/schemas';
+import type {
+  DirectStreamFormat,
+  ParseUrlResponse,
+  Streamer,
+} from '@/api/schemas';
 import { errorMessage } from '@/lib/api-error';
 import { mergeHeadersCaseInsensitive } from '@/lib/direct-download-headers';
 import { normalizeStreamerUrl } from '@/lib/url';
+import { extractRoomId } from '@/lib/room-url';
+import { DanmuPreviewPanel } from '@/components/danmu/danmu-preview-panel';
+import { useDownloadStore } from '@/store/downloads';
 import { UrlInputForm } from '@/components/player/url-input-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +46,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Maximize2, Minimize2, Video, Plus, Loader2 } from 'lucide-react';
+import {
+  BellOff,
+  BellPlus,
+  Maximize2,
+  Minimize2,
+  Play,
+  Plus,
+  Square,
+  Video,
+  Loader2,
+} from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
@@ -121,6 +145,28 @@ function PlayerPage() {
   const [downloadingPlayerId, setDownloadingPlayerId] = useState<string | null>(
     null,
   );
+
+  // 监控列表用来把正在预览的直播间对上已监控的主播：展示名字、绑定弹幕与
+  // 监控/录制操作都基于这层对应关系。
+  const { data: streamersData } = useQuery({
+    queryKey: ['streamers', 'player-binding'],
+    queryFn: () => listStreamers({ data: { limit: 100 } }),
+    staleTime: 30_000,
+  });
+  const streamers = streamersData?.items;
+  const streamerNames = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const streamer of streamers ?? []) map[streamer.id] = streamer.name;
+    return map;
+  }, [streamers]);
+  const streamerByRoom = useMemo(() => {
+    const map = new Map<string, Streamer>();
+    for (const streamer of streamers ?? []) {
+      const roomId = extractRoomId(streamer.url);
+      if (roomId) map.set(roomId, streamer);
+    }
+    return map;
+  }, [streamers]);
 
   const { url } = Route.useSearch();
   const autoPlayProcessed = useRef<string | null>(null);
@@ -365,6 +411,85 @@ function PlayerPage() {
     [],
   );
 
+  const refreshStreamers = useCallback(
+    () =>
+      void queryClient.invalidateQueries({ queryKey: queryKeys.streamers.all }),
+    [queryClient],
+  );
+
+  const addToMonitorMutation = useMutation({
+    mutationFn: async ({
+      url,
+      name,
+      existing,
+    }: {
+      url: string;
+      name: string;
+      existing?: Streamer;
+    }) => {
+      if (existing) {
+        return updateStreamer({
+          data: { id: existing.id, data: { enabled: true } },
+        });
+      }
+      return createStreamer({ data: { url, name, enabled: true } });
+    },
+    onSuccess: () => {
+      refreshStreamers();
+      toast.success(i18n._(msg`Added to monitoring`));
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error, i18n._(msg`Failed to update monitoring`)));
+    },
+  });
+
+  const removeFromMonitorMutation = useMutation({
+    mutationFn: (streamer: Streamer) =>
+      updateStreamer({ data: { id: streamer.id, data: { enabled: false } } }),
+    onSuccess: () => {
+      refreshStreamers();
+      toast.success(i18n._(msg`Removed from monitoring`));
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error, i18n._(msg`Failed to update monitoring`)));
+    },
+  });
+
+  const startRecordingMutation = useMutation({
+    mutationFn: (streamerId: string) =>
+      startStreamerRecording({ data: streamerId }),
+    onSuccess: () => {
+      refreshStreamers();
+      toast.success(i18n._(msg`Recording requested`));
+    },
+    onError: (error) => {
+      toast.error(
+        errorMessage(error, i18n._(msg`Failed to start recording`)),
+      );
+    },
+  });
+
+  const stopRecordingMutation = useMutation({
+    mutationFn: (streamerId: string) =>
+      stopStreamerRecording({ data: streamerId }),
+    onSuccess: (result) => {
+      if (result.stopped === 0) {
+        toast.info(i18n._(msg`No active recording for this streamer`));
+      } else {
+        toast.success(i18n._(msg`Recording stopped`));
+      }
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error, i18n._(msg`Failed to stop recording`)));
+    },
+  });
+
+  const isActing =
+    addToMonitorMutation.isPending ||
+    removeFromMonitorMutation.isPending ||
+    startRecordingMutation.isPending ||
+    stopRecordingMutation.isPending;
+
   const isLoading =
     parseSingleMutation.isPending || parseBatchMutation.isPending;
 
@@ -404,6 +529,18 @@ function PlayerPage() {
         >
           <PlayerItem
             player={player}
+            streamer={(() => {
+              const roomId = extractRoomId(player.title);
+              return roomId ? streamerByRoom.get(roomId) : undefined;
+            })()}
+            streamerNames={streamerNames}
+            isActing={isActing}
+            onAddToMonitor={(payload) => addToMonitorMutation.mutate(payload)}
+            onRemoveFromMonitoring={(streamer) =>
+              removeFromMonitorMutation.mutate(streamer)
+            }
+            onStartRecording={(id) => startRecordingMutation.mutate(id)}
+            onStopRecording={(id) => stopRecordingMutation.mutate(id)}
             onRemove={() => handleRemovePlayer(player.id)}
             onRefreshSource={() => handleRefreshSource(player)}
             onDownload={
@@ -576,6 +713,18 @@ function PlayerPage() {
 
 interface PlayerItemProps {
   player: PlayerInstance;
+  /** 监控列表中与当前房间对应的主播（含禁用）；未监控时为 undefined。 */
+  streamer?: Streamer;
+  streamerNames: Record<string, string>;
+  isActing: boolean;
+  onAddToMonitor: (payload: {
+    url: string;
+    name: string;
+    existing?: Streamer;
+  }) => void;
+  onRemoveFromMonitoring: (streamer: Streamer) => void;
+  onStartRecording: (streamerId: string) => void;
+  onStopRecording: (streamerId: string) => void;
   onRemove: () => void;
   onRefreshSource: () => Promise<void>;
   onDownload?: () => void;
@@ -587,6 +736,13 @@ interface PlayerItemProps {
 
 const PlayerItem = React.memo(function PlayerItem({
   player,
+  streamer,
+  streamerNames,
+  isActing,
+  onAddToMonitor,
+  onRemoveFromMonitoring,
+  onStartRecording,
+  onStopRecording,
   onRemove,
   onRefreshSource,
   onDownload,
@@ -595,61 +751,178 @@ const PlayerItem = React.memo(function PlayerItem({
   onMuteChange,
   onVolumeChange,
 }: PlayerItemProps) {
+  const { i18n } = useLingui();
   const headers = React.useMemo(
     () =>
       mergeHeadersCaseInsensitive(player.currentStream.headers, player.headers),
     [player.currentStream.headers, player.headers],
   );
+  const channelTitle =
+    player.response.playback?.title ??
+    (typeof player.response.media_info?.title === 'string' &&
+    player.response.media_info.title.trim()
+      ? player.response.media_info.title
+      : undefined);
+  const creator =
+    player.response.playback?.artist ??
+    (typeof player.response.media_info?.artist === 'string'
+      ? player.response.media_info.artist
+      : undefined);
+  const monitorName = (
+    channelTitle ||
+    creator ||
+    extractRoomId(player.title) ||
+    player.title.trim() ||
+    'Streamer'
+  ).trim();
+  const panelNames = React.useMemo(
+    () => ({
+      ...streamerNames,
+      [player.id]: streamer?.name || channelTitle || creator || player.title,
+    }),
+    [streamerNames, player.id, streamer?.name, channelTitle, creator, player.title],
+  );
+
+  // 直播弹幕与预览面板绑定在这个 player 的 key 上（每路预览独立 WS），
+  // 因此多路播放时弹幕不会混流。
+  const downloadsVersion = useDownloadStore((s) => s.version);
+  const isRecording = React.useMemo(() => {
+    if (!streamer) return false;
+    const downloads = useDownloadStore.getState();
+    return (
+      downloads.getDownloadsByStreamer(streamer.id).length > 0 ||
+      Boolean(downloads.getQueuedForStreamer(streamer.id))
+    );
+  }, [streamer, downloadsVersion]);
+  const isMonitored = Boolean(
+    streamer && streamer.enabled && streamer.state !== 'DISABLED',
+  );
 
   return (
-    <div className="w-full h-full min-h-[500px]">
-      <Suspense
-        fallback={
-          <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-muted/10 rounded-xl">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        }
-      >
-        <PlayerCard
-          url={player.currentStream.url}
-          title={
-            player.response.playback?.title ??
-            (typeof player.response.media_info?.title === 'string' &&
-            player.response.media_info.title.trim()
-              ? player.response.media_info.title
-              : undefined)
+    // 左画面 + 右弹幕；窄屏（< xl）上下堆叠。高度封顶 62vh，避免弹幕面板
+    // 被拉伸到与 16:9 画面等高。
+    <div className="grid w-full grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="h-[min(62vh,660px)] min-h-[360px]">
+        <Suspense
+          fallback={
+            <div className="flex h-full w-full items-center justify-center rounded-xl bg-muted/10">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
           }
-          sourceUrl={player.title}
-          creator={
-            player.response.playback?.artist ??
-            (typeof player.response.media_info?.artist === 'string'
-              ? player.response.media_info.artist
-              : undefined)
-          }
-          quality={player.currentStream.quality}
-          sourceDetails={player.currentStream}
-          onRefreshSource={onRefreshSource}
-          mediaType={player.currentStream.format}
-          isLive={player.response.is_live}
-          liveDanmuHandle={player.response.danmu_handle}
-          headers={headers}
-          streamData={player.currentStream.data}
-          onDownload={onDownload}
-          downloading={downloading}
-          onRemove={onRemove}
-          muted={player.muted}
-          volume={player.volume}
-          onMuteChange={onMuteChange}
-          onVolumeChange={onVolumeChange}
-          settingsContent={
-            <StreamInfoCard
-              mediaInfo={parsedMedia(player.response)}
-              selectedStream={player.currentStream}
-              onStreamSelect={onStreamSelect}
-            />
-          }
+        >
+          <PlayerCard
+            url={player.currentStream.url}
+            title={
+              channelTitle ??
+              (typeof player.response.media_info?.title === 'string' &&
+              player.response.media_info.title.trim()
+                ? player.response.media_info.title
+                : undefined)
+            }
+            sourceUrl={player.title}
+            creator={creator}
+            quality={player.currentStream.quality}
+            sourceDetails={player.currentStream}
+            onRefreshSource={onRefreshSource}
+            mediaType={player.currentStream.format}
+            isLive={player.response.is_live}
+            liveDanmuHandle={player.response.danmu_handle}
+            liveDanmuKey={player.id}
+            headers={headers}
+            streamData={player.currentStream.data}
+            onDownload={onDownload}
+            downloading={downloading}
+            onRemove={onRemove}
+            muted={player.muted}
+            volume={player.volume}
+            onMuteChange={onMuteChange}
+            onVolumeChange={onVolumeChange}
+            contentClassName="min-h-0"
+            settingsContent={
+              <StreamInfoCard
+                mediaInfo={parsedMedia(player.response)}
+                selectedStream={player.currentStream}
+                onStreamSelect={onStreamSelect}
+              />
+            }
+          />
+        </Suspense>
+      </div>
+
+      <div className="flex min-h-0 flex-col gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {isMonitored && streamer ? (
+            <>
+              <span className="text-muted-foreground truncate text-xs">
+                {i18n._(msg`Monitoring`)}{' '}
+                {streamer.name ? `· ${streamer.name}` : ''}
+              </span>
+              {isRecording && (
+                <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[11px]">
+                  <Trans context="preview action">Recording</Trans>
+                </span>
+              )}
+              <div className="ml-auto flex items-center gap-1.5">
+                {isRecording ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 gap-1 px-2 text-xs"
+                    disabled={isActing}
+                    onClick={() => onStopRecording(streamer.id)}
+                  >
+                    <Square className="h-3 w-3" />
+                    <Trans>Stop recording</Trans>
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 gap-1 px-2 text-xs"
+                    disabled={isActing}
+                    onClick={() => onStartRecording(streamer.id)}
+                  >
+                    <Play className="h-3 w-3" />
+                    <Trans>Start recording</Trans>
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 gap-1 px-2 text-xs text-muted-foreground"
+                  disabled={isActing}
+                  onClick={() => onRemoveFromMonitoring(streamer)}
+                >
+                  <BellOff className="h-3 w-3" />
+                  <Trans>Unmonitor</Trans>
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1 px-2 text-xs"
+              disabled={isActing}
+              onClick={() =>
+                onAddToMonitor({
+                  url: player.title,
+                  name: monitorName,
+                  existing: streamer,
+                })
+              }
+            >
+              <BellPlus className="h-3 w-3" />
+              <Trans>Add to monitoring</Trans>
+            </Button>
+          )}
+        </div>
+        <DanmuPreviewPanel
+          streamerId={player.id}
+          streamerNames={panelNames}
+          className="h-[min(62vh,660px)] min-h-[360px]"
         />
-      </Suspense>
+      </div>
     </div>
   );
 });

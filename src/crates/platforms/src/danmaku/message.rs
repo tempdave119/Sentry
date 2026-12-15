@@ -25,6 +25,14 @@ pub enum DanmuType {
     Follow,
     /// Subscription notification
     Subscription,
+    /// Like / 点赞（抖音 `WebcastLikeMessage`）
+    Like,
+    /// Room statistics snapshot / 在线人数与统计（抖音 `WebcastRoomUserSeqMessage`）
+    Stats,
+    /// Fan club event / 粉丝团（抖音 `WebcastFansclubMessage`）
+    FansClub,
+    /// Room-level notice / 直播间公告与房间信息（抖音 `WebcastRoomMessage`）
+    RoomInfo,
     /// Other platform-specific message type
     Other,
 }
@@ -129,6 +137,30 @@ impl DanmuMessage {
                 .insert("keep_time".to_string(), serde_json::json!(keep_time));
         }
         self
+    }
+
+    /// Create a message of an arbitrary type.
+    ///
+    /// Platform-specific message kinds (likes, room stats, fan club events, room
+    /// notices, …) use this instead of a dedicated constructor each, so adding a
+    /// platform message type does not require touching this module.
+    pub fn typed(
+        message_type: DanmuType,
+        id: impl Into<String>,
+        user_id: impl Into<String>,
+        username: impl Into<String>,
+        content: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            user_id: user_id.into(),
+            username: username.into(),
+            content: content.into(),
+            color: None,
+            timestamp: Timestamp::now(),
+            message_type,
+            metadata: None,
+        }
     }
 
     /// The colour as `0xRRGGBB`, from a `RRGGBB` or `#RRGGBB` hex string.

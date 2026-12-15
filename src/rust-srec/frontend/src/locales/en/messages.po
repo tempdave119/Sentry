@@ -18948,3 +18948,83 @@ msgstr "Output cleanup by retention days."
 
 msgid "Auto MP4 conversion and source FLV retention are configured in Global Settings → Recording & Storage."
 msgstr "Auto MP4 conversion and source FLV retention are configured in Global Settings → Recording & Storage."
+
+msgid "Live danmu"
+msgstr "Live danmu"
+
+msgid "Danmu source"
+msgstr "Danmu source"
+
+msgid "All rooms"
+msgstr "All rooms"
+
+msgid "Danmu delay"
+msgstr "Danmu delay"
+
+msgid "Delay danmu to match the video, which usually trails the chat"
+msgstr "Delay danmu to match the video, which usually trails the chat"
+
+msgid "Joins often make up most messages, so they are folded by default"
+msgstr "Joins often make up most messages, so they are folded by default"
+
+msgid "Hide joins"
+msgstr "Hide joins"
+
+msgid "Show joins"
+msgstr "Show joins"
+
+msgid "Waiting for danmu to catch up…"
+msgstr "Waiting for danmu to catch up…"
+
+msgid "Waiting for danmu… (stream offline or connecting)"
+msgstr "Waiting for danmu… (stream offline or connecting)"
+
+msgid "Back to latest"
+msgstr "Back to latest"
+
+msgid "coins"
+msgstr "coins"
+
+msgid "Added to monitoring"
+msgstr "Added to monitoring"
+
+msgid "Failed to update monitoring"
+msgstr "Failed to update monitoring"
+
+msgid "Removed from monitoring"
+msgstr "Removed from monitoring"
+
+msgid "Recording requested"
+msgstr "Recording requested"
+
+msgid "Failed to start recording"
+msgstr "Failed to start recording"
+
+msgid "No active recording for this streamer"
+msgstr "No active recording for this streamer"
+
+msgid "Recording stopped"
+msgstr "Recording stopped"
+
+msgid "Failed to stop recording"
+msgstr "Failed to stop recording"
+
+msgid "Stop recording"
+msgstr "Stop recording"
+
+msgid "Start recording"
+msgstr "Start recording"
+
+msgid "Unmonitor"
+msgstr "Unmonitor"
+
+msgid "Add to monitoring"
+msgstr "Add to monitoring"
+
+msgctxt "danmu delay"
+msgid "Live"
+msgstr "Live"
+
+msgctxt "preview action"
+msgid "Recording"
+msgstr "Recording"

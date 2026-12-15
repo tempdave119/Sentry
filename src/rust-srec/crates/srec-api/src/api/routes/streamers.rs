@@ -89,6 +89,7 @@ pub fn router() -> Router<AppState> {
         .route("/{id}", put(update_streamer))
         .route("/{id}", delete(delete_streamer))
         .route("/{id}/clear-error", post(clear_error))
+        .route("/{id}/record", post(start_streamer_recording))
         .route("/{id}/priority", patch(update_priority))
         .route("/{id}/check-history", get(get_check_history))
         .route("/{id}/trace", get(get_input_trace))
@@ -972,6 +973,34 @@ pub async fn clear_error(
         .ok_or_else(|| ApiError::internal("Failed to retrieve streamer after clearing error"))?;
 
     Ok(Json(streamer_response(&state, &metadata).await?))
+}
+
+/// Ask the monitor to probe this streamer immediately and start recording when it is live.
+#[utoipa::path(
+    post,
+    path = "/api/streamers/{id}/record",
+    tag = "streamers",
+    params(("id" = String, Path, description = "Streamer ID")),
+    responses(
+        (status = 202, description = "Immediate check requested; recording starts when the streamer is live"),
+        (status = 404, description = "Streamer not found", body = crate::api::error::ApiErrorResponse),
+        (status = 409, description = "Streamer is not monitored", body = crate::api::error::ApiErrorResponse)
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn start_streamer_recording(
+    State(state): State<StreamerRouteState>,
+    ApiPath(id): ApiPath<String>,
+) -> ApiResult<StatusCode> {
+    let metadata = live_streamer(&state.streamer_manager, &id)?;
+    if metadata.state == StreamerState::Disabled {
+        return Err(ApiError::conflict("Streamer is not monitored"));
+    }
+    if !state.actor_registry.has_actor(&id) {
+        return Err(ApiError::conflict("Streamer monitor is not running"));
+    }
+    state.actor_registry.check_now(&id);
+    Ok(StatusCode::ACCEPTED)
 }
 
 #[utoipa::path(

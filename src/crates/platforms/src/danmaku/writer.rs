@@ -266,6 +266,10 @@ pub fn message_type_to_bilibili_type(msg_type: &DanmuType) -> u8 {
         DanmuType::UserJoin => 1,     // User join = scroll
         DanmuType::Follow => 1,       // Follow = scroll
         DanmuType::Subscription => 5, // Subscription = top fixed
+        DanmuType::Like => 1,         // Like = scroll
+        DanmuType::Stats => 4,        // Room stats = bottom fixed
+        DanmuType::FansClub => 5,     // Fan club = top fixed (prominent)
+        DanmuType::RoomInfo => 4,     // Room notice = bottom fixed
         DanmuType::Other => 1,        // Other = scroll
     }
 }
@@ -280,6 +284,10 @@ pub fn message_type_to_int(msg_type: &DanmuType) -> u8 {
         DanmuType::UserJoin => 5,
         DanmuType::Follow => 6,
         DanmuType::Subscription => 7,
+        DanmuType::Like => 8,
+        DanmuType::Stats => 9,
+        DanmuType::FansClub => 10,
+        DanmuType::RoomInfo => 11,
         DanmuType::Other => 0,
     }
 }

@@ -32,6 +32,7 @@ import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import { cn } from '@/lib/utils';
 import { usePlayerPlayback } from './use-player-playback';
+import { LiveDanmuStream } from './live-danmu-bridge';
 import { PlayerDanmu } from './player-danmu';
 import {
   playbackPresetMessages,
@@ -75,6 +76,8 @@ export interface PlayerCardProps {
   danmuUrl?: string;
   /** A live source's chat, drawn over the video as it arrives. */
   liveDanmuHandle?: string | null;
+  /** Key grouping this player's live danmu in the preview store; defaults to the handle. */
+  liveDanmuKey?: string;
 }
 
 type SettingsTab = 'stream' | 'playback';
@@ -122,6 +125,7 @@ export function PlayerCard({
   mediaFileSizeBytes,
   danmuUrl,
   liveDanmuHandle,
+  liveDanmuKey,
 }: PlayerCardProps) {
   const { i18n } = useLingui();
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>('auto');
@@ -529,8 +533,15 @@ export function PlayerCard({
           player={player}
           url={danmuUrl}
           liveHandle={liveDanmuHandle}
-          onLiveExpired={renewLiveDanmu}
+          liveKey={liveDanmuKey ?? liveDanmuHandle ?? undefined}
         />
+        {liveDanmuHandle && (liveDanmuKey ?? liveDanmuHandle) && (
+          <LiveDanmuStream
+            handle={liveDanmuHandle}
+            previewKey={liveDanmuKey ?? liveDanmuHandle}
+            onExpired={renewLiveDanmu}
+          />
+        )}
         {detailsOpen && !error && (
           <div
             role="region"

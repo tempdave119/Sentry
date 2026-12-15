@@ -89,6 +89,7 @@ pub struct MessageResponse {
         (name = "config", description = "Configuration management endpoints"),
         (name = "sessions", description = "Recording session endpoints"),
         (name = "templates", description = "Template configuration endpoints"),
+        (name = "downloads", description = "Recording download control endpoints"),
         (name = "pipeline", description = "Pipeline job management endpoints"),
         (name = "filters", description = "Streamer filter management endpoints"),
         (name = "parse", description = "URL parsing and stream detection endpoints"),
@@ -105,6 +106,8 @@ pub struct MessageResponse {
     ),
     paths(
         crate::api::routes::downloads::request_manual_split,
+        crate::api::routes::downloads::stop_download,
+        crate::api::routes::downloads::stop_streamer_downloads,
         // Direct download endpoints
         crate::api::routes::direct_downloads::create_direct_download,
         crate::api::routes::direct_downloads::create_direct_downloads_batch,
@@ -139,6 +142,7 @@ pub struct MessageResponse {
         crate::api::routes::streamers::update_streamer,
         crate::api::routes::streamers::delete_streamer,
         crate::api::routes::streamers::clear_error,
+        crate::api::routes::streamers::start_streamer_recording,
         crate::api::routes::streamers::update_priority,
         crate::api::routes::streamers::extract_metadata,
         crate::api::routes::streamers::get_check_history,
@@ -322,6 +326,7 @@ pub struct MessageResponse {
             PaginatedResponse<SessionResponse>,
             crate::api::routes::sessions::BatchDeleteRequest,
             crate::api::routes::sessions::BatchDeleteResponse,
+            crate::api::routes::downloads::StopStreamerResponse,
             // Template schemas
             CreateTemplateRequest,
             crate::api::routes::templates::CloneTemplateRequest,

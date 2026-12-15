@@ -18948,3 +18948,83 @@ msgstr "按保留天数自动清理录制输出。"
 
 msgid "Auto MP4 conversion and source FLV retention are configured in Global Settings → Recording & Storage."
 msgstr "自动转 MP4 与源 FLV 保留策略在「全局设置 → 录制与存储」中统一配置。"
+
+msgid "Live danmu"
+msgstr "实时弹幕"
+
+msgid "Danmu source"
+msgstr "弹幕来源"
+
+msgid "All rooms"
+msgstr "全部房间"
+
+msgid "Danmu delay"
+msgstr "画面延迟"
+
+msgid "Delay danmu to match the video, which usually trails the chat"
+msgstr "把弹幕延后显示，抵消直播画面相对弹幕的滞后"
+
+msgid "Joins often make up most messages, so they are folded by default"
+msgstr "进场消息通常占大多数，默认折叠"
+
+msgid "Hide joins"
+msgstr "隐藏进场"
+
+msgid "Show joins"
+msgstr "显示进场"
+
+msgid "Waiting for danmu to catch up…"
+msgstr "等待弹幕追上画面…"
+
+msgid "Waiting for danmu… (stream offline or connecting)"
+msgstr "等待弹幕…（直播间未开播或正在连接）"
+
+msgid "Back to latest"
+msgstr "回到最新"
+
+msgid "coins"
+msgstr "抖币"
+
+msgid "Added to monitoring"
+msgstr "已加入监控"
+
+msgid "Failed to update monitoring"
+msgstr "更新监控失败"
+
+msgid "Removed from monitoring"
+msgstr "已移出监控"
+
+msgid "Recording requested"
+msgstr "已请求开始录制"
+
+msgid "Failed to start recording"
+msgstr "开始录制失败"
+
+msgid "No active recording for this streamer"
+msgstr "该主播当前没有进行中的录制"
+
+msgid "Recording stopped"
+msgstr "已停止录制"
+
+msgid "Failed to stop recording"
+msgstr "停止录制失败"
+
+msgid "Stop recording"
+msgstr "停止录制"
+
+msgid "Start recording"
+msgstr "开始录制"
+
+msgid "Unmonitor"
+msgstr "移出监控"
+
+msgid "Add to monitoring"
+msgstr "加入监控"
+
+msgctxt "danmu delay"
+msgid "Live"
+msgstr "实时"
+
+msgctxt "preview action"
+msgid "Recording"
+msgstr "录制中"

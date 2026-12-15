@@ -1,16 +1,18 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { PlayerCard } from '../player-card';
-import type { PlayerDanmu } from '../player-danmu';
+import type { LiveDanmuStream } from '../live-danmu-bridge';
 import { usePlayerPlayback } from '../use-player-playback';
 import { renderWithProviders } from '@/test/render';
 
 vi.mock('../use-player-playback', () => ({ usePlayerPlayback: vi.fn() }));
-let danmuProps: React.ComponentProps<typeof PlayerDanmu> | undefined;
-vi.mock('../player-danmu', () => ({
-  PlayerDanmu: (props: React.ComponentProps<typeof PlayerDanmu>) => {
-    danmuProps = props;
+vi.mock('../player-danmu', () => ({ PlayerDanmu: () => null }));
+let streamProps: React.ComponentProps<typeof LiveDanmuStream> | undefined;
+vi.mock('../live-danmu-bridge', () => ({
+  LiveDanmuStream: (props: React.ComponentProps<typeof LiveDanmuStream>) => {
+    streamProps = props;
     return null;
   },
+  LiveOverlayFeed: () => null,
 }));
 const hook = vi.mocked(usePlayerPlayback);
 const reload = vi.fn();
@@ -105,17 +107,17 @@ it('renews for expired live chat at most once a minute, never beside another ren
   );
   fireEvent.click(screen.getByRole('button', { name: 'Player settings' }));
   fireEvent.click(screen.getByRole('button', { name: 'Refresh stream URL' }));
-  act(() => danmuProps?.onLiveExpired?.());
+  act(() => streamProps?.onExpired?.());
   expect(refresh).toHaveBeenCalledOnce();
   await act(async () => finish());
 
   // The renewal rebuilt the player with a new handle that failed at once.
   view.rerender(player({ onRefreshSource: refresh, liveDanmuHandle: 'h2' }));
-  act(() => danmuProps?.onLiveExpired?.());
+  act(() => streamProps?.onExpired?.());
   expect(refresh).toHaveBeenCalledOnce();
 
   const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
-  act(() => danmuProps?.onLiveExpired?.());
+  act(() => streamProps?.onExpired?.());
   expect(refresh).toHaveBeenCalledTimes(2);
   clock.mockRestore();
 });

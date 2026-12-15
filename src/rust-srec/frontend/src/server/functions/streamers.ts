@@ -204,3 +204,21 @@ export const getStreamerCheckHistory = createServerFn({ method: 'GET' })
     );
     return StreamerCheckHistoryResponseSchema.parse(json);
   });
+
+export const stopStreamerRecording = createServerFn({ method: 'POST' })
+  .validator(validateWith(PathIdSchema))
+  .handler(async ({ data: streamerId }) => {
+    const json = await fetchBackend(
+      backendPath`/downloads/streamer/${streamerId}/stop`,
+      { method: 'POST' },
+    );
+    return z.object({ stopped: z.number() }).parse(json);
+  });
+
+export const startStreamerRecording = createServerFn({ method: 'POST' })
+  .validator(validateWith(PathIdSchema))
+  .handler(async ({ data: streamerId }) => {
+    await fetchBackend(backendPath`/streamers/${streamerId}/record`, {
+      method: 'POST',
+    });
+  });

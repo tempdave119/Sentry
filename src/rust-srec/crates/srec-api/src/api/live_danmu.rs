@@ -140,19 +140,36 @@ pub(crate) async fn refuse(mut socket: WebSocket, refusal: Refusal) {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum ItemKind {
-    Chat,
-    Superchat,
+/// Stable token the preview and overlay UIs branch on.
+pub(crate) fn message_type_token(message_type: DanmuType) -> &'static str {
+    match message_type {
+        DanmuType::Chat => "chat",
+        DanmuType::Gift => "gift",
+        DanmuType::SuperChat => "super_chat",
+        DanmuType::System => "system",
+        DanmuType::UserJoin => "user_join",
+        DanmuType::Follow => "follow",
+        DanmuType::Subscription => "subscription",
+        DanmuType::Like => "like",
+        DanmuType::Stats => "stats",
+        DanmuType::FansClub => "fans_club",
+        DanmuType::RoomInfo => "room_info",
+        DanmuType::Other => "other",
+    }
 }
 
 #[derive(Debug, Serialize)]
 struct LiveItem {
-    text: String,
+    #[serde(rename = "type")]
+    message_type: &'static str,
+    user_id: String,
+    username: String,
+    content: String,
     color: Option<u32>,
-    kind: ItemKind,
-    user: String,
+    timestamp_ms: i64,
+    gift_name: String,
+    gift_count: u64,
+    gift_price: u64,
 }
 
 #[derive(Serialize)]
@@ -162,25 +179,42 @@ enum Frame<'a> {
 }
 
 /// Queue `message` for the next batch, dropping the oldest item when full.
-/// Only chat and super chats with text are shown.
 fn enqueue(pending: &mut VecDeque<LiveItem>, message: &DanmuMessage) {
-    let kind = match message.message_type {
-        DanmuType::Chat => ItemKind::Chat,
-        DanmuType::SuperChat => ItemKind::Superchat,
-        _ => return,
-    };
-    let text = message.content.trim();
-    if text.is_empty() {
+    let content = message.content.trim();
+    if content.is_empty() {
         return;
     }
+    let (gift_name, gift_count, gift_price) =
+        if matches!(message.message_type, DanmuType::Gift | DanmuType::SuperChat) {
+            let meta = message.metadata.as_ref();
+            (
+                meta.and_then(|m| m.get("gift_name"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string(),
+                meta.and_then(|m| m.get("gift_count"))
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0),
+                meta.and_then(|m| m.get("price"))
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0),
+            )
+        } else {
+            (String::new(), 0, 0)
+        };
     if pending.len() >= MAX_BATCH_ITEMS {
         pending.pop_front();
     }
     pending.push_back(LiveItem {
-        text: text.to_owned(),
+        message_type: message_type_token(message.message_type),
+        user_id: message.user_id.clone(),
+        username: message.username.clone(),
+        content: content.to_owned(),
         color: message.rgb_color(),
-        kind,
-        user: message.username.clone(),
+        timestamp_ms: message.timestamp.as_millisecond(),
+        gift_name,
+        gift_count,
+        gift_price,
     });
 }
 
@@ -363,23 +397,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn batches_keep_the_newest_chat_and_super_chats_only() {
+    fn batches_keep_the_newest_items_of_every_type() {
         let mut pending = VecDeque::new();
         enqueue(
             &mut pending,
-            &DanmuMessage::gift("g", "u", "Giver", "rocket", 1),
+            &DanmuMessage::gift("g", "u", "Giver", "rocket", 1)
+                .with_metadata("price", serde_json::json!(10)),
         );
         enqueue(&mut pending, &DanmuMessage::chat("e", "u", "User", "   "));
         enqueue(
             &mut pending,
-            &DanmuMessage::super_chat("s", "u", "Patron", " thanks ", 30).with_color("#FF8800"),
+            &DanmuMessage::typed(DanmuType::Like, "l", "u", "Liker", "点赞 x1"),
+        );
+        enqueue(
+            &mut pending,
+            &DanmuMessage::super_chat("s", "u", "Patron", " thanks ", 30)
+                .with_metadata("gift_count", serde_json::json!(1))
+                .with_color("#FF8800"),
         );
         for index in 0..MAX_BATCH_ITEMS {
             let chat = DanmuMessage::chat("c", "u", "", format!("chat {index}"));
             enqueue(&mut pending, &chat.with_color("not a colour"));
         }
         assert_eq!(pending.len(), MAX_BATCH_ITEMS);
-        assert_eq!(pending[0].text, "chat 0", "the oldest item was dropped");
+        assert_eq!(pending[0].content, "chat 0", "the oldest item was dropped");
         assert_eq!(pending[0].color, None);
 
         let mut pending = VecDeque::new();
@@ -387,12 +428,35 @@ mod tests {
             &mut pending,
             &DanmuMessage::super_chat("s", "u", "Patron", " thanks ", 30).with_color("#FF8800"),
         );
-        let items: Vec<_> = pending.into_iter().collect();
-        assert_eq!(
-            serde_json::to_value(Frame::Batch { items: &items }).unwrap(),
-            serde_json::json!({"type": "batch", "items": [
-                {"text": "thanks", "color": 0xFF8800, "kind": "superchat", "user": "Patron"},
-            ]})
+        enqueue(
+            &mut pending,
+            &DanmuMessage::gift("g", "u2", "Giver", "rocket", 2)
+                .with_metadata("price", serde_json::json!(10)),
         );
+        let items: Vec<_> = pending.into_iter().collect();
+        let json = serde_json::to_value(Frame::Batch { items: &items }).unwrap();
+        assert_eq!(json["type"], "batch");
+        assert_eq!(json["items"][0]["type"], "super_chat");
+        assert_eq!(json["items"][0]["content"], "thanks");
+        assert_eq!(json["items"][0]["username"], "Patron");
+        assert_eq!(json["items"][0]["color"], 0xFF8800);
+        assert_eq!(json["items"][0]["gift_price"], 30);
+        assert_eq!(json["items"][1]["type"], "gift");
+        assert_eq!(json["items"][1]["gift_name"], "rocket");
+        assert_eq!(json["items"][1]["gift_count"], 2);
+        assert_eq!(json["items"][1]["gift_price"], 10);
+    }
+
+    #[test]
+    fn message_type_tokens_are_stable() {
+        assert_eq!(message_type_token(DanmuType::Chat), "chat");
+        assert_eq!(message_type_token(DanmuType::Gift), "gift");
+        assert_eq!(message_type_token(DanmuType::SuperChat), "super_chat");
+        assert_eq!(message_type_token(DanmuType::UserJoin), "user_join");
+        assert_eq!(message_type_token(DanmuType::Follow), "follow");
+        assert_eq!(message_type_token(DanmuType::Like), "like");
+        assert_eq!(message_type_token(DanmuType::Stats), "stats");
+        assert_eq!(message_type_token(DanmuType::FansClub), "fans_club");
+        assert_eq!(message_type_token(DanmuType::RoomInfo), "room_info");
     }
 }

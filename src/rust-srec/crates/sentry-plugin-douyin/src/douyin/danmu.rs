@@ -26,7 +26,7 @@ use sentry_platform_api::danmaku::websocket::{
     BoundedIdSet, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
     MAX_DECOMPRESSED_FRAME_BYTES, WebSocketDanmuProvider, read_bounded, ws_headers_origin_ua,
 };
-use sentry_platform_api::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
+use sentry_platform_api::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage, DanmuType};
 use sentry_platform_api::extractor::default::{DEFAULT_UA, default_client};
 use sentry_platform_api::extractor::utils::{
     capture_group_1_owned, has_cookie, merge_cookie_headers,
@@ -447,71 +447,413 @@ impl DouyinDanmuProtocol {
         Ok((frame, Some(response)))
     }
 
+    /// Common message ID and `create_time` from a protobuf `Common`.
+    fn extract_common_info(common: Option<&proto::Common>) -> (String, u64) {
+        match common {
+            Some(common) => (common.msg_id.to_string(), common.create_time),
+            None => (String::new(), 0),
+        }
+    }
+
+    /// Event time (seconds) or `common.create_time` (milliseconds) as a timestamp;
+    /// falls back to now when both are zero.
+    fn message_timestamp(event_time_secs: u64, common_time_ms: u64) -> jiff::Timestamp {
+        let millis = if event_time_secs != 0 {
+            Some(event_time_secs.saturating_mul(1000))
+        } else if common_time_ms != 0 {
+            Some(common_time_ms)
+        } else {
+            None
+        };
+        millis
+            .and_then(|t| i64::try_from(t).ok())
+            .and_then(|t| jiff::Timestamp::from_millisecond(t).ok())
+            .unwrap_or_else(jiff::Timestamp::now)
+    }
+
+    /// Gift display name and price; the message's own fields win, with
+    /// `礼物#<id>` as the name fallback. Source labels are recorded in the
+    /// metadata so mapping coverage can be measured later.
+    fn resolve_gift(
+        message_name: Option<&str>,
+        gift_id: u64,
+        message_diamond: u64,
+    ) -> (String, u64, &'static str, &'static str) {
+        let (name, name_source) = match message_name.map(str::trim) {
+            Some(name) if !name.is_empty() => (name.to_string(), "message"),
+            _ => (format!("礼物#{gift_id}"), "id-fallback"),
+        };
+        let (price, price_source) = if message_diamond > 0 {
+            (message_diamond, "message")
+        } else {
+            (0, "unknown")
+        };
+        (name, price, name_source, price_source)
+    }
+
+    /// Gift text: `名称 x数量 (价格抖币)`; the price suffix is omitted when unknown.
+    fn gift_content(name: &str, count: u64, price: u64) -> String {
+        if price > 0 {
+            format!("{name} x{count} ({price}抖币)")
+        } else {
+            format!("{name} x{count}")
+        }
+    }
+
     /// Parses a list of messages from a `Response` into danmu items.
+    ///
+    /// Each message type decodes in its own helper so this frame stays small:
+    /// the generated protobuf structs are large, and keeping several in one
+    /// frame overflows small stacks in debug builds.
     fn parse_response_messages(&mut self, messages_list: &[proto::Message]) -> Vec<DanmuItem> {
         let mut parsed = Vec::new();
+        // 收到的消息类型分布：未识别或解码失败的消息静默丢弃时，靠它区分
+        // "平台没下发"和"我们没解析"。仅 debug 级输出。
+        let mut method_counts: HashMap<&str, u32> = HashMap::new();
+        let mut unhandled_counts: HashMap<&str, u32> = HashMap::new();
+
         for message in messages_list {
             if message.msg_id != 0 && !self.seen.insert(message.msg_id) {
                 continue;
             }
-            match message.method.as_str() {
-                "WebcastChatMessage" => {
-                    if let Ok(chat_msg) = proto::ChatMessage::decode(message.payload.as_ref()) {
-                        let (user_id, username) = match chat_msg.user {
-                            Some(user) => (user.id.to_string(), user.nickname),
-                            None => (String::new(), String::new()),
-                        };
-                        let (msg_id, create_time) = match chat_msg.common {
-                            Some(common) => (common.msg_id.to_string(), common.create_time),
-                            None => (String::new(), 0),
-                        };
-
-                        // Extract color from rtf_content_v2 or rtf_content, fallback to white.
-                        let color = chat_msg
-                            .rtf_content_v2
-                            .and_then(|c| c.default_format)
-                            .map(|f| f.color)
-                            .filter(|c| !c.is_empty())
-                            .or_else(|| {
-                                chat_msg
-                                    .rtf_content
-                                    .and_then(|c| c.default_format)
-                                    .map(|f| f.color)
-                                    .filter(|c| !c.is_empty())
-                            })
-                            .unwrap_or_else(|| "#FFFFFF".to_string());
-
-                        // Timestamp: event_time > common.create_time > current time.
-                        let timestamp = Some(chat_msg.event_time.saturating_mul(1000))
-                            .filter(|&t| t != 0)
-                            .or_else(|| Some(create_time).filter(|&t| t != 0))
-                            .and_then(|t| i64::try_from(t).ok())
-                            .and_then(|t| jiff::Timestamp::from_millisecond(t).ok())
-                            .unwrap_or_else(jiff::Timestamp::now);
-
-                        let danmu = DanmuMessage::chat(msg_id, user_id, username, chat_msg.content)
-                            .with_timestamp(timestamp)
-                            .with_color(color);
-                        parsed.push(DanmuItem::Message(danmu));
-                    }
+            let method = message.method.as_str();
+            *method_counts.entry(method).or_insert(0) += 1;
+            let payload = message.payload.as_ref();
+            let item = match method {
+                "WebcastChatMessage" => Self::parse_chat_message(payload),
+                "WebcastControlMessage" => Self::parse_control_message(payload),
+                "WebcastLikeMessage" => Self::parse_like_message(payload),
+                "WebcastMemberMessage" => Self::parse_member_message(payload),
+                "WebcastSocialMessage" => Self::parse_social_message(payload),
+                "WebcastRoomUserSeqMessage" => Self::parse_room_user_seq_message(payload),
+                "WebcastRoomStatsMessage" => Self::parse_room_stats_message(payload),
+                "WebcastFansclubMessage" => Self::parse_fansclub_message(payload),
+                "WebcastRoomMessage" => Self::parse_room_message(payload),
+                "WebcastGiftMessage" => Self::parse_gift_message(payload),
+                "WebcastLightGiftMessage" => Self::parse_light_gift_message(payload),
+                other => {
+                    *unhandled_counts.entry(other).or_insert(0) += 1;
+                    None
                 }
-                "WebcastControlMessage" => {
-                    if let Ok(control_msg) = proto::ControlMessage::decode(message.payload.as_ref())
-                        // Douyin: treat only action == 3 as a stream-closed signal.
-                        && control_msg.action == 3
-                    {
-                        let tips = control_msg.tips.trim();
-                        let tips = (!tips.is_empty()).then(|| tips.to_owned());
-                        parsed.push(DanmuItem::Control(DanmuControlEvent::StreamClosed {
-                            message: tips,
-                            action: Some(control_msg.action),
-                        }));
-                    }
-                }
-                _ => {}
+            };
+            if let Some(item) = item {
+                parsed.push(item);
             }
         }
+
+        if tracing::enabled!(tracing::Level::DEBUG) {
+            let unhandled_total: u32 = unhandled_counts.values().sum();
+            debug!(
+                total = messages_list.len(),
+                parsed = parsed.len(),
+                unhandled = unhandled_total,
+                methods = ?method_counts,
+                unhandled_methods = ?unhandled_counts,
+                "douyin danmu batch"
+            );
+        }
+
         parsed
+    }
+
+    #[inline(never)]
+    fn parse_chat_message(payload: &[u8]) -> Option<DanmuItem> {
+        let chat_msg = proto::ChatMessage::decode(payload).ok()?;
+        let (user_id, username) = match chat_msg.user {
+            Some(user) => (user.id.to_string(), user.nickname),
+            None => (String::new(), String::new()),
+        };
+        let (msg_id, create_time) = Self::extract_common_info(chat_msg.common.as_ref());
+
+        // Extract color from rtf_content_v2 or rtf_content, fallback to white.
+        let color = chat_msg
+            .rtf_content_v2
+            .and_then(|c| c.default_format)
+            .map(|f| f.color)
+            .filter(|c| !c.is_empty())
+            .or_else(|| {
+                chat_msg
+                    .rtf_content
+                    .and_then(|c| c.default_format)
+                    .map(|f| f.color)
+                    .filter(|c| !c.is_empty())
+            })
+            .unwrap_or_else(|| "#FFFFFF".to_string());
+
+        // Timestamp: event_time > common.create_time > current time.
+        let timestamp = Self::message_timestamp(chat_msg.event_time, create_time);
+        let danmu = DanmuMessage::chat(msg_id, user_id, username, chat_msg.content)
+            .with_timestamp(timestamp)
+            .with_color(color);
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_control_message(payload: &[u8]) -> Option<DanmuItem> {
+        let control_msg = proto::ControlMessage::decode(payload).ok()?;
+        // Douyin: treat only action == 3 as a stream-closed signal.
+        if control_msg.action != 3 {
+            return None;
+        }
+        let tips = control_msg.tips.trim();
+        let tips = (!tips.is_empty()).then(|| tips.to_owned());
+        Some(DanmuItem::Control(DanmuControlEvent::StreamClosed {
+            message: tips,
+            action: Some(control_msg.action),
+        }))
+    }
+
+    #[inline(never)]
+    fn parse_like_message(payload: &[u8]) -> Option<DanmuItem> {
+        let like = proto::LikeMessage::decode(payload).ok()?;
+        let user = like.user.as_ref();
+        let (msg_id, create_time) = Self::extract_common_info(like.common.as_ref());
+        let danmu = DanmuMessage::typed(
+            DanmuType::Like,
+            msg_id,
+            user.map(|u| u.id.to_string()).unwrap_or_default(),
+            user.map(|u| u.nickname.clone()).unwrap_or_default(),
+            format!("点赞 x{}", like.count.max(1)),
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("like_count", serde_json::json!(like.count))
+        .with_metadata("like_total", serde_json::json!(like.total));
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_member_message(payload: &[u8]) -> Option<DanmuItem> {
+        let member = proto::MemberMessage::decode(payload).ok()?;
+        let user = member.user.as_ref();
+        let (msg_id, create_time) = Self::extract_common_info(member.common.as_ref());
+        let content = if member.action_description.trim().is_empty() {
+            "进入直播间".to_string()
+        } else {
+            member.action_description.clone()
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::UserJoin,
+            msg_id,
+            user.map(|u| u.id.to_string()).unwrap_or_default(),
+            user.map(|u| u.nickname.clone()).unwrap_or_default(),
+            content,
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("member_count", serde_json::json!(member.member_count))
+        .with_metadata("enter_type", serde_json::json!(member.enter_type));
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_social_message(payload: &[u8]) -> Option<DanmuItem> {
+        let social = proto::SocialMessage::decode(payload).ok()?;
+        let user = social.user.as_ref();
+        let (msg_id, create_time) = Self::extract_common_info(social.common.as_ref());
+        let danmu = DanmuMessage::typed(
+            DanmuType::Follow,
+            msg_id,
+            user.map(|u| u.id.to_string()).unwrap_or_default(),
+            user.map(|u| u.nickname.clone()).unwrap_or_default(),
+            "关注了主播",
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("follow_count", serde_json::json!(social.follow_count));
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_room_user_seq_message(payload: &[u8]) -> Option<DanmuItem> {
+        let seq = proto::RoomUserSeqMessage::decode(payload).ok()?;
+        let (msg_id, create_time) = Self::extract_common_info(seq.common.as_ref());
+        let content = if seq.total_user_str.trim().is_empty() {
+            format!("在线 {} 人", seq.total_user)
+        } else {
+            format!("在线 {}", seq.total_user_str.trim())
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::Stats,
+            msg_id,
+            String::new(),
+            String::new(),
+            content,
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("total_user", serde_json::json!(seq.total_user))
+        .with_metadata("popularity", serde_json::json!(seq.popularity))
+        .with_metadata(
+            "online_user_for_anchor",
+            serde_json::json!(seq.online_user_for_anchor),
+        )
+        .with_metadata(
+            "total_pv_for_anchor",
+            serde_json::json!(seq.total_pv_for_anchor),
+        );
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_room_stats_message(payload: &[u8]) -> Option<DanmuItem> {
+        let stats = proto::RoomStatsMessage::decode(payload).ok()?;
+        if stats.is_hidden {
+            return None;
+        }
+        let (msg_id, create_time) = Self::extract_common_info(stats.common.as_ref());
+        let content = [
+            stats.display_long.as_str(),
+            stats.display_middle.as_str(),
+            stats.display_short.as_str(),
+        ]
+        .into_iter()
+        .find(|s| !s.trim().is_empty())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+        let content = if content.is_empty() {
+            format!("房间统计 {}", stats.display_value)
+        } else {
+            content
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::Stats,
+            msg_id,
+            String::new(),
+            String::new(),
+            content,
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("room_stats", serde_json::json!(true))
+        .with_metadata("display_value", serde_json::json!(stats.display_value))
+        .with_metadata("total", serde_json::json!(stats.total))
+        .with_metadata("display_type", serde_json::json!(stats.display_type));
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_fansclub_message(payload: &[u8]) -> Option<DanmuItem> {
+        let fansclub = proto::FansclubMessage::decode(payload).ok()?;
+        let user = fansclub.user.as_ref();
+        let (msg_id, create_time) = Self::extract_common_info(fansclub.common.as_ref());
+        let content = if fansclub.content.trim().is_empty() {
+            "粉丝团消息".to_string()
+        } else {
+            fansclub.content.clone()
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::FansClub,
+            msg_id,
+            user.map(|u| u.id.to_string()).unwrap_or_default(),
+            user.map(|u| u.nickname.clone()).unwrap_or_default(),
+            content,
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("action", serde_json::json!(fansclub.action))
+        .with_metadata("left_diamond", serde_json::json!(fansclub.left_diamond));
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_room_message(payload: &[u8]) -> Option<DanmuItem> {
+        let room = proto::RoomMessage::decode(payload).ok()?;
+        let (msg_id, create_time) = Self::extract_common_info(room.common.as_ref());
+        let content = if room.content.trim().is_empty() {
+            "直播间公告".to_string()
+        } else {
+            room.content.clone()
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::RoomInfo,
+            msg_id,
+            String::new(),
+            String::new(),
+            content,
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata(
+            "room_message_type",
+            serde_json::json!(room.room_message_type),
+        );
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_gift_message(payload: &[u8]) -> Option<DanmuItem> {
+        let gift_msg = proto::GiftMessage::decode(payload).ok()?;
+        let user = gift_msg.user.as_ref();
+        let (msg_id, create_time) = Self::extract_common_info(gift_msg.common.as_ref());
+        let gift = gift_msg.gift.as_ref();
+        let gift_id = gift.map(|g| g.id).unwrap_or(gift_msg.gift_id);
+        let (gift_name, diamond, name_source, price_source) = Self::resolve_gift(
+            gift.map(|g| g.name.as_str()),
+            gift_id,
+            gift.map(|g| g.diamond_count.max(0) as u64).unwrap_or(0),
+        );
+        let count = if gift_msg.count > 0 {
+            gift_msg.count
+        } else {
+            gift_msg.repeat_count.max(1)
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::Gift,
+            msg_id,
+            user.map(|u| u.id.to_string()).unwrap_or_default(),
+            user.map(|u| u.nickname.clone()).unwrap_or_default(),
+            Self::gift_content(&gift_name, count, diamond),
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("gift_id", serde_json::json!(gift_id))
+        // Key names shared with the XML writer's gift_to_xml.
+        .with_metadata("gift_name", serde_json::json!(gift_name))
+        .with_metadata("gift_count", serde_json::json!(count))
+        .with_metadata("price", serde_json::json!(diamond))
+        .with_metadata("diamond_count", serde_json::json!(diamond))
+        .with_metadata("name_source", serde_json::json!(name_source))
+        .with_metadata("price_source", serde_json::json!(price_source));
+        Some(DanmuItem::Message(danmu))
+    }
+
+    #[inline(never)]
+    fn parse_light_gift_message(payload: &[u8]) -> Option<DanmuItem> {
+        let light = proto::LightGiftMessage::decode(payload).ok()?;
+        let (msg_id, create_time) = Self::extract_common_info(light.common.as_ref());
+        let info = light.gift_info.as_ref();
+        let struct_info = light.gift_struct.as_ref();
+        let gift_id = info
+            .map(|i| i.gift_id)
+            .filter(|&id| id != 0)
+            .or_else(|| struct_info.map(|g| g.id))
+            .unwrap_or_default();
+        let message_diamond = info
+            .map(|i| i.diamond_count)
+            .filter(|&count| count > 0)
+            .or_else(|| struct_info.map(|g| g.diamond_count.max(0) as u64))
+            .unwrap_or_default();
+        let (gift_name, diamond, name_source, price_source) = Self::resolve_gift(
+            struct_info.map(|g| g.name.as_str()),
+            gift_id,
+            message_diamond,
+        );
+        let count = if light.count > 0 {
+            light.count
+        } else {
+            light.repeat_count.max(1)
+        };
+        let danmu = DanmuMessage::typed(
+            DanmuType::Gift,
+            msg_id,
+            String::new(),
+            String::new(),
+            Self::gift_content(&gift_name, count, diamond),
+        )
+        .with_timestamp(Self::message_timestamp(0, create_time))
+        .with_metadata("gift_id", serde_json::json!(gift_id))
+        .with_metadata("gift_name", serde_json::json!(gift_name))
+        .with_metadata("gift_count", serde_json::json!(count))
+        .with_metadata("price", serde_json::json!(diamond))
+        .with_metadata("diamond_count", serde_json::json!(diamond))
+        .with_metadata("name_source", serde_json::json!(name_source))
+        .with_metadata("price_source", serde_json::json!(price_source))
+        .with_metadata("sender_unknown", serde_json::json!(true));
+        Some(DanmuItem::Message(danmu))
     }
 }
 
@@ -680,6 +1022,7 @@ mod tests {
 
     use flate2::{Compression, write::GzEncoder};
 
+    use crate::douyin::douyin_proto::webcast::data as proto_data;
     use crate::test_support::{Reply, serve_in_order};
 
     use super::*;
@@ -1067,5 +1410,167 @@ mod tests {
             frame_count > 0,
             "Should have received at least one binary frame"
         );
+    }
+    #[test]
+    fn parses_every_supported_message_type_with_metadata() {
+        // Generated Douyin messages are large; construct them on a wide stack.
+        std::thread::Builder::new()
+            .stack_size(64 * 1024 * 1024)
+            .spawn(|| {
+                let mut protocol = DouyinDanmuProtocol::default();
+                let common = |msg_id: u64| {
+                    Some(proto::Common {
+                        msg_id,
+                        create_time: 1_700_000_000_000,
+                        ..Default::default()
+                    })
+                };
+                let user = |id: u64, name: &str| {
+                    Some(proto_data::User {
+                        id,
+                        nickname: name.to_string(),
+                        ..Default::default()
+                    })
+                };
+                let envelope = |method: &str, msg_id: u64, payload: Vec<u8>| proto::Message {
+                    method: method.to_string(),
+                    payload,
+                    msg_id,
+                    ..Default::default()
+                };
+
+                let like = proto::LikeMessage {
+                    common: common(1),
+                    count: 3,
+                    total: 9,
+                    user: user(10, "liker"),
+                    ..Default::default()
+                };
+                let member = proto::MemberMessage {
+                    common: common(2),
+                    user: user(11, "joiner"),
+                    action_description: "来了".to_string(),
+                    member_count: 7,
+                    ..Default::default()
+                };
+                let social = proto::SocialMessage {
+                    common: common(3),
+                    user: user(12, "follower"),
+                    follow_count: 5,
+                    ..Default::default()
+                };
+                let seq = proto::RoomUserSeqMessage {
+                    common: common(4),
+                    total_user: 2686,
+                    total_user_str: "2686".to_string(),
+                    popularity: 99,
+                    ..Default::default()
+                };
+                let fansclub = proto::FansclubMessage {
+                    common: common(5),
+                    user: user(13, "clubber"),
+                    content: "升级粉丝团".to_string(),
+                    action: 2,
+                    left_diamond: 3,
+                    ..Default::default()
+                };
+                let room = proto::RoomMessage {
+                    common: common(6),
+                    content: "公告".to_string(),
+                    room_message_type: 1,
+                    ..Default::default()
+                };
+                let gift = proto::GiftMessage {
+                    common: common(7),
+                    user: user(14, "giver"),
+                    count: 2,
+                    gift: Some(proto_data::GiftStruct {
+                        id: 99,
+                        name: "小心心".to_string(),
+                        diamond_count: 5,
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                };
+                let light_gift = proto::LightGiftMessage {
+                    common: common(8),
+                    count: 1,
+                    gift_struct: Some(proto_data::GiftStruct {
+                        id: 123,
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                };
+                let hidden_stats = proto::RoomStatsMessage {
+                    common: common(9),
+                    is_hidden: true,
+                    ..Default::default()
+                };
+                let messages = vec![
+                    envelope("WebcastLikeMessage", 1, like.encode_to_vec()),
+                    envelope("WebcastMemberMessage", 2, member.encode_to_vec()),
+                    envelope("WebcastSocialMessage", 3, social.encode_to_vec()),
+                    envelope("WebcastRoomUserSeqMessage", 4, seq.encode_to_vec()),
+                    envelope("WebcastFansclubMessage", 5, fansclub.encode_to_vec()),
+                    envelope("WebcastRoomMessage", 6, room.encode_to_vec()),
+                    envelope("WebcastGiftMessage", 7, gift.encode_to_vec()),
+                    envelope("WebcastLightGiftMessage", 8, light_gift.encode_to_vec()),
+                    envelope("WebcastRoomStatsMessage", 9, hidden_stats.encode_to_vec()),
+                ];
+                let items = protocol.parse_response_messages(&messages);
+                let messages: Vec<DanmuMessage> = items
+                    .into_iter()
+                    .filter_map(|item| match item {
+                        DanmuItem::Message(message) => Some(message),
+                        DanmuItem::Control(_) => None,
+                    })
+                    .collect();
+
+                let types: Vec<DanmuType> = messages.iter().map(|m| m.message_type).collect();
+                assert_eq!(
+                    types,
+                    vec![
+                        DanmuType::Like,
+                        DanmuType::UserJoin,
+                        DanmuType::Follow,
+                        DanmuType::Stats,
+                        DanmuType::FansClub,
+                        DanmuType::RoomInfo,
+                        DanmuType::Gift,
+                        DanmuType::Gift,
+                    ]
+                );
+
+                assert_eq!(messages[0].username, "liker");
+                assert_eq!(messages[0].content, "点赞 x3");
+                assert_eq!(messages[0].metadata.as_ref().unwrap()["like_total"], 9);
+                assert_eq!(messages[0].timestamp.as_millisecond(), 1_700_000_000_000);
+
+                assert_eq!(messages[1].content, "来了");
+                assert_eq!(messages[2].content, "关注了主播");
+                assert_eq!(messages[3].content, "在线 2686");
+                assert_eq!(messages[4].content, "升级粉丝团");
+                assert_eq!(messages[5].content, "公告");
+
+                let gift = &messages[6];
+                assert_eq!(gift.content, "小心心 x2 (5抖币)");
+                let meta = gift.metadata.as_ref().unwrap();
+                assert_eq!(meta["gift_name"], "小心心");
+                assert_eq!(meta["gift_count"], 2);
+                assert_eq!(meta["price"], 5);
+                assert_eq!(meta["name_source"], "message");
+
+                let light = &messages[7];
+                assert_eq!(light.content, "礼物#123 x1");
+                assert_eq!(light.username, "");
+                let meta = light.metadata.as_ref().unwrap();
+                assert_eq!(meta["gift_name"], "礼物#123");
+                assert_eq!(meta["name_source"], "id-fallback");
+                assert_eq!(meta["price_source"], "unknown");
+                assert_eq!(meta["sender_unknown"], true);
+            })
+            .expect("spawn test thread")
+            .join()
+            .expect("test thread panicked");
     }
 }
