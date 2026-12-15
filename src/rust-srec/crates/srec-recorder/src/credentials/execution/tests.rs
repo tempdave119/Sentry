@@ -2397,3 +2397,78 @@ async fn anonymous_fallback_success_does_not_reset_unavailable_notification_thro
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn media_cookies_omits_account_cookies_when_provider_disables_forwarding() {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        let pool = srec_sqlite::init_pool_with_size("sqlite::memory:", 1)
+            .await
+            .unwrap();
+        srec_sqlite::run_migrations(&pool).await.unwrap();
+        let repository = Arc::new(CredentialProfileRepository::new(pool.clone(), pool.clone()));
+        let providers = Arc::new(
+            CredentialProviderRegistry::new()
+                .with_platform_providers()
+                .with_admission(crate::credentials::test_support::unthrottled_admission()),
+        );
+        // Built-in provider policy must match srec-core's platform_account_policy
+        // so sqlite session-binding commits stay aligned with runtime fallbacks.
+        for platform in ["bigo", "bilibili", "douyu", "soop", "twitch", "weibo"] {
+            assert_eq!(
+                providers.provider(platform).accounts_optional(),
+                srec_core::domain::credential::platform_account_policy(platform).accounts_optional,
+                "accounts_optional mismatch for {platform}"
+            );
+        }
+        let service = CredentialExecutionService::new(repository.clone(), providers);
+        let bigo_profile = repository
+            .create(
+                "platform-bigo",
+                "Bigo",
+                true,
+                &CredentialMaterial {
+                    cookies: "uniqid=abc; tid=xyz".into(),
+                    refresh_token: None,
+                    access_token: None,
+                    reauth_config: None,
+                },
+                &srec_core::domain::proxy::ProxyRoute::Inherit,
+            )
+            .await
+            .unwrap();
+        let bigo_policy = ResolvedCredentialPolicy::new(
+            "platform-bigo".into(),
+            CredentialOwner::Platform {
+                platform_id: "platform-bigo".into(),
+            },
+            CredentialSelection::Fixed {
+                credential_id: bigo_profile.id.clone(),
+            },
+        )
+        .unwrap();
+
+        let executed = service
+            .execute(
+                &bigo_policy,
+                None,
+                false,
+                OperationDeadline::new(Duration::from_secs(5)),
+                direct(),
+                |snapshot| async move {
+                    Ok(Extracted {
+                        preserve_health: false,
+                        value: snapshot.material.cookies,
+                        session_cookies: None,
+                    })
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(executed.value, "uniqid=abc; tid=xyz");
+        assert!(!executed.snapshot.forward_cookies_to_media);
+        assert_eq!(executed.snapshot.media_cookies(std::iter::empty()), "");
+        assert_eq!(executed.snapshot.media_cookies(["cdn=edge"]), "cdn=edge");
+    })
+    .await
+    .unwrap();
+}

@@ -324,7 +324,7 @@ impl From<RecorderError> for ApiError {
                 "Recorder feedback capacity is busy; retry recording admission",
             ),
             RecorderError::Extractor(error) => {
-                use sentry_platform_api::extractor::error::ExtractorError;
+                use platforms_parser::extractor::error::ExtractorError;
                 match error {
                     ExtractorError::Authentication { .. } => ApiError::new(
                         StatusCode::UNPROCESSABLE_ENTITY,
@@ -534,6 +534,27 @@ impl From<crate::api::playback_context::PlaybackError> for ApiError {
     }
 }
 
+impl From<crate::api::routes::clouddrive2::ConnectRefusal> for ApiError {
+    fn from(refusal: crate::api::routes::clouddrive2::ConnectRefusal) -> Self {
+        use crate::api::routes::clouddrive2::ConnectRefusal;
+        // Not 401: clients read that as their own session having expired.
+        let (status, code) = match refusal {
+            ConnectRefusal::Unreachable { .. } => {
+                (StatusCode::BAD_GATEWAY, "CLOUDDRIVE2_UNREACHABLE")
+            }
+            ConnectRefusal::TokenRejected { .. } => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "CLOUDDRIVE2_TOKEN_REJECTED",
+            ),
+        };
+        let error = ApiError::new(status, code, refusal.to_string());
+        match refusal.reason() {
+            Some(reason) => error.with_details(serde_json::json!({ "reason": reason })),
+            None => error,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -588,6 +609,9 @@ mod tests {
             include_str!("routes/stream_proxy/upstream.rs"),
             include_str!("routes/stream_proxy/hls.rs"),
             include_str!("routes/stream_proxy/managed.rs"),
+            include_str!("routes/baidupcs.rs"),
+            include_str!("routes/aliyunpan.rs"),
+            include_str!("routes/clouddrive2.rs"),
             include_str!("routes/ffmpeg.rs"),
         ];
         for source in routes {

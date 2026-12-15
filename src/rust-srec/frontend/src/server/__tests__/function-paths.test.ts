@@ -12,10 +12,10 @@ import { updateStreamer } from '../functions/streamers';
 
 const fetchBackendMock = vi.hoisted(() => vi.fn());
 
-// The server functions are exercised through the test shim, which runs the
+// The server functions are exercised through the desktop shim, which runs the
 // validator and handler in-process instead of over the TanStack Start RPC.
 vi.mock('@/server/createServerFn', async () => ({
-  createServerFn: (await import('@/test/create-server-fn')).createServerFn,
+  createServerFn: (await import('../createServerFn.desktop')).createServerFn,
 }));
 
 vi.mock('../api', async () => ({

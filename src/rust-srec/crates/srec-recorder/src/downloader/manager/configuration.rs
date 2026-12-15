@@ -211,10 +211,10 @@ impl DownloadManager {
                     let base = self
                         .load_engine_config_or_default::<MesioEngineConfig>(target_id)
                         .await?;
-                    Arc::new(MesioEngine::with_config(Self::apply_override(
-                        base,
-                        override_config,
-                    )?))
+                    Arc::new(
+                        MesioEngine::with_config(Self::apply_override(base, override_config)?)
+                            .with_native_flv_opener(self.bigo_native_opener()),
+                    )
                 }
             };
 
@@ -255,9 +255,13 @@ impl DownloadManager {
                                 )?)
                                 .await,
                             ),
-                            EngineType::Mesio => Arc::new(MesioEngine::with_config(
-                                parse_engine_config("mesio", &config.config)?,
-                            )),
+                            EngineType::Mesio => Arc::new(
+                                MesioEngine::with_config(parse_engine_config(
+                                    "mesio",
+                                    &config.config,
+                                )?)
+                                .with_native_flv_opener(self.bigo_native_opener()),
+                            ),
                         };
                         return Ok((engine, engine_type, key));
                     }

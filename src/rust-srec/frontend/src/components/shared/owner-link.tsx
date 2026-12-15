@@ -60,15 +60,25 @@ export function OwnerLink({
       );
     case 'platform':
       return (
-        <span className={NAME_LINK} title={title}>
+        <Link
+          to="/config/platforms/$platformId"
+          params={{ platformId: owner.id }}
+          className={NAME_LINK}
+          title={title}
+        >
           {content}
-        </span>
+        </Link>
       );
     case 'template':
       return (
-        <span className={NAME_LINK} title={title}>
+        <Link
+          to="/config/templates/$templateId"
+          params={{ templateId: owner.id }}
+          className={NAME_LINK}
+          title={title}
+        >
           {content}
-        </span>
+        </Link>
       );
     case 'streamer':
       return (

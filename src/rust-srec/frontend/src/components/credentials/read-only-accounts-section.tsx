@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Trans } from '@lingui/react/macro';
 import { platformAccountsQueryOptions } from '@/api/credential-profiles';
 import { AccountListEmpty } from './account-list';
@@ -22,13 +23,29 @@ export function ReadOnlyAccountsSection({
   return (
     <ListPanel
       title={<Trans>Accounts</Trans>}
-      description={<Trans>Accounts belong to the platform.</Trans>}
+      description={
+        <>
+          <Trans>
+            Accounts belong to the platform. Add, edit or log in to them in the
+            platform settings.
+          </Trans>{' '}
+          <Link
+            to="/config/platforms/$platformId"
+            params={{ platformId }}
+            className="font-medium text-foreground/80 underline underline-offset-2 hover:text-foreground"
+          >
+            <Trans>Open platform settings</Trans>
+          </Link>
+        </>
+      }
     >
       {selection}
       <ListPanelRows
         query={accounts}
         empty={
-          <AccountListEmpty help={<Trans>No accounts available.</Trans>} />
+          <AccountListEmpty
+            help={<Trans>Add them in the platform settings.</Trans>}
+          />
         }
         renderRow={(detail) => (
           <AccountRow key={detail.profile.id} detail={detail} />

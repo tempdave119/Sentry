@@ -1,4 +1,4 @@
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use parking_lot::RwLock;
 use regex::Regex;
@@ -8,6 +8,13 @@ use super::batch_status::BatchStatusProbe;
 use super::error::ExtractorError;
 use super::platform_extractor::PlatformExtractor;
 use super::streamlink_extractor::StreamlinkExtractor;
+use crate::danmaku::DanmuProxy;
+use crate::extractor::platforms::bigo::native::{RoomLookup, Route};
+use crate::extractor::platforms::{
+    self, acfun::Acfun, bigo::Bigo, bilibili::Bilibili, douyin::Douyin, douyu::Douyu, huya::Huya,
+    pandatv::PandaTV, picarto::Picarto, redbook::RedBook, soop::Soop, tiktok::TikTok,
+    twitcasting::Twitcasting, twitch::Twitch, weibo::Weibo,
+};
 use crate::media::PlatformMetadata;
 use crate::proxy::ProxyTarget;
 
@@ -55,6 +62,10 @@ impl std::fmt::Display for ExtractorSelection {
     }
 }
 
+static REDBOOK_PROFILE_URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?i:(?:https?://)?(?:www\.)?(?:xiaohongshu|rednote)\.com)/user/profile/").unwrap()
+});
+
 /// Builds a platform's extractor from the stream URL, HTTP client, cookies and platform extras.
 #[doc(hidden)]
 pub type ExtractorConstructor =
@@ -70,9 +81,49 @@ struct PlatformEntry {
     batch_probe: Option<&'static dyn BatchStatusProbe>,
 }
 
-// Built-in platforms are provided by Sentry platform plugins; this legacy
-// factory only holds dynamically registered test platforms.
-static PLATFORMS: &[PlatformEntry] = &[];
+/// One `name: REGEX => constructor` entry per platform, with `; batch: PROBE` for a platform
+/// that has a batch status probe.
+macro_rules! platform_registry {
+    (@batch_probe) => { None };
+    (@batch_probe $probe:path) => { Some(&$probe as &'static dyn BatchStatusProbe) };
+    ( $( $name:literal: $regex:path => $builder:path $(; batch: $probe:path)? ),+ $(,)? ) => {
+        &[
+            $(
+                PlatformEntry {
+                    name: $name,
+                    regex: &$regex,
+                    constructor: |url, client, cookies, extras| {
+                        Box::new($builder(url, client, cookies, extras))
+                            as Box<dyn PlatformExtractor>
+                    },
+                    batch_probe: platform_registry!(@batch_probe $($probe)?),
+                },
+            )+
+        ]
+    };
+}
+
+// The first matching entry wins. The Bilibili and Acfun regexes are unanchored, so they also match
+// another platform's URL that embeds a link of theirs (in a query string, say); the platforms whose
+// URLs can carry one are listed before them so such a URL keeps its own platform and extractor.
+static PLATFORMS: &[PlatformEntry] = platform_registry![
+    "Huya": platforms::huya::URL_REGEX => Huya::new,
+    "Douyin": platforms::douyin::URL_REGEX => Douyin::new,
+    "Douyu": platforms::douyu::URL_REGEX => Douyu::new,
+    "PandaTV": platforms::pandatv::URL_REGEX => PandaTV::new,
+    "Weibo": platforms::weibo::URL_REGEX => Weibo::new,
+    "Twitch": platforms::twitch::URL_REGEX => Twitch::new;
+        batch: platforms::twitch::BATCH_PROBE,
+    "RedBook": platforms::redbook::URL_REGEX => RedBook::new,
+    "Bilibili": platforms::bilibili::URL_REGEX => Bilibili::new;
+        batch: platforms::bilibili::BATCH_PROBE,
+    "Picarto": platforms::picarto::URL_REGEX => Picarto::new,
+    "TikTok": platforms::tiktok::URL_REGEX => TikTok::new,
+    "Twitcasting": platforms::twitcasting::URL_REGEX => Twitcasting::new,
+    "Acfun": platforms::acfun::URL_REGEX => Acfun::new,
+    "SOOP": platforms::soop::URL_REGEX => Soop::new,
+    "Bigo": platforms::bigo::URL_REGEX => Bigo::new,
+];
 
 struct RegisteredPlatform {
     name: &'static str,
@@ -172,6 +223,14 @@ pub fn batch_probe_for_url(url: &str) -> Option<&'static dyn BatchStatusProbe> {
 pub struct ExtractorFactory {
     client: Client,
     proxy: ProxyTarget,
+    /// How Bigo's native connections reach BIGO, when the caller gave a
+    /// tunnel.
+    native_route: Option<Route>,
+    /// Shared Linkd session reused for Bigo room lookups when attached.
+    bigo_lookup: Option<Arc<dyn RoomLookup>>,
+    /// Whether the caller can natively decrypt platform-managed DRM streams
+    /// (e.g. Mesio CENC recording with a dynamic `KeyProvider`).
+    drm_recording: bool,
     /// Fresh verified platform identity metadata for the URL being extracted.
     platform_metadata: Option<PlatformMetadata>,
 }
@@ -181,6 +240,9 @@ impl ExtractorFactory {
         Self {
             client,
             proxy: ProxyTarget::System,
+            native_route: None,
+            bigo_lookup: None,
+            drm_recording: false,
             platform_metadata: None,
         }
     }
@@ -190,6 +252,29 @@ impl ExtractorFactory {
     /// one the environment decides, as it does for a client without a proxy.
     pub fn with_proxy(mut self, proxy: ProxyTarget) -> Self {
         self.proxy = proxy;
+        self
+    }
+
+    /// The tunnel raw TCP connections take on the client's route (`None`
+    /// connects directly). Bigo offers its native stream, which only the
+    /// mesio engine records, and looks rooms up only when given one.
+    pub fn with_tunnel(mut self, tunnel: Option<DanmuProxy>) -> Self {
+        self.native_route = Some(Route::new(self.client.clone(), tunnel));
+        self
+    }
+
+    /// Reuses an existing signed-in Linkd session (such as the live
+    /// notification listener) for Bigo native room lookups on matching routes.
+    pub fn with_bigo_lookup(mut self, lookup: Arc<dyn RoomLookup>) -> Self {
+        self.bigo_lookup = Some(lookup);
+        self
+    }
+
+    /// Advertise that the caller can record platform-managed DRM streams
+    /// natively (disabled by default so browser playback / parse callers do
+    /// not receive encrypted streams they cannot decrypt).
+    pub fn with_drm_recording(mut self, enabled: bool) -> Self {
+        self.drm_recording = enabled;
         self
     }
 
@@ -220,15 +305,45 @@ impl ExtractorFactory {
         extras: Option<serde_json::Value>,
         selection: ExtractorSelection,
     ) -> Result<Box<dyn PlatformExtractor>, ExtractorError> {
+        // Checked before the RedBook guard below: that guard steers users toward share links for
+        // the native RedBook extractor, which is moot once streamlink is doing the extraction.
         if selection == ExtractorSelection::Streamlink {
             return self.streamlink(url, cookies, extras);
         }
 
-        if let Some(PlatformMatch { constructor, .. }) = find_platform(url) {
-            let mut extractor = constructor(url.to_string(), self.client.clone(), cookies, extras);
+        if let Some(PlatformMatch {
+            name, constructor, ..
+        }) = find_platform(url)
+        {
+            let mut extractor = if name == "Bigo"
+                && let Some(route) = &self.native_route
+            {
+                let mut route = route.clone();
+                if let Some(lookup) = &self.bigo_lookup {
+                    route = route.with_lookup(lookup.clone());
+                }
+                Box::new(
+                    Bigo::new(url.to_string(), self.client.clone(), cookies, extras)
+                        .with_native_route(route),
+                ) as Box<dyn PlatformExtractor>
+            } else if name == "Bilibili" && self.drm_recording {
+                Box::new(
+                    Bilibili::new(url.to_string(), self.client.clone(), cookies, extras)
+                        .with_drm_recording(true),
+                ) as Box<dyn PlatformExtractor>
+            } else {
+                constructor(url.to_string(), self.client.clone(), cookies, extras)
+            };
             extractor.set_proxy(self.proxy.clone());
             extractor.set_platform_metadata(self.platform_metadata.clone());
             return Ok(extractor);
+        }
+
+        if REDBOOK_PROFILE_URL_REGEX.is_match(url) {
+            return Err(ExtractorError::ValidationError(
+                "RedBook profile URLs require Premium; use xhslink.com share links or livestream URLs"
+                    .to_string(),
+            ));
         }
 
         // Automatic fallback: try Streamlink for anything not covered by built-in extractors.
@@ -241,6 +356,39 @@ impl ExtractorFactory {
 mod tests {
     use super::*;
     use crate::extractor::default::default_client;
+
+    #[test]
+    fn profile_urls_fail_before_streamlink_fallback() {
+        let factory = ExtractorFactory::new(default_client());
+        for url in [
+            "https://www.xiaohongshu.com/user/profile/6260c44f0000000010006079",
+            "HTTPS://WWW.XIAOHONGSHU.COM/user/profile/6260c44f0000000010006079",
+            "https://www.rednote.com/user/profile/6260c44f0000000010006079",
+        ] {
+            let err = factory
+                .create_extractor(url, None, None, ExtractorSelection::Auto)
+                .err()
+                .expect("expected error");
+
+            assert!(matches!(err, ExtractorError::ValidationError(_)), "{url}");
+        }
+    }
+
+    /// A URL a built-in platform claims must still go to that platform under `Auto`.
+    #[test]
+    fn auto_prefers_the_builtin_platform() {
+        let factory = ExtractorFactory::new(default_client());
+        let extractor = factory
+            .create_extractor(
+                "https://www.twitch.tv/someone",
+                None,
+                None,
+                ExtractorSelection::Auto,
+            )
+            .expect("twitch is a built-in platform");
+
+        assert_eq!(extractor.get_extractor().platform_name, "Twitch");
+    }
 
     /// Forcing streamlink bypasses the registry, which is the whole point of the setting: it is
     /// the only recourse when a native extractor breaks upstream.
@@ -255,7 +403,7 @@ mod tests {
         let factory = ExtractorFactory::new(default_client());
         let extractor = factory
             .create_extractor(
-                "https://live.douyin.com/123456",
+                "https://www.twitch.tv/someone",
                 None,
                 None,
                 ExtractorSelection::Streamlink,
@@ -301,7 +449,8 @@ mod tests {
 
         let constructor: ExtractorConstructor =
             |url, client, _, _| Box::new(Registered(Extractor::new("RegistryTest", url, client)));
-        let regex = Regex::new(r"^https://registry-test\.invalid/").unwrap();
+        // Also claims Twitch URLs, which must stay with the built-in Twitch platform.
+        let regex = Regex::new(r"^https://(?:registry-test\.invalid|www\.twitch\.tv)/").unwrap();
         register_platform("RegistryTest", regex, constructor, None).unwrap();
 
         let room = "https://registry-test.invalid/room";
@@ -325,8 +474,13 @@ mod tests {
             Some(&"abc".to_owned())
         );
 
+        assert_eq!(
+            platform_name_for_url("https://www.twitch.tv/someone"),
+            Some("Twitch")
+        );
+
         let other = Regex::new(r"^https://other\.invalid/").unwrap();
-        for name in ["registrytest", "REGISTRYTEST"] {
+        for name in ["registrytest", "SOOP", "soop"] {
             assert_eq!(
                 register_platform(name, other.clone(), constructor, None),
                 Err(DuplicatePlatformName(name))

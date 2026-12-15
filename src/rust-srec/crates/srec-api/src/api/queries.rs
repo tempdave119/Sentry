@@ -9,12 +9,17 @@
 mod jobs;
 mod notifications;
 mod outputs;
+mod presets;
 mod sessions;
 
 use sqlx::SqlitePool;
 
 pub use jobs::JobFilters;
 pub use outputs::{MediaOutputTypeSummary, OutputFilters};
+pub use presets::{
+    JobPresetFilters, PipelinePresetFilters, PipelineRecipeFilters, PipelineScopeKind,
+    StoredPipeline,
+};
 pub use sessions::SessionFilters;
 
 /// Read-pool query facade shared by REST routes and MCP tools.

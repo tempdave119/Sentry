@@ -25,6 +25,7 @@ use crate::downloader::{
     DownloadCoordinationReceiver, DownloadManager, DownloadManagerEvent, DownloadProgressEvent,
     DownloadStopCause, RecorderDownloadFeedback, RecorderFeedbackPermit,
 };
+use crate::monitor::BigoCheckTrigger;
 use crate::recorder::actor::effects::{
     close_danmu_segment, delete_discarded_files, deliver_pipeline_notification, start_danmu_segment,
 };
@@ -2614,5 +2615,11 @@ impl PostPublicationListener for ActorRegistry {
             return;
         }
         let _ = self.reconcile_tx.send(ReconcileCommand::Batch(changes));
+    }
+}
+
+impl BigoCheckTrigger for ActorRegistry {
+    fn request_check(&self, streamer_id: &str) {
+        self.check_now(streamer_id);
     }
 }

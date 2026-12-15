@@ -153,8 +153,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { name: 'theme-color', content: '#0ea5e9' },
-      { title: 'Sentry' },
+      { name: 'theme-color', content: '#e44d26' },
+      { title: 'Rust-Srec' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
@@ -214,8 +214,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        <link rel="icon" type="image/svg+xml" href="/sentry.svg"></link>
-        <link rel="apple-touch-icon" href="/sentry-128.png"></link>
+        <link rel="icon" type="image/svg+xml" href="/stream-rec.svg"></link>
+        <link rel="apple-touch-icon" href="/stream-rec-128.png"></link>
         <HeadContent />
       </head>
       <body className="bg-background text-foreground" suppressHydrationWarning>
@@ -232,10 +232,10 @@ function AppLoadingScreen() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6">
-        <img src="/sentry-color.svg" alt="" className="h-16 w-16" />
+        <img src="/stream-rec-color.svg" alt="" className="h-16 w-16" />
 
         <div className="text-center">
-          <div className="text-2xl font-semibold tracking-tight">Sentry</div>
+          <div className="text-2xl font-semibold tracking-tight">Rust-Srec</div>
           {/* Not run through the catalog: on desktop this can render while the locale is
               active with an empty catalog, which would show a message id. */}
           <div className="mt-1 text-sm text-muted-foreground">

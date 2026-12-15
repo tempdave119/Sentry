@@ -74,7 +74,7 @@ pub fn parse_bool_from_extras(extras: Option<&Value>, key: &str, default: bool) 
 }
 
 /// Returns whether a `Cookie` header contains a non-empty value for `name`.
-pub fn has_cookie(input: &str, name: &str) -> bool {
+pub(crate) fn has_cookie(input: &str, name: &str) -> bool {
     input.split(';').any(|part| {
         part.split_once('=')
             .is_some_and(|(k, v)| k.trim() == name && !v.trim().is_empty())

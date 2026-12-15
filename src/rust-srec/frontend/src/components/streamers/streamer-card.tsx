@@ -7,10 +7,14 @@ import { useShallow } from 'zustand/react/shallow';
 import { ProgressIndicator } from './progress-indicator';
 import { StatusBadge } from './card/stream-status-badge';
 import { useStreamerStatus } from './card/use-streamer-status';
+import { MonitoringMethodBadge } from './card/monitoring-method-badge';
 import { StreamActionsMenu } from './card/stream-actions-menu';
+import { LosslessCutBadge } from './card/lossless-cut-action';
 import { StreamAvatarInfo } from './card/stream-avatar-info';
 import { useDownloadStore } from '@/store/downloads';
+import { useUploadStore } from '@/store/uploads';
 import { Check } from 'lucide-react';
+import { UploadIndicator } from './card/upload-indicator';
 import {
   hasStrongRecoverySignal,
   monitoringState,
@@ -51,6 +55,12 @@ export const StreamerCard = memo(
     // store on DownloadStarted/terminal events.
     const queuedEntry = useDownloadStore(
       useShallow((state) => state.getQueuedForStreamer(streamer.id)),
+    );
+
+    // Live upload jobs for this streamer, pushed over the WS into the
+    // uploads store (separate from the downloads store; see store/uploads.ts).
+    const hasActiveUploads = useUploadStore(
+      (state) => state.getActiveUploadsByStreamer(streamer.id).length > 0,
     );
 
     const hydrated = useHydrated();
@@ -119,10 +129,16 @@ export const StreamerCard = memo(
           >
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <StatusBadge status={status} />
+              <MonitoringMethodBadge streamer={streamer} />
+              {activeDownloadId !== undefined && (
+                <LosslessCutBadge downloadId={activeDownloadId} />
+              )}
+              {hasActiveUploads && <UploadIndicator streamerId={streamer.id} />}
             </div>
 
             {!selectionMode && (
               <StreamActionsMenu
+                downloadId={activeDownloadId}
                 streamer={streamer}
                 onDelete={onDelete}
                 onToggle={onToggle}

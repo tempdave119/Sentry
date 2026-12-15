@@ -212,13 +212,115 @@ async fn parse_validates_its_input_and_answers_privately() {
 }
 
 #[tokio::test]
-async fn ffmpeg_capabilities_block_read_only_and_report_local_binary() {
+async fn upload_tools_validate_requests_report_missing_binary_and_block_read_only() {
     let app = TestApp::start().await;
     let token = app.admin_token().await;
+
+    for body in [
+        json!({"bduss": "  "}),
+        json!({"cookies": "", "stoken": "only"}),
+    ] {
+        let refused = app.post("/api/tools/baidupcs/login", &token, &body).await;
+        refused.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    }
+    let status = app
+        .post(
+            "/api/tools/baidupcs/status",
+            &token,
+            &json!({"binary_path": "/nonexistent/BaiduPCS-Go"}),
+        )
+        .await
+        .ok();
+    assert_eq!(status["resolved_binary_path"], "/nonexistent/BaiduPCS-Go");
+    assert_eq!(status["binary_ok"], false);
+    assert_eq!(status["logged_in"], false);
+    assert_eq!(status["version"], Value::Null);
+    assert_eq!(status["has_stored_credentials"], false);
+    assert!(status["detail"].is_string(), "{status}");
+
+    app.post(
+        "/api/tools/aliyunpan/login/complete",
+        &token,
+        &json!({"session_id": "   "}),
+    )
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    app.post(
+        "/api/tools/aliyunpan/login/complete",
+        &token,
+        &json!({"session_id": "nonexistent-session"}),
+    )
+    .await
+    .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+
+    app.post(
+        "/api/tools/aliyunpan/login/cancel",
+        &token,
+        &json!({"session_id": "   "}),
+    )
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    let cancel_missing = app
+        .post(
+            "/api/tools/aliyunpan/login/cancel",
+            &token,
+            &json!({"session_id": "nonexistent-session"}),
+        )
+        .await
+        .ok();
+    assert_eq!(cancel_missing["cancelled"], false);
+
+    app.post(
+        "/api/tools/aliyunpan/drive",
+        &token,
+        &json!({"drive_id": "  "}),
+    )
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    let aliyun_status = app
+        .post(
+            "/api/tools/aliyunpan/status",
+            &token,
+            &json!({"binary_path": "/nonexistent/aliyunpan"}),
+        )
+        .await
+        .ok();
+    assert_eq!(
+        aliyun_status["resolved_binary_path"],
+        "/nonexistent/aliyunpan"
+    );
+    assert_eq!(aliyun_status["binary_ok"], false);
+    assert_eq!(aliyun_status["busy"], false);
+    assert_eq!(aliyun_status["logged_in"], false);
+    assert_eq!(aliyun_status["version"], Value::Null);
+    assert!(aliyun_status["detail"].is_string(), "{aliyun_status}");
+
+    // The tool routes run a local binary or reach CloudDrive2, so a
+    // read-only key may not call them.
     let read_only = app
         .create_api_key(&token, "Dashboard", "read_only")
         .await
         .raw;
+    for path in [
+        "/api/tools/baidupcs/status",
+        "/api/tools/baidupcs/login",
+        "/api/tools/aliyunpan/status",
+        "/api/tools/aliyunpan/login/start",
+        "/api/tools/clouddrive2/status",
+        "/api/tools/clouddrive2/connect",
+    ] {
+        let refused = app
+            .post(
+                path,
+                &read_only,
+                &json!({"binary_path": "/nonexistent/tool"}),
+            )
+            .await;
+        refused.assert_error(StatusCode::FORBIDDEN, "API_KEY_READ_ONLY");
+    }
 
     // FFmpeg capability discovery probes the local binary, so read-only keys
     // are refused while full-access callers receive and reuse the cached probe.

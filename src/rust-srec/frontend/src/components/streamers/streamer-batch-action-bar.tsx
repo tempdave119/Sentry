@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { Pause, Play, Trash2 } from 'lucide-react';
+import { Gauge, LayoutTemplate, Pause, Play, Trash2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 
-import type { BatchStreamerAction } from '@/api/schemas';
+import type { BatchStreamerAction, Template } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
 import { BatchActionBar } from '@/components/shared/batch-action-bar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import {
   Tooltip,
@@ -18,6 +26,7 @@ interface StreamerBatchActionBarProps {
   selectedCount: number;
   pageCount: number;
   allPageSelected: boolean;
+  templates: Template[];
   isPending: boolean;
   onSelectPage: () => void;
   onClearSelection: () => void;
@@ -29,6 +38,7 @@ export function StreamerBatchActionBar({
   selectedCount,
   pageCount,
   allPageSelected,
+  templates,
   isPending,
   onSelectPage,
   onClearSelection,
@@ -90,6 +100,85 @@ export function StreamerBatchActionBar({
           <Trans>Disable selected</Trans>
         </TooltipContent>
       </Tooltip>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={commandsDisabled}
+            aria-label={i18n._(msg`Assign template`)}
+            className="rounded-full"
+          >
+            <LayoutTemplate />
+            <span className="hidden sm:inline">
+              <Trans>Template</Trans>
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="max-h-72 w-56">
+          <DropdownMenuLabel>
+            <Trans>Assign template</Trans>
+          </DropdownMenuLabel>
+          <DropdownMenuItem
+            onClick={() =>
+              onAction({ type: 'set_template', template_id: null })
+            }
+          >
+            <Trans>No template assigned</Trans>
+          </DropdownMenuItem>
+          {templates.length > 0 && <DropdownMenuSeparator />}
+          {templates.map((template) => (
+            <DropdownMenuItem
+              key={template.id}
+              onClick={() =>
+                onAction({
+                  type: 'set_template',
+                  template_id: template.id,
+                })
+              }
+            >
+              <span className="truncate">{template.name}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={commandsDisabled}
+            aria-label={i18n._(msg`Set priority`)}
+            className="rounded-full"
+          >
+            <Gauge />
+            <span className="hidden sm:inline">
+              <Trans>Priority</Trans>
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="w-44">
+          <DropdownMenuLabel>
+            <Trans>Set priority</Trans>
+          </DropdownMenuLabel>
+          {(['HIGH', 'NORMAL', 'LOW'] as const).map((priority) => (
+            <DropdownMenuItem
+              key={priority}
+              onClick={() => onAction({ type: 'set_priority', priority })}
+            >
+              {priority === 'HIGH' ? (
+                <Trans>High</Trans>
+              ) : priority === 'NORMAL' ? (
+                <Trans>Normal</Trans>
+              ) : (
+                <Trans>Low</Trans>
+              )}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Tooltip>
         <TooltipTrigger asChild>

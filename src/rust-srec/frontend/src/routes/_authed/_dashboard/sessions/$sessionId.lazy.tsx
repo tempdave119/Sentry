@@ -13,7 +13,10 @@ import {
   getSessionDanmuStatistics,
   listSessionSegments,
 } from '@/server/functions/sessions';
-import { listPipelineOutputs } from '@/server/functions/pipeline';
+import {
+  listPipelines,
+  listPipelineOutputs,
+} from '@/server/functions/pipeline';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -45,9 +48,15 @@ import type { SessionSegment } from '@/api/schemas/session';
 import { SessionHeader } from '@/components/sessions/session-header';
 import { OverviewTab } from '@/components/sessions/overview-tab';
 import { RecordingsTab } from '@/components/sessions/recordings-tab';
+import { JobsTab } from '@/components/sessions/jobs-tab';
+import { SessionPipelineNotes } from '@/components/sessions/session-pipeline-notes';
 import { DanmuViewer } from '@/components/danmu/danmu-viewer';
 
-import { DetailLoadError } from '@/components/shared/detail-page';
+import { TimelineTab } from '@/components/sessions/timeline-tab';
+import {
+  AmbientBackground,
+  DetailLoadError,
+} from '@/components/shared/detail-page';
 
 export const Route = createLazyFileRoute(
   '/_authed/_dashboard/sessions/$sessionId',
@@ -210,6 +219,20 @@ function SessionDetailPage() {
     }
   }, [isSessionLive, session, sessionId, queryClient]);
 
+  const { data: dagsData, isLoading: isDagsLoading } = useQuery({
+    queryKey: queryKeys.pipeline.dags.list({ session_id: sessionId }),
+    queryFn: () => listPipelines({ data: { session_id: sessionId } }),
+    // Follows unfinished workflows closely. New ones keep appearing while the
+    // session records and after it ends (the session's final workflows start
+    // only once the others finish), so the list is also re-read slowly.
+    refetchInterval: (query) =>
+      query.state.data?.dags.some(
+        (dag) => dag.status === 'PENDING' || dag.status === 'PROCESSING',
+      )
+        ? 5_000
+        : 30_000,
+  });
+
   const outputs = outputsData ?? NO_OUTPUTS;
   const playingDanmu =
     playingOutput && playingOutput.format === 'VIDEO'
@@ -221,6 +244,7 @@ function SessionDetailPage() {
         user?.token?.access_token,
       ) || undefined
     : undefined;
+  const dags = dagsData?.dags || [];
   const segments = segmentsData ?? NO_SEGMENTS;
 
   const { i18n } = useLingui();
@@ -338,9 +362,12 @@ function SessionDetailPage() {
   }
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 pb-32 md:px-8 lg:px-10">
-      <div className="w-full">
+    <div className="relative min-h-screen bg-background overflow-hidden selection:bg-primary/20">
+      <AmbientBackground />
+
+      <div className="relative z-10 w-full px-4 py-6 pb-32 md:px-12 lg:px-16 xl:px-24">
         <SessionHeader session={session} />
+        <SessionPipelineNotes notes={session.pipeline_notes} />
 
         <Tabs defaultValue="overview" className="space-y-6 md:space-y-8">
           <div className="flex items-center justify-between -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto scrollbar-hide">
@@ -352,6 +379,19 @@ function SessionDetailPage() {
                 <Trans>Overview</Trans>
               </TabsTrigger>
               <TabsTrigger
+                value="timeline"
+                className="rounded-full px-4 md:px-6 h-8 md:h-9 transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm hover:text-foreground/80 gap-2"
+              >
+                <Trans>Timeline</Trans>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-1.5 h-5 text-[10px] min-w-5 justify-center bg-muted/50 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                >
+                  {(session.titles?.length ?? 0) +
+                    (session.events?.length ?? 0)}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger
                 value="recordings"
                 className="rounded-full px-4 md:px-6 h-8 md:h-9 transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm hover:text-foreground/80 gap-2"
               >
@@ -361,6 +401,18 @@ function SessionDetailPage() {
                   className="rounded-full px-1.5 h-5 text-[10px] min-w-5 justify-center bg-muted/50 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
                 >
                   {outputs.length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger
+                value="jobs"
+                className="rounded-full px-4 md:px-6 h-8 md:h-9 transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm hover:text-foreground/80 gap-2"
+              >
+                <Trans>Jobs</Trans>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-1.5 h-5 text-[10px] min-w-5 justify-center bg-muted/50 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                >
+                  {dags.length}
                 </Badge>
               </TabsTrigger>
             </TabsList>
@@ -386,6 +438,13 @@ function SessionDetailPage() {
           </TabsContent>
 
           <TabsContent
+            value="timeline"
+            className="mt-6 focus-visible:outline-none"
+          >
+            <TimelineTab session={session} />
+          </TabsContent>
+
+          <TabsContent
             value="recordings"
             className="mt-6 focus-visible:outline-none"
           >
@@ -400,6 +459,10 @@ function SessionDetailPage() {
                 isLocalDesktopBackend() ? handleOpenExternal : undefined
               }
             />
+          </TabsContent>
+
+          <TabsContent value="jobs" className="mt-6 focus-visible:outline-none">
+            <JobsTab isLoading={isDagsLoading} dags={dags} />
           </TabsContent>
         </Tabs>
       </div>

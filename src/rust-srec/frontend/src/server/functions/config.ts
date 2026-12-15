@@ -3,11 +3,14 @@ import { parseInput, validateWith } from '../validate';
 import { fetchBackend, LONG_BACKEND_TIMEOUT_MS } from '../api';
 import { backendPath, PathIdSchema } from '../backend-path';
 import {
+  paginated,
   GlobalConfigSchema,
   GlobalConfigWriteSchema,
   MonitoringCountOverrideSchema,
   MonitoringDelayOverrideSchema,
   PlatformConfigSchema,
+  TemplateSchema,
+  CreateTemplateRequestSchema,
 } from '../../api/schemas';
 import { z } from 'zod';
 import { CredentialSelectionSchema } from '@/api/schemas/credential-profiles';
@@ -134,6 +137,70 @@ export const updatePlatformConfig = createServerFn({ method: 'POST' })
       body: JSON.stringify(data),
     });
     return PlatformConfigSchema.parse(json);
+  });
+
+// --- Templates ---
+export const listTemplates = createServerFn({ method: 'GET' }).handler(
+  async () => {
+    const json = await fetchBackend('/templates');
+    return paginated(TemplateSchema).parse(json).items;
+  },
+);
+
+export const getTemplate = createServerFn({ method: 'GET' })
+  .validator(validateWith(PathIdSchema))
+  .handler(async ({ data: id }) => {
+    const json = await fetchBackend(backendPath`/templates/${id}`);
+    return TemplateSchema.parse(json);
+  });
+
+const TemplateWriteSchema = CreateTemplateRequestSchema.extend(
+  OVERRIDE_WRITE_FIELDS,
+);
+
+export const createTemplate = createServerFn({ method: 'POST' })
+  .validator(validateWith(TemplateWriteSchema))
+  .handler(async ({ data }) => {
+    const json = await fetchBackend('/templates', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return TemplateSchema.parse(json);
+  });
+
+export const updateTemplate = createServerFn({ method: 'POST' })
+  .validator(
+    (d: { id: string; data: z.input<typeof TemplateWriteSchema> }) => ({
+      id: parseInput(PathIdSchema, d.id),
+      data: parseInput(TemplateWriteSchema, d.data),
+    }),
+  )
+  .handler(async ({ data: { id, data } }) => {
+    const json = await fetchBackend(backendPath`/templates/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return TemplateSchema.parse(json);
+  });
+
+export const deleteTemplate = createServerFn({ method: 'POST' })
+  .validator(validateWith(PathIdSchema))
+  .handler(async ({ data: id }) => {
+    await fetchBackend(backendPath`/templates/${id}`, { method: 'DELETE' });
+  });
+
+export const cloneTemplate = createServerFn({ method: 'POST' })
+  .validator((d: { id: string; new_name: string }) => ({
+    id: parseInput(PathIdSchema, d.id),
+    new_name: parseInput(z.string().min(1), d.new_name),
+  }))
+  .handler(async ({ data }) => {
+    const { id, new_name } = data;
+    const json = await fetchBackend(backendPath`/templates/${id}/clone`, {
+      method: 'POST',
+      body: JSON.stringify({ new_name }),
+    });
+    return TemplateSchema.parse(json);
   });
 
 // --- Backup & Restore ---

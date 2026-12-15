@@ -236,6 +236,7 @@ pub(crate) fn build_api_runtime(
         proxies: container.proxies.clone(),
         credential_blocks: container.credential_blocks().clone(),
         unrecordable_rooms: container.unrecordable_rooms().clone(),
+        bigo_notifications: container.bigo_notifications.clone(),
         playback_contexts: Arc::new(PlaybackContextService::default()),
         extractor_runner: container.extractor_runner.clone(),
         danmu_taps: container.danmu_service.taps(),

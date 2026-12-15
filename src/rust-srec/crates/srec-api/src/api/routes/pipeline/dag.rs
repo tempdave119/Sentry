@@ -8,7 +8,9 @@ use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::api::models::PaginationParams;
 use crate::database::models::dag_progress_percent;
-use crate::database::models::job::{DagExecutionStatus, DagStepStatus, JobStatus, PipelineStep};
+use crate::database::models::job::{
+    DagExecutionStatus, DagPipelineDefinition, DagStepStatus, JobStatus, PipelineStep,
+};
 use crate::database::repositories::DagListFilter;
 use crate::pipeline::DagScheduler;
 
@@ -954,4 +956,55 @@ pub async fn list_processors(
             .map(ProcessorContractResponse::from)
             .collect(),
     )
+}
+
+/// Topologically sort DAG steps using Kahn's algorithm with integer indexing.
+/// O(V+E) time complexity, guaranteed to terminate.
+pub(super) fn topological_sort(dag: &DagPipelineDefinition) -> Vec<String> {
+    if dag.steps.is_empty() {
+        return Vec::new();
+    }
+
+    let n = dag.steps.len();
+
+    // Build id -> index map
+    let id_to_idx: HashMap<&str, usize> = dag
+        .steps
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.id.as_str(), i))
+        .collect();
+
+    // Build graph
+    let mut in_degree: Vec<usize> = vec![0; n];
+    let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); n];
+
+    for (i, step) in dag.steps.iter().enumerate() {
+        for dep in &step.depends_on {
+            if let Some(&dep_idx) = id_to_idx.get(dep.as_str()) {
+                dependents[dep_idx].push(i);
+                in_degree[i] += 1;
+            }
+        }
+    }
+
+    // Kahn's algorithm
+    let mut result: Vec<String> = Vec::with_capacity(n);
+    let mut queue: Vec<usize> = (0..n).filter(|&i| in_degree[i] == 0).collect();
+    let mut head = 0;
+
+    while head < queue.len() {
+        let node = queue[head];
+        head += 1;
+        result.push(dag.steps[node].id.clone());
+
+        for &dependent in &dependents[node] {
+            in_degree[dependent] -= 1;
+            if in_degree[dependent] == 0 {
+                queue.push(dependent);
+            }
+        }
+    }
+
+    result
 }

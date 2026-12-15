@@ -282,7 +282,7 @@ impl Processor<FlvData> for GopSortOperator {
             }
             FlvData::EndOfSequence(_) => {
                 // Flush the buffered GOP, then forward the marker so downstream close
-                // handlers (e.g. pipe-mode FLV strategies) see the segment boundary.
+                // handlers (e.g. mesio-cli pipe_flv_strategy) see the segment boundary.
                 self.flush_segment(output)?;
                 debug!("{} End of stream...", self.context.name);
                 output(input)?;

@@ -3,7 +3,8 @@
 use axum::{
     Json, Router,
     extract::{FromRef, State},
-    routing::{get, patch, put},
+    http::StatusCode,
+    routing::{get, patch, post, put},
 };
 use tracing::debug;
 
@@ -190,27 +191,9 @@ fn validate_global_config_request(request: &UpdateGlobalConfigRequest) -> ApiRes
     }
     typed_fields!(is_string, "a string";
         output_folder, output_filename_template, output_file_format,
-        default_download_engine, default_extractor,
+        default_download_engine, default_extractor, pipeline,
+        session_complete_pipeline, paired_segment_pipeline,
     );
-    for (name, value) in [
-        ("pipeline", &request.pipeline),
-        (
-            "session_complete_pipeline",
-            &request.session_complete_pipeline,
-        ),
-        ("paired_segment_pipeline", &request.paired_segment_pipeline),
-    ] {
-        if let Some(value) = value {
-            match value {
-                serde_json::Value::Null | serde_json::Value::String(_) => {}
-                _ => {
-                    return Err(ApiError::bad_request(format!(
-                        "{name} must be a string or null"
-                    )));
-                }
-            }
-        }
-    }
     typed_fields!(is_boolean, "a boolean";
         record_danmu, auto_thumbnail, stream_proxy_allow_private_targets,
     );
@@ -277,6 +260,11 @@ pub fn router() -> Router<AppState> {
         .route("/platforms", get(list_platform_configs))
         .route("/platforms/{id}", get(get_platform_config))
         .route("/platforms/{id}", put(replace_platform_config))
+        .route("/platforms/bigo/notifications", get(get_bigo_notifications))
+        .route(
+            "/platforms/bigo/notifications/reconnect",
+            post(reconnect_bigo_notifications),
+        )
 }
 
 /// Map GlobalConfigDbModel and the global route to GlobalConfigResponse.
@@ -538,12 +526,7 @@ pub async fn list_platform_configs(
 ) -> ApiResult<Json<Vec<PlatformConfigResponse>>> {
     let config_service = &state.config_service;
 
-    let configs = config_service
-        .list_platform_configs()
-        .await?
-        .into_iter()
-        .filter(|config| config.platform_name.eq_ignore_ascii_case("douyin"))
-        .collect::<Vec<_>>();
+    let configs = config_service.list_platform_configs().await?;
 
     let selections = platform_selections(config_service).await?;
     let routes = config_service
@@ -583,6 +566,40 @@ pub async fn get_platform_config(
     let config = config_service.get_platform_config(&id).await?;
 
     Ok(Json(platform_response(config_service, config).await?))
+}
+
+/// Bigo's live-notification listener and how each Bigo streamer is monitored.
+#[utoipa::path(
+    get,
+    path = "/api/config/platforms/bigo/notifications",
+    tag = "config",
+    responses(
+        (status = 200, description = "Bigo live-notification status", body = crate::api::schemas::BigoNotificationStatus)
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn get_bigo_notifications(
+    State(state): State<AppState>,
+) -> Json<crate::monitor::BigoNotificationStatus> {
+    Json(state.bigo_notifications.status())
+}
+
+/// Restarts Bigo's live-notification listener immediately, tearing down any
+/// active or in-progress connection, clearing missed-notification fallback
+/// state, and re-confirming subscriptions. Ignored when notifications are
+/// disabled, lack a usable account, or are within the restart cooldown.
+#[utoipa::path(
+    post,
+    path = "/api/config/platforms/bigo/notifications/reconnect",
+    tag = "config",
+    responses(
+        (status = 204, description = "Bigo live-notification listener restart requested")
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn reconnect_bigo_notifications(State(state): State<AppState>) -> StatusCode {
+    state.bigo_notifications.reconnect();
+    StatusCode::NO_CONTENT
 }
 
 /// Each platform's own stored account selection, by platform ID.

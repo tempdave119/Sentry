@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
+import { Link } from '@tanstack/react-router';
 import { BookOpen, Workflow } from 'lucide-react';
 import { z } from 'zod';
 import { StepUserSchema, type StepUser } from '@/api/schemas/pipeline';
@@ -81,17 +82,21 @@ export function UserName({ user }: { user: StepUser }) {
   }
   if (user.kind === 'workflow')
     return (
-      <span className={NAME_LINK}>
+      <Link
+        to="/pipeline/workflows/$workflowId"
+        params={{ workflowId: user.id }}
+        className={NAME_LINK}
+      >
         <Workflow className={NAME_ICON} />
         {name}
-      </span>
+      </Link>
     );
   if (user.kind === 'recipe')
     return (
-      <span className={NAME_LINK}>
+      <Link to="/pipeline/recipes" className={NAME_LINK}>
         <BookOpen className={NAME_ICON} />
         {name}
-      </span>
+      </Link>
     );
   const owner: OwnerTarget =
     user.kind === 'global'

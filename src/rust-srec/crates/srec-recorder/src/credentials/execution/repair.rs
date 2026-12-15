@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use sentry_platform_api::extractor::error::ExtractorError;
+use platforms_parser::extractor::error::ExtractorError;
 use srec_core::CoreError;
 
 use super::state::{

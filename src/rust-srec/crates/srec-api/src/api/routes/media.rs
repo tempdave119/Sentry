@@ -3,14 +3,11 @@
 use std::fmt::Write as _;
 
 use axum::Router;
-use axum::body::Body;
 use axum::extract::{FromRef, Request, State};
 use axum::http::HeaderValue;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, X_CONTENT_TYPE_OPTIONS};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use futures::StreamExt;
-use tokio::sync::OwnedRwLockReadGuard;
 use tower_http::services::ServeFile;
 
 use crate::api::error::{ApiError, ApiResult};
@@ -21,7 +18,6 @@ use crate::api::server::AppState;
 pub struct MediaRouteState {
     auth_service: Option<std::sync::Arc<crate::api::auth_service::AuthService>>,
     session_repository: std::sync::Arc<dyn crate::database::repositories::SessionRepository>,
-    output_files_gate: std::sync::Arc<tokio::sync::RwLock<()>>,
 }
 
 impl FromRef<AppState> for MediaRouteState {
@@ -29,17 +25,8 @@ impl FromRef<AppState> for MediaRouteState {
         Self {
             auth_service: state.auth_service.clone(),
             session_repository: state.session_repository.clone(),
-            output_files_gate: state.services.pipeline_manager.output_files_gate(),
         }
     }
-}
-
-fn stream_with_lease(body: Body, lease: OwnedRwLockReadGuard<()>) -> Body {
-    let stream = futures::stream::unfold(
-        (body.into_data_stream(), lease),
-        |(mut inner, lease)| async move { inner.next().await.map(|item| (item, (inner, lease))) },
-    );
-    Body::from_stream(stream)
 }
 
 /// Create the media router.
@@ -149,10 +136,6 @@ pub async fn get_media_content(
     )
     .await?;
 
-    // Hold a shared lease for the whole response so output pruning cannot
-    // unlink the file while a browser is still streaming ranges from it.
-    let lease = state.output_files_gate.clone().read_owned().await;
-
     let session_repo = &state.session_repository;
 
     // Query media output to get file path
@@ -186,8 +169,7 @@ pub async fn get_media_content(
             {
                 response.headers_mut().insert(CONTENT_DISPOSITION, value);
             }
-            let (parts, body) = response.into_parts();
-            Ok(Response::from_parts(parts, stream_with_lease(body, lease)))
+            Ok(response)
         }
         Err(error) => Err(ApiError::from(error)),
     }
@@ -203,19 +185,5 @@ mod tests {
             attachment_disposition("/output/r\"ec\tord\ning.mp4", "abc"),
             "attachment; filename=\"recording.mp4\"; filename*=UTF-8''recording.mp4"
         );
-    }
-
-    #[tokio::test]
-    async fn media_body_holds_shared_lease_until_stream_is_dropped() {
-        let gate = std::sync::Arc::new(tokio::sync::RwLock::new(()));
-        let lease = gate.clone().read_owned().await;
-        let body = stream_with_lease(Body::from("payload"), lease);
-        assert!(
-            gate.try_write().is_err(),
-            "playback lease must block output pruning"
-        );
-        let bytes = axum::body::to_bytes(body, usize::MAX).await.unwrap();
-        assert_eq!(bytes.as_ref(), b"payload");
-        assert!(gate.try_write().is_ok());
     }
 }

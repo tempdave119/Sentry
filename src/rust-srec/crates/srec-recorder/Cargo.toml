@@ -20,7 +20,7 @@ jiff = { workspace = true }
 parking_lot = { workspace = true }
 percent-encoding = { workspace = true }
 pipeline-common = { path = "../../../crates/pipeline-common" }
-sentry-platform-api = { path = "../sentry-platform-api" }
+platforms-parser = { path = "../../../crates/platforms" }
 reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -38,12 +38,11 @@ url = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
-sentry-plugin-douyin = { path = "../sentry-plugin-douyin" }
 srec-sqlite = { workspace = true, features = ["test-support"] }
 tokio = { workspace = true, features = ["test-util"] }
 
 [features]
 default = []
-static-ssl = ["sentry-platform-api/static-ssl", "srec-engines/static-ssl"]
-tls-native-fallback = ["sentry-platform-api/tls-native-fallback", "srec-engines/tls-native-fallback"]
+static-ssl = ["platforms-parser/static-ssl", "srec-engines/static-ssl"]
+tls-native-fallback = ["platforms-parser/tls-native-fallback", "srec-engines/tls-native-fallback"]
 test-support = ["srec-sqlite/test-support"]

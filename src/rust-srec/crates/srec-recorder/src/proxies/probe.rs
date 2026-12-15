@@ -39,11 +39,23 @@ pub struct ProbeOutcome {
 
 /// The home page a platform check requests.
 pub fn platform_homepage(platform: &str) -> Option<&'static str> {
-    if platform.eq_ignore_ascii_case("douyin") {
-        Some("https://live.douyin.com")
-    } else {
-        None
-    }
+    Some(match platform.to_ascii_lowercase().as_str() {
+        "acfun" => "https://live.acfun.cn",
+        "bigo" => "https://www.bigo.tv",
+        "bilibili" => "https://live.bilibili.com",
+        "douyin" => "https://live.douyin.com",
+        "douyu" => "https://www.douyu.com",
+        "huya" => "https://www.huya.com",
+        "pandatv" => "https://www.pandalive.co.kr",
+        "picarto" => "https://picarto.tv",
+        "redbook" => "https://www.xiaohongshu.com",
+        "soop" => "https://www.sooplive.co.kr",
+        "tiktok" => "https://www.tiktok.com",
+        "twitcasting" => "https://twitcasting.tv",
+        "twitch" => "https://www.twitch.tv",
+        "weibo" => "https://weibo.com",
+        _ => return None,
+    })
 }
 
 /// Requests `target` through `endpoint` once, without following redirects.
@@ -75,7 +87,7 @@ pub async fn probe(endpoint: &ProxyEndpoint, target: &url::Url) -> ProbeOutcome 
         .get(target.clone())
         .header(
             reqwest::header::USER_AGENT,
-            sentry_platform_api::extractor::DEFAULT_UA,
+            platforms_parser::extractor::DEFAULT_UA,
         )
         .send()
         .await;

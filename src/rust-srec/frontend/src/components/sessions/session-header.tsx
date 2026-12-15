@@ -2,41 +2,97 @@ import { Badge } from '@/components/ui/badge';
 import { BackLink } from '@/components/shared/detail-page';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
-import { useLingui } from '@lingui/react';
+import { motion } from 'motion/react';
+import { cn } from '@/lib/utils';
+import { Hash, Radio, CheckCircle2 } from 'lucide-react';
+
+const LIVE_STATUS = {
+  icon: Radio,
+  color: 'text-red-500',
+  animate: true,
+  gradient: 'from-red-500/20 to-red-500/5',
+  borderColor: 'border-red-500/20',
+  label: msg`LIVE`,
+};
+
+const ENDED_STATUS: typeof LIVE_STATUS = {
+  icon: CheckCircle2,
+  color: 'text-muted-foreground',
+  animate: false,
+  gradient: 'from-gray-500/20 to-gray-500/5',
+  borderColor: 'border-gray-500/20',
+  label: msg`OFFLINE`,
+};
 
 interface SessionHeaderProps {
   session: {
     id: string;
     title?: string | null;
     end_time?: string | null;
-    streamer_name?: string | null;
   };
 }
+import { useLingui } from '@lingui/react';
 
 export function SessionHeader({ session }: SessionHeaderProps) {
   const { i18n } = useLingui();
   const isLive = !session.end_time;
+  const statusConfig = isLive ? LIVE_STATUS : ENDED_STATUS;
+  const StatusIcon = statusConfig.icon;
 
   return (
-    <div className="mb-6 flex flex-col gap-3">
-      <BackLink to="/sessions" label={<Trans>Back to recordings</Trans>} />
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 truncate text-2xl font-bold tracking-tight text-foreground">
-          {session.title || (
-            <Trans context="recording detail">Recording details</Trans>
-          )}
-        </h1>
-        <Badge variant={isLive ? 'destructive' : 'secondary'}>
-          {isLive ? i18n._(msg`LIVE`) : i18n._(msg`Finished`)}
-        </Badge>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {session.streamer_name && (
-          <span className="font-medium text-foreground/80">
-            {session.streamer_name}
-          </span>
-        )}
-        <span className="font-mono">ID: {session.id}</span>
+    <div className="flex flex-col gap-6 md:gap-8 mb-8 md:mb-10">
+      <BackLink to="/sessions" label={<Trans>Back to Sessions</Trans>} />
+
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="flex min-w-0 items-start gap-5"
+        >
+          <div
+            className={cn(
+              'flex items-center justify-center w-14 h-14 md:w-16 md:h-16 rounded-xl md:rounded-2xl shadow-lg ring-1 ring-white/10 backdrop-blur-md bg-gradient-to-br shrink-0',
+              statusConfig.gradient,
+            )}
+          >
+            <StatusIcon
+              className={cn(
+                'h-8 w-8',
+                statusConfig.color,
+                statusConfig.animate && 'animate-pulse',
+              )}
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-3 mb-1.5">
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
+                <Trans>Session Details</Trans>
+              </h1>
+              <Badge
+                variant="outline"
+                className={cn(
+                  'border bg-background/50 backdrop-blur font-mono text-[10px] md:text-xs uppercase tracking-wider h-5 md:h-6',
+                  statusConfig.borderColor,
+                  statusConfig.color,
+                )}
+              >
+                {i18n._(statusConfig.label)}
+              </Badge>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground font-medium">
+              <span className="flex min-w-0 items-center gap-1.5 px-2 py-0.5 rounded-md bg-muted/50 border border-border/50 break-all">
+                <Hash className="h-3.5 w-3.5 shrink-0" />
+                ID: {session.id}
+              </span>
+              {session.title && (
+                <span className="text-xs opacity-75 truncate max-w-md">
+                  {session.title}
+                </span>
+              )}
+            </div>
+          </div>
+        </motion.div>
       </div>
     </div>
   );

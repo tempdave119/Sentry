@@ -174,6 +174,8 @@ pub struct ServiceContainer {
     pub(crate) health_checker: Arc<HealthChecker>,
     /// Database maintenance scheduler.
     pub(crate) maintenance_scheduler: Arc<MaintenanceScheduler>,
+    /// Bigo's live notifications, read by the recorder prober and the API.
+    pub(crate) bigo_notifications: Arc<crate::monitor::BigoNotifications>,
     /// Credential refresh service (shared between recorder prober + API).
     pub(crate) credential_service: Arc<crate::credentials::CredentialProviderRegistry>,
     /// One platform rate budget shared by prober, parse, and credential providers.
@@ -413,6 +415,18 @@ impl ServiceContainer {
         // observe active actors on its first pass.
         self.spawn_streamer_reaper();
         self.spawn_login_session_pruning();
+        // After the control plane starts, which owns the actors its pushes ask to check.
+        self.bigo_notifications.spawn(
+            crate::monitor::BigoNotificationDeps {
+                config_service: self.config_service.clone(),
+                streamer_manager: self.streamer_manager.clone(),
+                credentials: self.credential_execution.clone(),
+                feedback: self.actor_registry.clone(),
+                notifications: self.notification_service.clone(),
+            },
+            &self.task_supervisor,
+            self.cancellation_token.child_token(),
+        );
 
         info!("Startup: recorder control plane started");
 

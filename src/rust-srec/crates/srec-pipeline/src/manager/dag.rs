@@ -18,17 +18,12 @@ enum CompletionTarget {
     Paired {
         session_id: String,
     },
-    OutputsOnly {
-        session_id: String,
-    },
 }
 
 impl CompletionTarget {
     fn session_id(&self) -> &str {
         match self {
-            Self::Segment { session_id, .. }
-            | Self::Paired { session_id }
-            | Self::OutputsOnly { session_id } => session_id,
+            Self::Segment { session_id, .. } | Self::Paired { session_id } => session_id,
         }
     }
 }
@@ -179,11 +174,9 @@ impl PipelineManager {
                 dag_id = %completion.dag_id,
                 session_id = %session_id,
                 segment_source = ?dag.segment_source,
-                "DAG completion has no coordination segment metadata; syncing outputs only"
+                "DAG completion has no coordination segment metadata; ignoring"
             );
-            return Some(CompletionTarget::OutputsOnly {
-                session_id: session_id.to_string(),
-            });
+            return None;
         };
 
         let session_id = session_id.to_string();
@@ -192,7 +185,12 @@ impl PipelineManager {
             DagSegmentSource::Danmu => SourceType::Danmu,
             DagSegmentSource::Paired => return Some(CompletionTarget::Paired { session_id }),
             DagSegmentSource::SessionComplete => {
-                return Some(CompletionTarget::OutputsOnly { session_id });
+                trace!(
+                    dag_id = %completion.dag_id,
+                    session_id = %session_id,
+                    "Session-complete DAG completion has no segment to settle; ignoring"
+                );
+                return None;
             }
         };
         let segment_index = super::recovery::dag_segment_index(&dag)?;
@@ -202,19 +200,6 @@ impl PipelineManager {
             segment_index,
             source,
         })
-    }
-
-    async fn sync_session_outputs(&self, session_id: &str, outputs: &[String]) {
-        let Some(port) = self.session_port.as_ref() else {
-            return;
-        };
-        if let Err(error) = port.sync_session_outputs(session_id, outputs).await {
-            warn!(
-                session_id = %session_id,
-                %error,
-                "Failed to sync pipeline outputs into session media outputs"
-            );
-        }
     }
 
     /// Apply a resolved completion to the coordinator and run the resulting
@@ -229,18 +214,6 @@ impl PipelineManager {
         leaf_outputs: Vec<String>,
     ) -> bool {
         let event = match target {
-            CompletionTarget::OutputsOnly { session_id } => {
-                if succeeded {
-                    self.sync_session_outputs(&session_id, &leaf_outputs).await;
-                } else {
-                    debug!(
-                        dag_id = %dag_id,
-                        session_id = %session_id,
-                        "Output-only DAG failed; nothing to register"
-                    );
-                }
-                return true;
-            }
             CompletionTarget::Segment {
                 session_id,
                 streamer_id,
@@ -258,7 +231,6 @@ impl PipelineManager {
                         );
                         return false;
                     };
-                    self.sync_session_outputs(&session_id, &leaf_outputs).await;
                     let outputs: Vec<PathBuf> =
                         leaf_outputs.into_iter().map(PathBuf::from).collect();
                     debug!(

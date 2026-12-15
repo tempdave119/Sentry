@@ -18,6 +18,7 @@ export interface StreamersListSearch {
   size?: number;
   q?: string;
   platform?: string;
+  template?: string;
   state?: string;
   priority?: Priority;
   exceptional?: string[];
@@ -34,6 +35,7 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
   const pageSize = search.size ?? getPreferredListPageSize();
   const searchText = search.q ?? '';
   const platformFilter = search.platform ?? 'all';
+  const templateFilter = search.template ?? 'all';
   const stateFilter = search.state ?? 'all';
   const priorityFilter = search.priority ?? 'all';
   const exceptionalStates = search.exceptional ?? [];
@@ -45,6 +47,7 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
       pageSize,
       searchText,
       platformFilter,
+      templateFilter,
       stateFilter,
       priorityFilter,
       exceptionalStates,
@@ -52,6 +55,10 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
     }),
     queryFn: () => {
       const platform = platformFilter === 'all' ? undefined : platformFilter;
+      const template =
+        templateFilter === 'all' || templateFilter === '__unassigned__'
+          ? undefined
+          : templateFilter;
       const state =
         exceptionalStates.length > 0
           ? exceptionalStates.join(',')
@@ -72,6 +79,8 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
           limit: pageSize,
           search: searchText,
           platform,
+          template,
+          templateUnassigned: templateFilter === '__unassigned__',
           state,
           priority,
           sortBy: sortBy === 'updated' ? 'updated_at' : sortBy,

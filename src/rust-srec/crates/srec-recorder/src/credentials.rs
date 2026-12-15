@@ -24,7 +24,7 @@ pub mod platforms;
 pub use admission::override_platform_rate_limit;
 pub use admission::{OperationDeadline, PlatformAdmission};
 pub use blocks::{CredentialBlock, CredentialBlockChange, CredentialBlocks};
-pub(crate) use connection::provider_client_for;
+pub(crate) use connection::{provider_client, provider_client_for};
 pub use error::CredentialError;
 pub use execution::{
     CredentialExecution, CredentialExecutionService, CredentialSnapshot, Exclusions, Extracted,

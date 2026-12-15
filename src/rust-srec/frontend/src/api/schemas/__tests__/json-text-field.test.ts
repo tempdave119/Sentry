@@ -5,6 +5,7 @@ import { jsonTextField } from '../common';
 import { PlatformConfigSchema } from '../platform';
 import { StreamerSchema } from '../streamer';
 import { GlobalConfigSchema } from '../system';
+import { TemplateSchema } from '../template';
 
 const schema = z.object({
   value: jsonTextField('value', z.object({ enabled: z.boolean() })),
@@ -98,6 +99,33 @@ describe('config rows with unreadable JSON columns', () => {
     expect(parsed.paired_segment_pipeline).toBeNull();
     expect(parsed.platform_specific_config).toBeNull();
   });
+
+  it('still parses a template whose stored JSON is malformed', () => {
+    const parsed = TemplateSchema.parse({
+      id: 'template-1',
+      name: 'Archive',
+      stream_selection_config: '{"preferred_qualities":',
+      danmu_statistics: 'nope',
+      download_retry_policy: '{',
+      proxy_route: { kind: 'proxy', id: 'proxy-1' },
+      pipeline: 'not json',
+      session_complete_pipeline: '{',
+      paired_segment_pipeline: '[',
+      platform_overrides: '{"douyin":',
+      engines_override: '{"hls":',
+    });
+
+    expect(parsed.name).toBe('Archive');
+    expect(parsed.stream_selection_config).toBeNull();
+    expect(parsed.danmu_statistics).toBeNull();
+    expect(parsed.download_retry_policy).toBeNull();
+    expect(parsed.proxy_route).toEqual({ kind: 'proxy', id: 'proxy-1' });
+    expect(parsed.pipeline).toBeNull();
+    expect(parsed.session_complete_pipeline).toBeNull();
+    expect(parsed.paired_segment_pipeline).toBeNull();
+    expect(parsed.platform_overrides).toBeNull();
+    expect(parsed.engines_override).toBeNull();
+  });
 });
 
 // Stored configs hold values the backend reads leniently. One of them used to
@@ -154,6 +182,10 @@ describe('stored configs the backend tolerates', () => {
     });
     expect(platform.extractor).toBe('streamlink');
     expect(platform.download_retry_policy).toMatchObject({ max_retries: 5 });
+    expect(
+      TemplateSchema.parse({ id: 'template-1', name: 'T', extractor: 'ytdlp' })
+        .extractor,
+    ).toBeNull();
     expect(GlobalConfigSchema.shape.default_extractor.parse('AUTO')).toBe(
       'auto',
     );

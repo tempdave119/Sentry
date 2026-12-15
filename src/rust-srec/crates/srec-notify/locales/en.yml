@@ -68,7 +68,7 @@ notification:
     description: "%{message}"
   streamer_checks_failing:
     title: "⚠️ Checks for %{streamer_name} keep failing"
-    description: "%{count} attempts in a row failed on %{platform}, so Sentry now waits longer between retries, up to an hour, until one succeeds. Last error: %{last_error}"
+    description: "%{count} attempts in a row failed on %{platform}, so rust-srec now waits longer between retries, up to an hour, until one succeeds. Last error: %{last_error}"
   streamer_checks_restored:
     title: "✅ Checks for %{streamer_name} work again"
     description: "A status check succeeded after repeated failures, so monitoring is back to its normal interval."
@@ -84,7 +84,7 @@ notification:
 
   platform_throttled:
     title: "⏳ %{platform} is rate limiting requests"
-    description: "%{platform} asked Sentry to slow down on %{route}. Live checks, credential refreshes and parsing for this platform that use this connection are paused until %{retry_at}, then resume automatically; other connections continue. If this keeps happening, increase the platform's Fetch Delay."
+    description: "%{platform} asked rust-srec to slow down on %{route}. Live checks, credential refreshes and parsing for this platform that use this connection are paused until %{retry_at}, then resume automatically; other connections continue. If this keeps happening, increase the platform's Fetch Delay."
     route:
       direct: "direct connections"
       system: "the system proxy"
@@ -96,15 +96,15 @@ notification:
       disconnected: "🔕 Bigo live notifications disconnected"
     description:
       not_arriving: "BIGO confirmed the follows but sent no live notification for the latest Bigo stream starts that checks found, so Bigo streamers are polled until a notification arrives. Check that the notification account is not signed in to the BIGO app, and that live notifications are on in its BIGO settings."
-      disconnected: "Sentry has not been connected to BIGO's live notifications for more than 5 minutes, so Bigo streamers are polled meanwhile. It keeps trying to reconnect; the Bigo platform settings show the status."
-      disconnected_with_error: "Sentry has not been connected to BIGO's live notifications for more than 5 minutes, so Bigo streamers are polled meanwhile. It keeps trying to reconnect; the Bigo platform settings show the status. Last error: %{message}"
+      disconnected: "rust-srec has not been connected to BIGO's live notifications for more than 5 minutes, so Bigo streamers are polled meanwhile. It keeps trying to reconnect; the Bigo platform settings show the status."
+      disconnected_with_error: "rust-srec has not been connected to BIGO's live notifications for more than 5 minutes, so Bigo streamers are polled meanwhile. It keeps trying to reconnect; the Bigo platform settings show the status. Last error: %{message}"
   bigo_notifications_restored:
     title:
       not_arriving: "🔔 BIGO is sending live notifications again"
       disconnected: "🔔 Bigo live notifications reconnected"
     description:
       not_arriving: "A live notification arrived from BIGO, so Bigo streamers use notifications again."
-      disconnected: "Sentry is connected to BIGO's live notifications again."
+      disconnected: "rust-srec is connected to BIGO's live notifications again."
 
   # ============ Output-root write gate (#508) ============
   # Already localized and shipped in the gate PR; preserved verbatim.
@@ -114,13 +114,13 @@ notification:
       not_found: |-
         The output path %{path} is not writable: the directory or mount appears orphaned.
 
-        If you cleared recording files via a host file manager (for example BaoTa panel) on a bind-mounted Docker volume, the mount is now stale and the container must be restarted to recover. Clean up recordings through the Sentry UI or `docker exec` instead.
+        If you cleared recording files via a host file manager (for example BaoTa panel) on a bind-mounted Docker volume, the mount is now stale and the container must be restarted to recover. Clean up recordings through the rust-srec UI or `docker exec` instead.
 
         See the Docker troubleshooting docs for safe cleanup paths.
       storage_full: |-
         The output path %{path} is out of disk space. Recordings are paused until space is available.
 
-        Free space via the Sentry UI, remove files via `docker exec`, or expand the underlying volume. The gate will automatically resume recordings within 30 seconds of space becoming available.
+        Free space via the rust-srec UI, remove files via `docker exec`, or expand the underlying volume. The gate will automatically resume recordings within 30 seconds of space becoming available.
       permission_denied: |-
         The output path %{path} is not writable due to a permission error. Check ownership and mode of the directory inside the container.
       read_only: |-
@@ -160,7 +160,7 @@ notification:
       dri_permission_denied: |-
         The Linux GPU render node under `/dev/dri` could not be opened due to a permission error.
 
-        If you run Sentry in Docker as a non-root user, add the host's `video` and `render` group IDs under `group_add`, or verify the container's device cgroup still permits `/dev/dri` access. Hardware encoding via VA-API, QSV, or Vulkan will fail until permissions are restored.
+        If you run rust-srec in Docker as a non-root user, add the host's `video` and `render` group IDs under `group_add`, or verify the container's device cgroup still permits `/dev/dri` access. Hardware encoding via VA-API, QSV, or Vulkan will fail until permissions are restored.
 
         Probe details: %{message}
       dri_unavailable: |-

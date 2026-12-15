@@ -1,6 +1,6 @@
 //! Persisted identity observations used to qualify platform batch checks.
 
-use sentry_platform_api::media::PlatformMetadata;
+use platforms_parser::media::PlatformMetadata;
 use serde::{Deserialize, Serialize};
 
 const IDENTITY_LIFETIME_MS: i64 = 24 * 60 * 60 * 1_000;

@@ -17,7 +17,7 @@ use std::time::Instant;
 
 use parking_lot::Mutex;
 #[cfg(test)]
-use sentry_platform_api::extractor::error::ExtractorError;
+use platforms_parser::extractor::error::ExtractorError;
 use serde::Serialize;
 use tokio::sync::Mutex as AsyncMutex;
 

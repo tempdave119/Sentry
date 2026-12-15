@@ -113,6 +113,7 @@ export const GlobalConfigFormSchema = z.object({
   max_concurrent_downloads: z.number(),
   max_concurrent_uploads: z.number(),
   streamer_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),
+  poll_windows: z.string().nullable().optional(),
 
   danmu_statistics: DanmuStatisticsObjectSchema.nullable().optional(),
   proxy_route: ProxyRouteSchema,
@@ -141,7 +142,6 @@ export const GlobalConfigFormSchema = z.object({
   gpu_health_probe_interval_secs: z.number().int().min(1),
   stream_proxy_allow_private_targets: z.boolean().default(false),
   public_url: PublicUrlFormSchema.nullable().optional(),
-  poll_windows: z.string().nullable().optional(),
   // Form works with object directly (already parsed from API response)
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),

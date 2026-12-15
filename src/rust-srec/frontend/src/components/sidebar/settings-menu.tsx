@@ -3,10 +3,17 @@ import { useLocation } from '@tanstack/react-router';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import {
-  Activity,
   Archive,
+  BadgeCheck,
+  Cpu,
   Globe,
+  KeyRound,
+  LayoutTemplate,
+  Monitor,
+  Network,
   Palette,
+  Share2,
+  Terminal,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -15,7 +22,9 @@ import {
   SidebarNavItem,
 } from '@/components/sidebar/sidebar-nav-item';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 import { cn } from '@/lib/utils';
+import { isTauriRuntime } from '@/utils/tauri';
 
 interface SettingsMenuProps {
   isOpen: boolean;
@@ -46,6 +55,8 @@ function SettingsMenuComponent({
   const pathname = useLocation({
     select: (location) => location.pathname,
   });
+  const hasLicenseManagement = useHasBackendCapability('license_management');
+  const isDesktop = isTauriRuntime();
 
   const groups = React.useMemo<SettingsNavGroup[]>(
     () => [
@@ -60,6 +71,21 @@ function SettingsMenuComponent({
             href: '/config/global',
             icon: Globe,
           },
+          {
+            title: i18n._(msg`Platforms`),
+            href: '/config/platforms',
+            icon: Share2,
+          },
+          {
+            title: i18n._(msg`Templates`),
+            href: '/config/templates',
+            icon: LayoutTemplate,
+          },
+          {
+            title: i18n._(msg`Engines`),
+            href: '/config/engines',
+            icon: Cpu,
+          },
         ],
       },
       {
@@ -69,15 +95,34 @@ function SettingsMenuComponent({
         ),
         items: [
           {
+            title: i18n._(msg`Proxies`),
+            href: '/config/proxies',
+            icon: Network,
+          },
+          {
+            title: i18n._(msg`API Keys`),
+            href: '/config/api-keys',
+            icon: KeyRound,
+          },
+          {
+            title: i18n._(msg`Logging`),
+            href: '/config/logging',
+            icon: Terminal,
+          },
+          {
             title: i18n._(msg`Backup & Restore`),
             href: '/config/backup',
             icon: Archive,
           },
-          {
-            title: i18n._(msg`System Health`),
-            href: '/system/health',
-            icon: Activity,
-          },
+          ...(hasLicenseManagement
+            ? [
+                {
+                  title: i18n._(msg`License`),
+                  href: '/config/license',
+                  icon: BadgeCheck,
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -91,10 +136,19 @@ function SettingsMenuComponent({
             href: '/config/theme',
             icon: Palette,
           },
+          ...(isDesktop
+            ? [
+                {
+                  title: i18n._(msg`Desktop`),
+                  href: '/config/desktop',
+                  icon: Monitor,
+                },
+              ]
+            : []),
         ],
       },
     ],
-    [i18n],
+    [i18n, hasLicenseManagement, isDesktop],
   );
 
   return (

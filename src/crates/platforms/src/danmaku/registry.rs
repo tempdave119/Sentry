@@ -5,6 +5,15 @@ use std::sync::Arc;
 use parking_lot::RwLock;
 
 use crate::danmaku::provider::DanmuProvider;
+use crate::extractor::platforms::bigo::create_bigo_danmu_provider;
+use crate::extractor::platforms::bilibili::danmu::create_bilibili_danmu_provider;
+use crate::extractor::platforms::douyin::create_douyin_danmu_provider;
+use crate::extractor::platforms::douyu::create_douyu_danmu_provider;
+use crate::extractor::platforms::huya::create_huya_danmu_provider;
+use crate::extractor::platforms::soop::create_soop_danmu_provider;
+use crate::extractor::platforms::tiktok::create_tiktok_danmu_provider;
+use crate::extractor::platforms::twitcasting::create_twitcasting_danmu_provider;
+use crate::extractor::platforms::twitch::create_twitch_danmu_provider;
 
 static REGISTERED: RwLock<Vec<Arc<dyn DanmuProvider>>> = RwLock::new(Vec::new());
 
@@ -16,12 +25,6 @@ static REGISTERED: RwLock<Vec<Arc<dyn DanmuProvider>>> = RwLock::new(Vec::new())
 #[doc(hidden)]
 pub fn register_provider(provider: Arc<dyn DanmuProvider>) {
     REGISTERED.write().push(provider);
-}
-
-/// Providers registered for the rest of the process, in registration order.
-#[doc(hidden)]
-pub fn registered_providers() -> Vec<Arc<dyn DanmuProvider>> {
-    REGISTERED.read().clone()
 }
 
 /// Registry of available danmu providers.
@@ -39,11 +42,18 @@ impl ProviderRegistry {
     }
 
     /// Create a registry with default providers.
-    ///
-    /// Built-in platforms are supplied by Sentry plugins; the SDK registry
-    /// itself starts empty.
     pub fn with_defaults() -> Self {
-        Self::new()
+        let mut registry = Self::new();
+        registry.register(Arc::new(create_huya_danmu_provider()));
+        registry.register(Arc::new(create_bilibili_danmu_provider()));
+        registry.register(Arc::new(create_douyu_danmu_provider()));
+        registry.register(Arc::new(create_douyin_danmu_provider()));
+        registry.register(Arc::new(create_twitch_danmu_provider()));
+        registry.register(Arc::new(create_twitcasting_danmu_provider()));
+        registry.register(Arc::new(create_soop_danmu_provider()));
+        registry.register(Arc::new(create_bigo_danmu_provider()));
+        registry.register(Arc::new(create_tiktok_danmu_provider()));
+        registry
     }
 
     /// Register a provider.

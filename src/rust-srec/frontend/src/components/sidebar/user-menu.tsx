@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { Link, useRouteContext } from '@tanstack/react-router';
-import { ChevronsUpDown, LockKeyhole, LogOut } from 'lucide-react';
+import { ChevronsUpDown, KeyRound, LockKeyhole, LogOut } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 
 import { cn } from '@/lib/utils';
@@ -28,7 +28,7 @@ interface UserMenuProps {
 
 /**
  * Sidebar account entry: avatar trigger + dropdown with account-scoped
- * destinations (password, sign-out). Reads the logged-in user
+ * destinations (API keys, password) and sign-out. Reads the logged-in user
  * from the `/_authed` route context populated by its `beforeLoad`.
  */
 export const UserMenu = React.memo(function UserMenu({
@@ -117,6 +117,12 @@ export const UserMenu = React.memo(function UserMenu({
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator className="my-1 bg-border/50" />
+          <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
+            <Link to="/config/api-keys">
+              <KeyRound className="mr-2 h-4 w-4 text-muted-foreground" />
+              <Trans>API Keys</Trans>
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
             <Link to="/change-password">
               <LockKeyhole className="mr-2 h-4 w-4 text-muted-foreground" />

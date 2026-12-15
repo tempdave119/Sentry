@@ -1,7 +1,11 @@
 import {
   FileVideo,
   Combine,
+  Upload,
   Image as ImageIcon,
+  Cloud,
+  CloudUpload,
+  Ship,
   Terminal,
   Copy,
   Scissors,
@@ -10,10 +14,22 @@ import {
   Tag,
   Workflow,
   Globe,
+  Video,
+  Radio,
+  Film,
+  Camera,
   Flame,
   Type,
   Tv,
 } from 'lucide-react';
+import {
+  SiBilibili,
+  SiSinaweibo,
+  SiTiktok,
+  SiTwitch,
+  SiXiaohongshu,
+  SiYoutube,
+} from '@icons-pack/react-simple-icons';
 import React from 'react';
 import { msg } from '@lingui/core/macro';
 import type { MessageDescriptor } from '@lingui/core';
@@ -33,6 +49,11 @@ export const PROCESSOR_META = {
   copy_move: { label: msg`Copy or move`, icon: Copy },
   delete: { label: msg`Delete`, icon: Trash },
   metadata: { label: msg`Embed metadata`, icon: Tag },
+  rclone: { label: msg`Upload (rclone)`, icon: Cloud },
+  rship: { label: msg`Upload (Rship)`, icon: Ship },
+  baidupcs: { label: msg`Upload (Baidu Netdisk)`, icon: CloudUpload },
+  aliyunpan: { label: msg`Upload (Aliyun Drive)`, icon: CloudUpload },
+  clouddrive2: { label: msg`Upload (CloudDrive2)`, icon: CloudUpload },
   execute: { label: msg`Run command`, icon: Terminal },
   danmaku_factory: { label: msg`Chat to subtitles`, icon: Type },
   ass_burnin: { label: msg`Burn chat in`, icon: Flame },
@@ -53,6 +74,7 @@ const PROCESSOR_ALIASES: Record<string, ProcessorType> = {
   convert: 'remux',
   concat: 'merge',
   join: 'merge',
+  upload: 'rclone',
   extract_audio: 'audio_extract',
   compress: 'compression',
   archive: 'compression',
@@ -82,6 +104,7 @@ const STEP_ICONS: Record<string, React.ElementType> = {
   ...Object.fromEntries(
     Object.entries(PROCESSOR_META).map(([name, meta]) => [name, meta.icon]),
   ),
+  upload: Upload,
   copy: Copy,
   move: Copy,
   audio: Scissors,
@@ -123,6 +146,32 @@ export const STEP_COLORS: Record<string, StepColorVariants> = {
     gradient:
       'from-purple-500/10 to-purple-500/5 text-purple-500 border-purple-500/20',
     badge: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
+  },
+  upload: {
+    gradient:
+      'from-green-500/10 to-green-500/5 text-green-500 border-green-500/20',
+    badge: 'bg-green-500/10 text-green-500 border-green-500/20',
+  },
+  rclone: {
+    gradient:
+      'from-emerald-500/10 to-emerald-500/5 text-emerald-500 border-emerald-500/20',
+    badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+  },
+  rship: {
+    gradient: 'from-teal-500/10 to-teal-500/5 text-teal-500 border-teal-500/20',
+    badge: 'bg-teal-500/10 text-teal-500 border-teal-500/20',
+  },
+  baidupcs: {
+    gradient: 'from-sky-500/10 to-sky-500/5 text-sky-500 border-sky-500/20',
+    badge: 'bg-sky-500/10 text-sky-500 border-sky-500/20',
+  },
+  aliyunpan: {
+    gradient: 'from-blue-600/10 to-blue-600/5 text-blue-600 border-blue-600/20',
+    badge: 'bg-blue-600/10 text-blue-600 border-blue-600/20',
+  },
+  clouddrive2: {
+    gradient: 'from-lime-600/10 to-lime-600/5 text-lime-600 border-lime-600/20',
+    badge: 'bg-lime-600/10 text-lime-600 border-lime-600/20',
   },
   execute: {
     gradient: 'from-gray-500/10 to-gray-500/5 text-gray-500 border-gray-500/20',
@@ -261,11 +310,39 @@ export function getStepIcon(processor: string): React.ElementType {
 
 // Platform Constants
 const PLATFORM_ICONS: Record<string, React.ElementType> = {
-  douyin: Tv,
+  bilibili: SiBilibili,
+  douyin: SiTiktok, // Douyin is the Chinese TikTok; Simple Icons has no separate douyin slug
+  tiktok: SiTiktok,
+  douyu: Radio,
+  huya: Video,
+  twitch: SiTwitch,
+  youtube: SiYoutube,
+  acfun: Film,
+  pandatv: Camera,
+  picarto: ImageIcon,
+  redbook: SiXiaohongshu, // Xiaohongshu
+  twitcasting: Radio,
+  weibo: SiSinaweibo,
+  soop: Tv,
+  bigo: Radio,
 };
 
 const PLATFORM_COLORS: Record<string, string> = {
+  bilibili: 'bg-pink-500/10 text-pink-500 border-pink-500/20',
   douyin: 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20',
+  douyu: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
+  huya: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20',
+  twitch: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
+  youtube: 'bg-red-500/10 text-red-500 border-red-500/20',
+  tiktok: 'bg-slate-500/10 text-slate-500 border-slate-500/20',
+  acfun: 'bg-red-500/10 text-red-500 border-red-500/20',
+  pandatv: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+  picarto: 'bg-green-500/10 text-green-500 border-green-500/20',
+  redbook: 'bg-rose-500/10 text-rose-500 border-rose-500/20',
+  twitcasting: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20',
+  weibo: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+  soop: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+  bigo: 'bg-sky-500/10 text-sky-500 border-sky-500/20',
 };
 
 export function getPlatformIcon(platform: string): React.ElementType {
@@ -279,7 +356,7 @@ export function getPlatformColor(platform: string): string {
 }
 
 // Metadata placeholder tokens supported by processor destination templates
-// (copy/move destination). Kept out of lingui
+// (rclone destination_root, copy/move destination). Kept out of lingui
 // <Trans> messages as a bound value: literal `{...}` tokens inlined into a
 // message become unbound ICU placeholders and render as empty strings.
 export const PLACEHOLDER_TOKENS =

@@ -43,72 +43,6 @@ async fn output_retention_migration_preserves_existing_settings_and_defaults_to_
     assert_eq!(integrity, "ok");
 }
 
-#[tokio::test]
-async fn sentry_r3_defaults_migration_enables_retention_and_remux_pipeline() {
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    sqlx::raw_sql(
-        "CREATE TABLE global_config (
-            id TEXT PRIMARY KEY,
-            output_retention_days INTEGER NOT NULL,
-            output_retention_delete_files INTEGER NOT NULL,
-            session_complete_pipeline TEXT
-        );
-        INSERT INTO global_config VALUES ('default', 0, 0, NULL);",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
-    sqlx::raw_sql(include_str!(
-        "../../../../migrations/20261214150000_sentry_r3_defaults.sql"
-    ))
-    .execute(&pool)
-    .await
-    .unwrap();
-    let settings: (i32, bool, Option<String>) = sqlx::query_as(
-        "SELECT output_retention_days, output_retention_delete_files, session_complete_pipeline FROM global_config",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(settings.0, 30);
-    assert!(settings.1);
-    let pipeline = settings.2.expect("default session-complete pipeline");
-    let parsed: serde_json::Value = serde_json::from_str(&pipeline).unwrap();
-    assert_eq!(parsed["name"], "remux-mp4");
-    let step = &parsed["steps"][0];
-    assert_eq!(step["step"]["type"], "inline");
-    assert_eq!(step["step"]["processor"], "remux");
-    assert_eq!(step["step"]["config"]["format"], "mp4");
-    assert_eq!(step["step"]["config"]["remove_input_on_success"], false);
-
-    sqlx::raw_sql(
-        "UPDATE global_config
-         SET output_retention_days = 7,
-             output_retention_delete_files = 0,
-             session_complete_pipeline = 'custom'",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
-    sqlx::raw_sql(include_str!(
-        "../../../../migrations/20261214150000_sentry_r3_defaults.sql"
-    ))
-    .execute(&pool)
-    .await
-    .unwrap();
-    let kept: (i32, bool, Option<String>) = sqlx::query_as(
-        "SELECT output_retention_days, output_retention_delete_files, session_complete_pipeline FROM global_config",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(kept, (7, false, Some("custom".to_owned())));
-}
-
 async fn policy(database: &TestDatabase, days: i32, delete_files: bool) {
     let mut config = database
         .config_repository
@@ -167,24 +101,13 @@ async fn has_output(database: &TestDatabase, id: &str) -> bool {
 }
 
 #[tokio::test]
-async fn sentry_default_retention_deletes_expired_files_and_records_only_policy_does_not_unlink() {
+async fn output_retention_defaults_off_and_records_only_does_not_unlink() {
     let database = setup(10).await;
     seed_streamer(&database).await;
-    let path = output(&database, "default-clean").await;
-    let report = database.scheduler.run_maintenance_at(NOW).await;
-    assert!(report.failures.is_empty(), "{:?}", report.failures);
-    assert_eq!(
-        (
-            report.outputs_deleted,
-            report.output_files_deleted,
-            report.output_bytes_freed
-        ),
-        (1, 1, 5)
-    );
-    assert!(!path.exists());
-    assert!(!has_output(&database, "default-clean").await);
-
     let path = output(&database, "record-only").await;
+    let report = database.scheduler.run_maintenance_at(NOW).await;
+    assert_eq!(report.outputs_deleted, 0);
+    assert!(has_output(&database, "record-only").await);
     policy(&database, 30, false).await;
     let report = database.scheduler.run_maintenance_at(NOW).await;
     assert!(report.failures.is_empty(), "{:?}", report.failures);
@@ -355,7 +278,6 @@ async fn output_retention_advances_past_failures_and_retries_without_double_acco
     let good = output(&database, "b-good").await;
     let report = database.scheduler.run_maintenance_at(NOW).await;
     assert_eq!(report.outputs_deleted, 1, "{:?}", report.failures);
-    assert_eq!(report.output_bytes_freed, 5, "{:?}", report.failures);
     assert_eq!(report.failures.len(), 1, "{:?}", report.failures);
     assert!(has_output(&database, "a-blocked").await);
     assert!(!good.exists());

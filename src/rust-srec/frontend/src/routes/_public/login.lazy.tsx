@@ -130,8 +130,8 @@ function LoginPage() {
 
   return (
     <AuthShell
-      title={<Trans>Sign in to Sentry</Trans>}
-      description={<Trans>Use your admin account to continue</Trans>}
+      title={<Trans>Welcome back</Trans>}
+      description={<Trans>Enter your credentials to access your account</Trans>}
       afterCard={
         isDesktopRuntime && desktopBackendMode === 'remote' ? (
           <RemoteBackendEscapeHatch remoteUrl={desktopRemoteUrl} />

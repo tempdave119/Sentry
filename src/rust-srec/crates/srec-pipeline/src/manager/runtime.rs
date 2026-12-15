@@ -145,17 +145,13 @@ impl PipelineManager {
             Some(dag_notify_tx.clone()),
             Some(self.event_tx.clone()),
         );
-        if upload_processors.is_empty() {
-            info!("No upload processors registered; upload worker pool disabled");
-        } else {
-            self.upload_pool.start_with_dag_scheduler(
-                self.job_queue.clone(),
-                upload_processors,
-                self.dag_scheduler.clone(),
-                Some(dag_notify_tx),
-                Some(self.event_tx.clone()),
-            );
-        }
+        self.upload_pool.start_with_dag_scheduler(
+            self.job_queue.clone(),
+            upload_processors,
+            self.dag_scheduler.clone(),
+            Some(dag_notify_tx),
+            Some(self.event_tx.clone()),
+        );
 
         // Start throttle controller monitoring if enabled and adjuster is set
         if let Some(throttle_controller) = &self.throttle_controller

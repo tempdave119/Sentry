@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use sentry_platform_api::danmaku::{
+use platforms_parser::danmaku::{
     DanmuMessage, DanmuStatistics, StatisticsAggregator, StatisticsConfig,
 };
 use tracing::warn;
@@ -145,7 +145,7 @@ async fn persist_statistics(
         })
         .collect::<Vec<_>>();
 
-    let to_talker_entry = |entry: &sentry_platform_api::danmaku::TopTalker| TopTalkerEntry {
+    let to_talker_entry = |entry: &platforms_parser::danmaku::TopTalker| TopTalkerEntry {
         user_id: entry.user_id.clone(),
         username: entry.username.clone(),
         message_count: saturating_u64_to_i64(entry.message_count),

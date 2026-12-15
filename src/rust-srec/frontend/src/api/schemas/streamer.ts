@@ -174,13 +174,13 @@ export const StreamerSpecificConfigSchema = z.object({
     MIN_OVERRIDE_CHECK_DELAY_MS,
     MAX_CHECK_DELAY_MS,
   ),
-  /** Compact string or JSON time-of-day polling schedule; null inherits. */
-  poll_windows: z.string().nullable().optional(),
   offline_check_count: monitoringOverrideField(MIN_OFFLINE_CHECK_COUNT),
   offline_check_delay_ms: monitoringOverrideField(
     MIN_OVERRIDE_CHECK_DELAY_MS,
     MAX_CHECK_DELAY_MS,
   ),
+  /** Compact string or JSON time-of-day polling schedule; null inherits. */
+  poll_windows: z.string().nullable().optional(),
 });
 
 /**
@@ -256,9 +256,9 @@ export const StreamerSpecificConfigFormSchema = z.object({
   extractor: ExtractorSelectionSchema.nullable().optional(),
   platform_extras: PlatformOptionsFormSchema,
   streamer_check_delay_ms: MonitoringDelayOverrideSchema,
-  poll_windows: z.string().nullable().optional(),
   offline_check_count: MonitoringCountOverrideSchema,
   offline_check_delay_ms: MonitoringDelayOverrideSchema,
+  poll_windows: z.string().nullable().optional(),
 });
 
 /**

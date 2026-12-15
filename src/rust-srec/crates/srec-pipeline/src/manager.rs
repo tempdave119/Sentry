@@ -23,9 +23,10 @@ use super::ports::{
     PipelineNotification, PipelineSessionPort, PipelineSessionSummary, SessionPipelineConfigPort,
 };
 use super::processors::{
-    AssBurnInProcessor, AudioExtractProcessor, CompressionProcessor, CopyMoveProcessor,
-    DanmakuFactoryProcessor, DeleteProcessor, ExecuteCommandProcessor, MergeProcessor,
-    MetadataProcessor, Processor, ProcessorType, RemuxProcessor, ThumbnailProcessor,
+    AliyunPanProcessor, AssBurnInProcessor, AudioExtractProcessor, BaiduPcsProcessor,
+    CloudDrive2Processor, CompressionProcessor, CopyMoveProcessor, DanmakuFactoryProcessor,
+    DeleteProcessor, ExecuteCommandProcessor, MergeProcessor, MetadataProcessor, Processor,
+    ProcessorType, RcloneProcessor, RemuxProcessor, RshipProcessor, ThumbnailProcessor,
 };
 use super::progress::JobProgressSnapshot;
 use super::throttle::{DownloadLimitAdjuster, ThrottleConfig, ThrottleController, ThrottleEvent};
@@ -39,6 +40,7 @@ use crate::repositories::{
     DagRepository, JobRepository, StagedOutputRepository, UploadRecordRepository,
 };
 use srec_core::domain::processor::{ProcessorContract, Stage};
+use srec_core::domain::proxy::ProxyRouteResolver;
 use srec_sqlite::models::JobStatus;
 use srec_sqlite::models::job::{DagExecutionStatus, DagPipelineDefinition, DagStep, PipelineStep};
 use srec_sqlite::models::{DagSegmentSource, Pagination};
@@ -296,6 +298,8 @@ pub struct PipelineRuntimeDependencies {
     pub staged_output_repository: Arc<dyn StagedOutputRepository>,
     pub upload_broadcaster: UploadStatusBroadcaster,
     pub download_limit_adjuster: Arc<dyn DownloadLimitAdjuster>,
+    /// Resolves the proxy routes of upload steps.
+    pub routes: Arc<dyn ProxyRouteResolver>,
 }
 
 impl PipelineManager {
@@ -340,6 +344,16 @@ impl PipelineManager {
         config: PipelineManagerConfig,
         job_repository: Arc<dyn JobRepository>,
     ) -> Self {
+        Self::with_routes(config, job_repository, None)
+    }
+
+    /// [`Self::with_repository`] whose upload processors resolve step
+    /// routes through `routes`.
+    fn with_routes(
+        config: PipelineManagerConfig,
+        job_repository: Arc<dyn JobRepository>,
+        routes: Option<Arc<dyn ProxyRouteResolver>>,
+    ) -> Self {
         let (event_tx, _) = broadcast::channel(256);
         let job_queue = Arc::new(JobQueue::with_repository(
             config.job_queue.clone(),
@@ -348,12 +362,30 @@ impl PipelineManager {
 
         let execute_timeout_secs = config.execute_timeout_secs;
 
-        // Sentry post-processing only: cloud upload processors are not exposed.
+        // Create default processors. Without `routes` the upload processors
+        // keep the server's proxy environment.
+        let mut rclone = RcloneProcessor::new();
+        let mut rship = RshipProcessor::new();
+        let mut baidupcs = BaiduPcsProcessor::new();
+        let mut aliyunpan = AliyunPanProcessor::new();
+        if let Some(routes) = routes {
+            rclone = rclone.with_routes(routes.clone());
+            rship = rship.with_routes(routes.clone());
+            baidupcs = baidupcs.with_routes(routes.clone());
+            aliyunpan = aliyunpan.with_routes(routes);
+        }
         let processors: Vec<Arc<dyn Processor>> = vec![
             Arc::new(RemuxProcessor::new()),
             Arc::new(MergeProcessor::new()),
             Arc::new(DanmakuFactoryProcessor::new()),
             Arc::new(AssBurnInProcessor::new()),
+            Arc::new(rclone),
+            Arc::new(rship),
+            Arc::new(baidupcs),
+            Arc::new(aliyunpan),
+            // CloudDrive2 runs on the LAN or the same host and always connects
+            // directly, so it takes no proxy routes.
+            Arc::new(CloudDrive2Processor::new()),
             Arc::new(ExecuteCommandProcessor::new().with_timeout(execute_timeout_secs)),
             Arc::new(ThumbnailProcessor::new()),
             Arc::new(CopyMoveProcessor::new()),
@@ -419,9 +451,10 @@ impl PipelineManager {
             staged_output_repository,
             upload_broadcaster,
             download_limit_adjuster,
+            routes,
         } = dependencies;
 
-        Self::with_repository(config, job_repository)
+        Self::with_routes(config, job_repository, Some(routes))
             .with_session_port(session_port)
             .with_config_port(config_port)
             .with_preset_repository(preset_repository)

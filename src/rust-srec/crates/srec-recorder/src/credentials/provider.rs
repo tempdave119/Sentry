@@ -18,6 +18,9 @@ use reqwest::Client;
 use serde::Serialize;
 
 pub use super::RefreshedCredentials;
+use super::platforms::{
+    BigoProvider, BilibiliProvider, DouyuProvider, SoopProvider, TwitchProvider, WeiboProvider,
+};
 use super::{CredentialError, CredentialMaterial};
 
 /// What accounts on a platform support. Profile validation, the extractor
@@ -240,6 +243,18 @@ pub(super) fn registered(platform: &str) -> Option<&'static dyn CredentialProvid
 pub fn provider(platform: &str) -> &'static dyn CredentialProvider {
     if let Some(provider) = registered(platform) {
         provider
+    } else if platform.eq_ignore_ascii_case("bigo") {
+        &BigoProvider
+    } else if platform.eq_ignore_ascii_case("bilibili") {
+        &BilibiliProvider
+    } else if platform.eq_ignore_ascii_case("douyu") {
+        &DouyuProvider
+    } else if platform.eq_ignore_ascii_case("soop") {
+        &SoopProvider
+    } else if platform.eq_ignore_ascii_case("twitch") {
+        &TwitchProvider
+    } else if platform.eq_ignore_ascii_case("weibo") {
+        &WeiboProvider
     } else {
         &CookieProvider
     }

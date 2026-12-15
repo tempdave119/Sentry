@@ -20,3 +20,6 @@ pub use statistics::{
 };
 pub use websocket::{DanmuProtocol, WebSocketDanmuProvider};
 pub use writer::{XmlDanmuWriter, escape_xml, message_type_to_int};
+
+pub use crate::extractor::platforms::huya::danmu::HuyaDanmuProvider;
+pub use crate::extractor::platforms::twitch::danmu::TwitchDanmuProvider;

@@ -12,9 +12,10 @@ use std::time::{Duration, Instant};
 
 use dashmap::DashMap;
 use jiff::{SignedDuration, Timestamp};
-use sentry_platform_api::{
+use platforms_parser::extractor::factory::{
     ExtractorFactory, ExtractorSelection, batch_probe_for_url, platform_name_for_url,
 };
+use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
 use tokio::sync::{OnceCell, watch};
 use tracing::{debug, trace, warn};
 
@@ -25,8 +26,9 @@ use crate::credentials::{
     UnavailableReason,
 };
 use crate::monitor::{
-    BatchAnswer, BatchPrecheck, CheckContext, CheckHistoryWriter, DetectionResult, FilterReason,
-    GroupKey, LiveStatus, Poll, StreamDetector, UnrecordableRooms, batch_detection_enabled,
+    BatchAnswer, BatchPrecheck, BigoNotifications, CheckContext, CheckHistoryWriter,
+    DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, StreamDetector, UnrecordableRooms,
+    batch_detection_enabled,
 };
 use crate::proxies::ProxyTarget;
 use crate::recorder::ports::{
@@ -60,6 +62,7 @@ const PLATFORM_METADATA_SAVE_TIMEOUT: Duration = Duration::from_secs(2);
 /// factory setup for both background probing and `/api/parse` playback requests.
 pub struct PlatformExtractorRunner {
     detector: StreamDetector,
+    bigo_lookup: Option<Arc<dyn RoomLookup>>,
 }
 
 impl Default for PlatformExtractorRunner {
@@ -73,7 +76,16 @@ impl PlatformExtractorRunner {
     pub fn new(request_timeout: Duration, pool_max_idle_per_host: usize) -> Self {
         Self {
             detector: StreamDetector::with_http_config(request_timeout, pool_max_idle_per_host),
+            bigo_lookup: None,
         }
+    }
+
+    /// Reuse a shared Bigo Linkd session for native room lookups on matching
+    /// proxy routes.
+    pub fn with_bigo_lookup(mut self, lookup: Arc<dyn RoomLookup>) -> Self {
+        self.detector = self.detector.with_bigo_lookup(lookup.clone());
+        self.bigo_lookup = Some(lookup);
+        self
     }
 
     /// Return a pooled HTTP client configured for `proxy`.
@@ -94,7 +106,14 @@ impl PlatformExtractorRunner {
                 Error::Core(CoreError::Proxy(proxy_error)) => proxy_error,
                 other => crate::proxies::ProxyError::invalid(other.to_string()),
             })?;
-        let factory = ExtractorFactory::new(client).with_proxy(proxy.clone());
+        let mut factory = ExtractorFactory::new(client).with_proxy(proxy.clone());
+        match crate::proxies::danmu_proxy_for(crate::proxies::SystemProxy::current(), proxy) {
+            Ok(tunnel) => factory = factory.with_tunnel(tunnel),
+            Err(error) => debug!(%error, "no tunnel for raw connections on this route"),
+        }
+        if let Some(lookup) = &self.bigo_lookup {
+            factory = factory.with_bigo_lookup(lookup.clone());
+        }
         Ok(factory)
     }
 
@@ -223,6 +242,7 @@ pub struct RecorderProberDependencies {
     pub store: Arc<RecorderStore>,
     pub admission: Arc<PlatformAdmission>,
     pub execution_service: Arc<CredentialExecutionService>,
+    pub bigo_notifications: Arc<BigoNotifications>,
     pub check_history_writer: Option<CheckHistoryWriter>,
     pub request_timeout: Duration,
 }
@@ -240,6 +260,7 @@ pub struct RecorderProber {
     credential_blocks: Arc<CredentialBlocks>,
     unrecordable_rooms: Arc<UnrecordableRooms>,
     batch_precheck: BatchPrecheck,
+    bigo_notifications: Arc<BigoNotifications>,
     check_history_writer: Option<CheckHistoryWriter>,
     in_flight: InFlightChecks,
     request_timeout: Duration,
@@ -259,6 +280,7 @@ impl RecorderProber {
             credential_blocks: Arc::new(CredentialBlocks::new()),
             unrecordable_rooms: Arc::new(UnrecordableRooms::new()),
             batch_precheck: BatchPrecheck::default(),
+            bigo_notifications: deps.bigo_notifications,
             check_history_writer: deps.check_history_writer,
             in_flight: InFlightChecks::new(),
             request_timeout: deps.request_timeout,
@@ -501,6 +523,7 @@ impl RecorderProber {
                         deadline,
                     };
                     let verified_at_ms = srec_sqlite::time::now_ms();
+                    let started = tokio::time::Instant::now();
                     let observation = match &config.credential_policy {
                         Some(policy) => {
                             self.check_with_credentials(check, policy, binding.as_ref(), purpose)
@@ -508,6 +531,15 @@ impl RecorderProber {
                         }
                         None => self.check_anonymous(check).await?,
                     };
+                    self.bigo_notifications.checked(
+                        &streamer.id,
+                        started,
+                        matches!(
+                            observation.status,
+                            LiveStatus::Live { .. } | LiveStatus::Filtered { .. }
+                        ),
+                        Duration::from_millis(config.streamer_check_delay_ms),
+                    );
                     if let Some(metadata) = observation.platform_metadata {
                         self.save_platform_metadata(streamer, metadata, verified_at_ms)
                             .await;
@@ -564,7 +596,7 @@ impl RecorderProber {
     async fn save_platform_metadata(
         &self,
         streamer: &StreamerMetadata,
-        metadata: sentry_platform_api::media::PlatformMetadata,
+        metadata: platforms_parser::media::PlatformMetadata,
         verified_at_ms: i64,
     ) {
         let save =
@@ -582,7 +614,7 @@ impl RecorderProber {
     fn fresh_platform_metadata(
         &self,
         streamer: &StreamerMetadata,
-    ) -> Option<sentry_platform_api::media::PlatformMetadata> {
+    ) -> Option<platforms_parser::media::PlatformMetadata> {
         let platform = platform_name_for_url(&streamer.url)?;
         let current = self.streamer_manager.get_streamer_snapshot(&streamer.id);
         let current = current.as_deref().unwrap_or(streamer);
@@ -623,6 +655,12 @@ impl RecorderProber {
         if current.url != streamer.url || current.platform_config_id != streamer.platform_config_id
         {
             return BatchAnswer::default();
+        }
+        if platform.eq_ignore_ascii_case("bigo") {
+            return BatchAnswer {
+                offline: self.bigo_notifications.answers_offline(&streamer.id),
+                live_hint: None,
+            };
         }
         let Some(probe) = batch_probe_for_url(&streamer.url) else {
             return BatchAnswer::default();
@@ -969,9 +1007,7 @@ fn check_record_from_live_status(
     CheckRecord::new(streamer_id, checked_at, duration, outcome, source)
 }
 
-fn selected_stream_summary(
-    stream: &sentry_platform_api::media::StreamInfo,
-) -> SelectedStreamSummary {
+fn selected_stream_summary(stream: &platforms_parser::media::StreamInfo) -> SelectedStreamSummary {
     SelectedStreamSummary {
         quality: stream.quality.clone(),
         stream_format: format!("{:?}", stream.stream_format),

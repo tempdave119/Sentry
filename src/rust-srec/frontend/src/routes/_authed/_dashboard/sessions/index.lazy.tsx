@@ -251,8 +251,8 @@ function SessionsPage() {
       {/* Header */}
       <DashboardHeader
         icon={Film}
-        title={<Trans>Recordings</Trans>}
-        subtitle={<Trans>Play back recordings and manage archives</Trans>}
+        title={<Trans>Sessions</Trans>}
+        subtitle={<Trans>Review recorded streams and manage archives</Trans>}
         actions={
           <>
             {/* Search */}

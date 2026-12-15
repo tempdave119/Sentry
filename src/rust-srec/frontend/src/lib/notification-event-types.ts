@@ -47,6 +47,7 @@ const EVENT_TYPE_LABELS: Record<string, MessageDescriptor> = {
   credential_unavailable: msg`Credentials unavailable`,
   credential_expiring: msg`Credential expiring soon`,
   credential_session_save_failed: msg`Session cookies not saved`,
+  baidupcs_relogin_failed: msg`Baidu Netdisk re-login failed`,
 };
 
 /**

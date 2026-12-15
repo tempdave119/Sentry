@@ -459,17 +459,11 @@ pub struct UpdateGlobalConfigRequest {
     #[serde(default)]
     #[schema(ignore)]
     pub proxy_config: Option<serde_json::Value>,
-    /// Global pipeline configuration (JSON serialized `Vec<PipelineStep>`).
-    /// Explicit `null` clears it.
-    #[serde(default, deserialize_with = "deserialize_present_value")]
+    /// Global pipeline configuration (JSON serialized `Vec<PipelineStep>`)
     pub pipeline: Option<serde_json::Value>,
-    /// Session-complete pipeline configuration (JSON serialized DagPipelineDefinition).
-    /// Explicit `null` clears it.
-    #[serde(default, deserialize_with = "deserialize_present_value")]
+    /// Session-complete pipeline configuration (JSON serialized DagPipelineDefinition)
     pub session_complete_pipeline: Option<serde_json::Value>,
-    /// Paired-segment pipeline configuration (JSON serialized DagPipelineDefinition).
-    /// Explicit `null` clears it.
-    #[serde(default, deserialize_with = "deserialize_present_value")]
+    /// Paired-segment pipeline configuration (JSON serialized DagPipelineDefinition)
     pub paired_segment_pipeline: Option<serde_json::Value>,
     /// Whether to automatically generate thumbnails for new sessions
     pub auto_thumbnail: Option<serde_json::Value>,
@@ -1487,11 +1481,11 @@ pub struct ParseMetadataResponse {
 }
 
 impl ParseMetadataResponse {
-    /// Safe display metadata from an extractor's [`sentry_platform_api::media::MediaInfo`].
+    /// Safe display metadata from an extractor's [`platforms_parser::media::MediaInfo`].
     ///
     /// Whitespace-only fields collapse to `None`; headers, cookies, extras
     /// and streams are never included.
-    pub fn from_media_info(media: sentry_platform_api::media::MediaInfo) -> Self {
+    pub fn from_media_info(media: platforms_parser::media::MediaInfo) -> Self {
         fn non_blank(value: String) -> Option<String> {
             (!value.trim().is_empty()).then_some(value)
         }

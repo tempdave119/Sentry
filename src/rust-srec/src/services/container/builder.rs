@@ -219,13 +219,18 @@ impl ServiceContainer {
             event_broadcaster.clone(),
         ));
 
+        let bigo_notifications = Arc::new(crate::monitor::BigoNotifications::default());
+
         // Shared platform extractor runner and admission budget.
         let monitor_config = crate::monitor::MonitorConfig::default();
         let monitor_request_timeout = monitor_config.request_timeout;
-        let extractor_runner = Arc::new(crate::recorder::PlatformExtractorRunner::new(
-            monitor_config.request_timeout,
-            monitor_config.max_concurrent_requests,
-        ));
+        let extractor_runner = Arc::new(
+            crate::recorder::PlatformExtractorRunner::new(
+                monitor_config.request_timeout,
+                monitor_config.max_concurrent_requests,
+            )
+            .with_bigo_lookup(bigo_notifications.clone()),
+        );
         let mut platform_admission =
             crate::credentials::PlatformAdmission::from_config(&monitor_config);
         for platform in config_service.list_platform_configs().await? {
@@ -271,7 +276,8 @@ impl ServiceContainer {
         let download_manager = Arc::new(
             DownloadManager::with_config(effective_download_config)
                 .with_coordination_sender(download_coordination_sender)
-                .with_config_repo(config_repo.clone()),
+                .with_config_repo(config_repo.clone())
+                .with_bigo_lookup(bigo_notifications.clone()),
         );
         download_manager
             .set_queue_freshness_threshold_ms(global_config.queue_freshness_threshold_ms);
@@ -352,6 +358,7 @@ impl ServiceContainer {
                 ),
                 upload_broadcaster: upload_status_broadcaster.clone(),
                 download_limit_adjuster: download_manager.clone(),
+                routes: Arc::new(crate::proxies::ServiceRoutes::new(pool.clone())),
             },
         ));
 
@@ -394,6 +401,29 @@ impl ServiceContainer {
         credential_service.set_notification_service(Arc::clone(&notification_service)
             as Arc<dyn crate::domain::notification::RuntimeAlertSink>);
 
+        // Stored Baidu Netdisk login material, installed process-wide so the
+        // /api/tools/baidupcs routes and BaiduPcsProcessor's automatic
+        // re-login share one store (crate::baidupcs::authenticator).
+        crate::baidupcs::set_authenticator(Arc::new(
+            crate::services::baidupcs_auth::StoredLoginAuthenticator::new(Arc::new(
+                crate::database::repositories::SqlxToolCredentialRepository::new(
+                    pool.clone(),
+                    write_pool.clone(),
+                ),
+            ))
+            .with_notification_service(Arc::downgrade(&notification_service)),
+        ));
+        // The saved CloudDrive2 connection, installed process-wide so the
+        // /api/tools/clouddrive2 routes and CloudDrive2Processor share one
+        // store (crate::clouddrive2::connection_store).
+        crate::clouddrive2::set_connection_store(Arc::new(
+            crate::services::clouddrive2_connection::StoredConnection::new(Arc::new(
+                crate::database::repositories::SqlxToolCredentialRepository::new(
+                    pool.clone(),
+                    write_pool.clone(),
+                ),
+            )),
+        ));
         let web_push_enabled = web_push_service.is_some();
 
         // Build the output-root write gate AFTER both StreamerManager
@@ -456,6 +486,7 @@ impl ServiceContainer {
                 store: recorder_store.clone(),
                 admission: platform_admission.clone(),
                 execution_service: credential_execution.clone(),
+                bigo_notifications: bigo_notifications.clone(),
                 check_history_writer: Some(check_history_writer),
                 request_timeout: monitor_request_timeout,
             },
@@ -556,6 +587,7 @@ impl ServiceContainer {
             web_push_service,
             health_checker,
             maintenance_scheduler,
+            bigo_notifications,
             platform_admission,
             credential_profiles,
             credential_execution,

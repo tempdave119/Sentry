@@ -37,7 +37,11 @@ export function streamProxyUrl(
  * platform's site as the referer, so their images load through the proxy.
  */
 const IMAGE_REFERERS: Partial<Record<string, string>> = {
+  acfun: 'https://live.acfun.cn/',
+  bilibili: 'https://live.bilibili.com/',
   douyin: 'https://live.douyin.com/',
+  douyu: 'https://www.douyu.com/',
+  huya: 'https://www.huya.com/',
 };
 
 /**

@@ -188,7 +188,7 @@ pub(crate) struct DanmuAuthentication {
     pub cookies: Option<String>,
     pub extras: Option<std::collections::HashMap<String, String>>,
     /// The account's network path; its `Debug` hides the login.
-    pub proxy: Option<sentry_platform_api::danmaku::DanmuProxy>,
+    pub proxy: Option<platforms_parser::danmaku::DanmuProxy>,
 }
 
 impl std::fmt::Debug for DanmuAuthentication {

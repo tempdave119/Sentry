@@ -525,4 +525,3 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
     </Dialog>
   );
 }
-

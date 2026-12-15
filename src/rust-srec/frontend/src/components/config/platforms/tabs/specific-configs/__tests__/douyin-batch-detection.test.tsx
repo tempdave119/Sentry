@@ -14,8 +14,11 @@ import {
   PlatformConfigFormSchema,
   StreamerFormSchema,
   type StreamerFormValues,
+  UpdateTemplateRequestSchema,
 } from '@/api/schemas';
 import { queryKeys } from '@/api/query-keys';
+import { PlatformOverrideCard } from '@/components/config/templates/tabs/platform-override-card';
+import type { TemplateFormValues } from '@/components/config/templates/template-editor';
 import { StreamerConfiguration } from '@/components/streamers/config/streamer-configuration';
 import { PlatformSpecificTab } from '../../platform-specific-tab';
 import { newQueryClient, renderWithProviders } from '@/test/render';
@@ -36,11 +39,20 @@ vi.mock('@/components/config/shared-config-editor', () => ({
 const PlatformFormSchema = PlatformConfigFormSchema.partial();
 
 type Batch = boolean | null | undefined;
-type Scope = 'platform' | 'streamer';
+type Scope = 'platform' | 'template' | 'streamer';
 
 const platformValues = (batch_detection: Batch) => ({
   platform_specific_config:
     batch_detection === undefined ? {} : { batch_detection },
+});
+const templateValues = (batch_detection: Batch) => ({
+  name: 'Test',
+  platform_overrides: {
+    douyin: {
+      platform_specific_config:
+        batch_detection === undefined ? {} : { batch_detection },
+    },
+  },
 });
 const streamerValues = (batch_detection: Batch) => ({
   name: 'Test',
@@ -60,6 +72,10 @@ function at(value: unknown, key: string): unknown {
 function batchFrom(scope: Scope, data: unknown): unknown {
   if (scope === 'platform') {
     return at(at(data, 'platform_specific_config'), 'batch_detection');
+  }
+  if (scope === 'template') {
+    const override = at(at(data, 'platform_overrides'), 'douyin');
+    return at(at(override, 'platform_specific_config'), 'batch_detection');
   }
   return at(
     at(at(data, 'streamer_specific_config'), 'platform_extras'),
@@ -131,6 +147,29 @@ function renderFields(
     );
   }
 
+  function TemplateHarness() {
+    const form = useForm<TemplateFormValues>({
+      defaultValues: templateValues(batch_detection),
+      resolver: zodResolver(UpdateTemplateRequestSchema),
+    });
+    getValues = () => form.getValues();
+    isDirty = () => form.formState.isDirty;
+    reset = (next) => form.reset(templateValues(next));
+    return (
+      <Shell
+        form={form}
+        onSave={onSave}
+        onCancel={() => form.reset(templateValues(batch_detection))}
+      >
+        <PlatformOverrideCard
+          form={form}
+          platformName="douyin"
+          onRemove={() => {}}
+        />
+      </Shell>
+    );
+  }
+
   function StreamerHarness() {
     const form = useForm<StreamerFormValues>({
       defaultValues: streamerValues(batch_detection),
@@ -150,9 +189,18 @@ function renderFields(
     );
   }
 
-  const Harness = scope === 'platform' ? PlatformHarness : StreamerHarness;
+  const Harness =
+    scope === 'platform'
+      ? PlatformHarness
+      : scope === 'template'
+        ? TemplateHarness
+        : StreamerHarness;
 
   renderWithProviders(<Harness />, { client });
+  if (scope === 'template')
+    fireEvent.click(
+      screen.getByRole('button', { name: /Platform Override Settings/ }),
+    );
   return { onSave, getValues, isDirty, reset };
 }
 
@@ -167,7 +215,7 @@ function batchControl(scope: Scope, value: boolean | null) {
   });
 }
 
-describe.each(['platform', 'streamer'] as const)(
+describe.each(['platform', 'template', 'streamer'] as const)(
   'Douyin %s batch detection',
   (scope) => {
     it('disables the control when the backend does not report the capability', () => {

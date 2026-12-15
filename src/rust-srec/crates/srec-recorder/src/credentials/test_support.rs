@@ -93,3 +93,61 @@ impl RuntimeAlertSink for TestAlertSink {
         let _ = self.tx.send(alert);
     }
 }
+
+/// Serve a single synthetic HTTP/1.1 response over loopback and return the
+/// server URL without pulling in an HTTP server crate.
+#[cfg(test)]
+pub(crate) async fn serve_mock_http(
+    status: u16,
+    reason: &str,
+    headers: &[(&str, &str)],
+    body: &str,
+) -> (String, tokio::task::JoinHandle<()>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback mock HTTP listener");
+    let addr = listener.local_addr().expect("listener addr");
+    let mut raw = format!("HTTP/1.1 {status} {reason}\r\n");
+    for (name, value) in headers {
+        raw.push_str(&format!("{name}: {value}\r\n"));
+    }
+    raw.push_str(&format!(
+        "Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    ));
+    let server = tokio::spawn(async move {
+        if let Ok((mut stream, _)) = listener.accept().await {
+            let mut buf = [0u8; 1024];
+            let _ = stream.read(&mut buf).await;
+            let _ = stream.write_all(raw.as_bytes()).await;
+            let _ = stream.shutdown().await;
+        }
+    });
+    (format!("http://{addr}/"), server)
+}
+
+/// Serve a single synthetic HTTP/1.1 response over loopback and return the
+/// resulting [`reqwest::Response`] without pulling in an HTTP server crate.
+#[cfg(test)]
+pub(crate) async fn mock_http_response(
+    status: u16,
+    reason: &str,
+    headers: &[(&str, &str)],
+    body: &str,
+) -> reqwest::Response {
+    let (url, server) = serve_mock_http(status, reason, headers, body).await;
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("build loopback reqwest client");
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .expect("fetch synthetic response");
+    let _ = server.await;
+    response
+}

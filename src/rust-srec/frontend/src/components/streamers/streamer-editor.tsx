@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { ReactNode, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
@@ -5,6 +6,7 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
+import { useWatch } from 'react-hook-form';
 import {
   Activity,
   ArrowLeft,
@@ -29,6 +31,7 @@ import { useGoBack } from '@/hooks/use-go-back';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { extractMetadata } from '@/server/functions';
 import { platformConfigQueryOptions } from '@/api/platform-configs';
+import { templatesQueryOptions } from '@/api/templates';
 import { useStreamerForm, StreamerPayload } from '@/hooks/use-streamer-form';
 import { getStreamer } from '@/server/functions';
 
@@ -37,6 +40,7 @@ import { StreamerGeneralSettings } from './config/streamer-general-settings';
 import { StreamerConfiguration } from './config/streamer-configuration';
 import { StreamerTabs, StreamerTab } from './config/streamer-tabs';
 import { SaveFab } from '@/components/shared/save-fab';
+import { BigoPollingNotice } from '@/components/shared/bigo-notifications';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { enginesQueryOptions } from '@/api/engines';
 
@@ -54,6 +58,8 @@ interface StreamerEditorProps {
   sidebar?: ReactNode;
   /** Appended after General and Advanced, e.g. the Filters tab. */
   extraTabs?: StreamerTab[];
+  /** Opens Advanced on its post-processing tab at this stage, as a link asked for. */
+  pipelineStage?: Stage;
 }
 
 /**
@@ -71,6 +77,7 @@ export function StreamerEditor({
   header,
   sidebar,
   extraTabs = [],
+  pipelineStage,
 }: StreamerEditorProps) {
   const { i18n } = useLingui();
   const goBack = useGoBack('/streamers');
@@ -86,6 +93,7 @@ export function StreamerEditor({
     onInvalid,
   } = useStreamerForm({ streamer });
 
+  const { data: templates = [] } = useQuery(templatesQueryOptions);
   const { data: engines } = useQuery(enginesQueryOptions);
 
   // Accounts are selected from the saved streamer's platform, the one its
@@ -104,6 +112,7 @@ export function StreamerEditor({
   );
 
   const isDirty = form.formState.isDirty;
+  const url = useWatch({ control: form.control, name: 'url' });
 
   // Guard against losing edits to an accidental navigation. It is off while a save is pending; a
   // caller that leaves after the save settles must bypass it (`ignoreBlocker`).
@@ -154,8 +163,12 @@ export function StreamerEditor({
           title={<Trans>General Configuration</Trans>}
           description={<Trans>Basic settings for the streamer.</Trans>}
         >
+          <div className="mb-6 empty:hidden">
+            <BigoPollingNotice url={url} streamerId={streamer?.id} />
+          </div>
           <StreamerGeneralSettings
             form={form}
+            templates={templates}
             onAutofillName={handleAutofillName}
             isAutofilling={isAutofilling}
             // Collected in step 1 of the wizard.
@@ -181,6 +194,7 @@ export function StreamerEditor({
             streamerId={streamer?.id}
             platformConfigId={platformConfigId}
             credentialPlatform={credentialPlatform}
+            pipelineStage={pipelineStage}
           />
         </TabCard>
       ),
@@ -298,7 +312,11 @@ export function StreamerEditor({
             >
               <form id="streamer-form" onSubmit={submit}>
                 <motion.div variants={itemVariants}>
-                  <StreamerTabs tabs={tabs} />
+                  <StreamerTabs
+                    tabs={tabs}
+                    // A link to a pipeline stage opens the tab holding post-processing.
+                    defaultValue={pipelineStage ? 'advanced' : undefined}
+                  />
                 </motion.div>
               </form>
             </div>

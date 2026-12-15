@@ -222,11 +222,34 @@ export const RedBookConfigSchema = z
 
 /** Per-platform option schemas, keyed by the lowercase platform name the backend stores. */
 export const PLATFORM_CONFIG_SCHEMAS = {
+  huya: HuyaConfigSchema,
   douyin: DouyinConfigSchema,
+  bilibili: BilibiliConfigSchema,
+  douyu: DouyuConfigSchema,
+  twitch: TwitchConfigSchema,
+  tiktok: TikTokConfigSchema,
+  twitcasting: TwitcastingConfigSchema,
+  soop: SoopConfigSchema,
+  bigo: BigoConfigSchema,
+  weibo: WeiboConfigSchema,
+  redbook: RedBookConfigSchema,
 } as const;
 
 // Union of all platform configs
-export const AllPlatformConfigsSchema = DouyinConfigSchema;
+export const AllPlatformConfigsSchema = z.union([
+  HuyaConfigSchema,
+  DouyinConfigSchema,
+  BilibiliConfigSchema,
+  DouyuConfigSchema,
+  TwitchConfigSchema,
+  TikTokConfigSchema,
+  TwitcastingConfigSchema,
+  SoopConfigSchema,
+  BigoConfigSchema,
+  WeiboConfigSchema,
+  RedBookConfigSchema,
+  z.record(z.string(), z.any()), // Fallback for other platforms
+]);
 
 /** Whether `value` is a plain object carrying no defined option values. */
 export function isEmptyPlatformOptions(value: unknown): boolean {

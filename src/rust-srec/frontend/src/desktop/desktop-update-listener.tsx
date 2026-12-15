@@ -32,7 +32,7 @@ export function DesktopUpdateListener() {
       const showToast = isUncovered ? toast.warning : toast.info;
 
       showToast(
-        currentI18n._(msg`Sentry v${info.latestVersion} is available`),
+        currentI18n._(msg`Rust-Srec v${info.latestVersion} is available`),
         {
           id: `desktop-update-${info.latestVersion}`,
           duration: UPDATE_TOAST_DURATION_MS,

@@ -20,7 +20,6 @@ struct Fixture {
 }
 
 async fn fixture() -> Fixture {
-    sentry_plugin_douyin::install();
     let directory = tempfile::tempdir().unwrap();
     let pool = crate::database::init_pool_with_size("sqlite::memory:", 1)
         .await
@@ -59,6 +58,7 @@ async fn fixture() -> Fixture {
         proxies: container.proxies.clone(),
         credential_blocks: container.credential_blocks().clone(),
         unrecordable_rooms: container.unrecordable_rooms().clone(),
+        bigo_notifications: container.bigo_notifications.clone(),
         playback_contexts: Arc::new(
             crate::api::playback_context::PlaybackContextService::default(),
         ),
@@ -162,15 +162,15 @@ fn streamer_owner(id: &str) -> CredentialOwner {
 async fn selection_changes_through_the_api_reach_the_next_resolution() {
     tokio::time::timeout(Duration::from_secs(30), async {
         let f = fixture().await;
-        let a = f.profile("platform-douyin", "douyin=a").await;
-        let b = f.profile("platform-douyin", "douyin=b").await;
+        let a = f.profile("platform-huya", "huya=a").await;
+        let b = f.profile("platform-huya", "huya=b").await;
 
         let (_, Json(created)) = streamers::create_streamer(
             State(streamers::StreamerRouteState::from_ref(&f.state)),
             ApiJson(
                 serde_json::from_value(json!({
                     "name": "Selected",
-                    "url": "https://live.douyin.com/1001",
+                    "url": "https://www.huya.com/1001",
                     "streamer_specific_config": {"credential_selection": {"mode": "fixed", "credential_id": a}, "record_danmu": true}
                 }))
                 .unwrap(),
@@ -204,7 +204,7 @@ async fn selection_changes_through_the_api_reach_the_next_resolution() {
 
         // A platform selection reaches its streamers, with pool defaults spelled out.
         let response = f
-            .replace_platform("platform-douyin", Some(json!({"mode": "pool", "credential_ids": [b, a]})))
+            .replace_platform("platform-huya", Some(json!({"mode": "pool", "credential_ids": [b, a]})))
             .await;
         let stored: Value =
             serde_json::from_str(response["credential_selection"].as_str().unwrap()).unwrap();
@@ -213,11 +213,11 @@ async fn selection_changes_through_the_api_reach_the_next_resolution() {
             json!({"mode": "pool", "credential_ids": [b, a], "strategy": "priority", "failover": true, "max_attempts": 3})
         );
         let platform = CredentialOwner::Platform {
-            platform_id: "platform-douyin".into(),
+            platform_id: "platform-huya".into(),
         };
         assert_eq!(f.resolved(&id).await.map(|(owner, _)| owner), Some(platform.clone()));
         // Saving the platform without the field keeps it.
-        f.replace_platform("platform-douyin", None).await;
+        f.replace_platform("platform-huya", None).await;
         assert_eq!(f.resolved(&id).await.map(|(owner, _)| owner), Some(platform));
 
         // A template selection for the platform outranks the platform's.
@@ -226,7 +226,7 @@ async fn selection_changes_through_the_api_reach_the_next_resolution() {
             ApiJson(
                 serde_json::from_value(json!({
                     "name": "Selecting",
-                    "platform_overrides": {"douyin": {"credential_selection": {"mode": "fixed", "credential_id": a}}}
+                    "platform_overrides": {"huya": {"credential_selection": {"mode": "fixed", "credential_id": a}}}
                 }))
                 .unwrap(),
             ),
@@ -239,10 +239,22 @@ async fn selection_changes_through_the_api_reach_the_next_resolution() {
         };
         assert_eq!(f.resolved(&id).await, Some((template_owner.clone(), fixed(&a))));
         let response = f
-            .update_template(&template.id, json!({"platform_overrides": {"douyin": {"credential_selection": {"mode": "none"}}}}))
+            .update_template(&template.id, json!({"platform_overrides": {"huya": {"credential_selection": {"mode": "none"}}}}))
             .await;
-        assert_eq!(response["platform_overrides"], json!({"douyin": {"credential_selection": {"mode": "none"}}}));
+        assert_eq!(response["platform_overrides"], json!({"huya": {"credential_selection": {"mode": "none"}}}));
         assert_eq!(f.resolved(&id).await, Some((template_owner, CredentialSelection::None)));
+
+        // Moving to another platform drops the streamer's own selection, even
+        // when the form repeats it.
+        f.update_streamer(&id, json!({"streamer_specific_config": {"credential_selection": {"mode": "fixed", "credential_id": a}}}))
+            .await;
+        assert_eq!(f.resolved(&id).await, Some((streamer_owner(&id), fixed(&a))));
+        let response = f
+            .update_streamer(&id, json!({"url": "https://live.bilibili.com/42", "template_id": null, "streamer_specific_config": {"credential_selection": {"mode": "fixed", "credential_id": a}}}))
+            .await;
+        assert_eq!(response["platform_config_id"], "platform-bilibili");
+        assert_eq!(response["streamer_specific_config"], json!({}));
+        assert_eq!(f.resolved(&id).await, None);
     })
     .await
     .expect("selection changes must settle");

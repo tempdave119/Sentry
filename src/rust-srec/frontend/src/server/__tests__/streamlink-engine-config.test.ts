@@ -8,7 +8,7 @@ import {
 const fetchBackendMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/server/createServerFn', async () => ({
-  createServerFn: (await import('@/test/create-server-fn')).createServerFn,
+  createServerFn: (await import('../createServerFn.desktop')).createServerFn,
 }));
 vi.mock('../api', async () => ({
   fetchBackend: fetchBackendMock,

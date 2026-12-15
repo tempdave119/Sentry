@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import {
@@ -122,10 +123,14 @@ function CredentialBlockTooltip({
           </span>
         </div>
       )}
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+      <Link
+        to="/config/platforms/$platformId"
+        params={{ platformId: block.platform_id }}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 hover:underline dark:text-amber-400"
+      >
         <KeyRound className="h-3 w-3" />
         <Trans>Manage accounts</Trans>
-      </span>
+      </Link>
     </StatusInfoTooltip>
   );
 }

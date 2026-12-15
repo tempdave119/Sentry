@@ -18,7 +18,17 @@ import {
   PLATFORM_CONFIG_SCHEMAS,
   isEmptyPlatformOptions,
 } from '@/api/schemas/platform-configs';
+import { HuyaConfigFields } from './specific-configs/huya-config-fields';
 import { DouyinConfigFields } from './specific-configs/douyin-config-fields';
+import { BilibiliConfigFields } from './specific-configs/bilibili-config-fields';
+import { DouyuConfigFields } from './specific-configs/douyu-config-fields';
+import { TwitchConfigFields } from './specific-configs/twitch-config-fields';
+import { TikTokConfigFields } from './specific-configs/tiktok-config-fields';
+import { TwitcastingConfigFields } from './specific-configs/twitcasting-config-fields';
+import { SoopConfigFields } from './specific-configs/soop-config-fields';
+import { BigoConfigFields } from './specific-configs/bigo-config-fields';
+import { WeiboConfigFields } from './specific-configs/weibo-config-fields';
+import { RedBookConfigFields } from './specific-configs/redbook-config-fields';
 import { configPath } from '@/components/config/shared/form-path';
 import { formatPlatformName } from '@/lib/platform';
 import { platformOptionsFormValue } from '../platform-options-value';
@@ -38,7 +48,17 @@ type PlatformConfigFields = <TFieldValues extends FieldValues>(props: {
 }) => ReactElement;
 
 const SPECIFIC_CONFIG_COMPONENTS: Record<string, PlatformConfigFields> = {
+  huya: HuyaConfigFields,
   douyin: DouyinConfigFields,
+  bilibili: BilibiliConfigFields,
+  douyu: DouyuConfigFields,
+  twitch: TwitchConfigFields,
+  tiktok: TikTokConfigFields,
+  twitcasting: TwitcastingConfigFields,
+  soop: SoopConfigFields,
+  bigo: BigoConfigFields,
+  weibo: WeiboConfigFields,
+  redbook: RedBookConfigFields,
 };
 
 function toJsonText(value: unknown): string {

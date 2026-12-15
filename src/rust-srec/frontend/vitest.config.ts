@@ -18,7 +18,5 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'],
     passWithNoTests: true,
-    // The heaviest form tests need ~8s on slower x64/Node 26 hosts.
-    testTimeout: 15000,
   },
 });

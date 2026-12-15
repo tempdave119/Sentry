@@ -119,10 +119,9 @@ impl MaintenanceScheduler {
                     .prune_output(&candidate, cutoff, delete_files, downloads.as_deref())
                     .await
                 {
-                    Ok(Some((file_deleted, bytes_freed))) => {
+                    Ok(Some(file_deleted)) => {
                         report.outputs_deleted += 1;
                         report.output_files_deleted += u64::from(file_deleted);
-                        report.output_bytes_freed += bytes_freed;
                     }
                     Ok(None) => {}
                     Err(error) => report.record_failure("prune_output", error),
@@ -138,7 +137,7 @@ impl MaintenanceScheduler {
         cutoff: i64,
         delete_files: bool,
         downloads: Option<&crate::downloader::DownloadManager>,
-    ) -> Result<Option<(bool, u64)>> {
+    ) -> Result<Option<bool>> {
         let id = candidate.id.as_str();
         if !delete_files {
             let mut tx = begin_immediate(&self.write_pool).await?;
@@ -156,7 +155,7 @@ impl MaintenanceScheduler {
             )
             .await?;
             tx.commit().await?;
-            return Ok(Some((false, 0)));
+            return Ok(Some(false));
         }
 
         // Preflight path normalization, active-download directory checks, and
@@ -199,15 +198,13 @@ impl MaintenanceScheduler {
         if shared {
             return Ok(None);
         }
-        let Some((file_deleted, bytes_freed)) =
-            unlink_verified_expired_file(&absolute, cutoff).await?
-        else {
+        let Some(file_deleted) = unlink_verified_expired_file(&absolute, cutoff).await? else {
             return Ok(None);
         };
         crate::database::repositories::session_tx::SessionTxOps::delete_media_output(&mut tx, id)
             .await?;
         tx.commit().await?;
-        Ok(Some((file_deleted, bytes_freed)))
+        Ok(Some(file_deleted))
     }
 }
 
@@ -253,31 +250,13 @@ async fn check_file_expired(absolute: &Path, cutoff: i64) -> Result<bool> {
     Ok(modified < cutoff_time)
 }
 
-async fn unlink_verified_expired_file(absolute: &Path, cutoff: i64) -> Result<Option<(bool, u64)>> {
-    let metadata = match tokio::fs::symlink_metadata(absolute).await {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(Some((false, 0)));
-        }
-        Err(error) => return Err(Error::io_path("inspect output file", absolute, error)),
-    };
-    if !metadata.is_file() || metadata.is_symlink() {
-        return Err(Error::config(format!(
-            "Output retention requires a regular file: {}",
-            absolute.display()
-        )));
-    }
-    let modified = metadata
-        .modified()
-        .map_err(|e| Error::io_path("read modification time", absolute, e))?;
-    let cutoff_time = UNIX_EPOCH + Duration::from_millis(u64::try_from(cutoff).unwrap_or_default());
-    if modified >= cutoff_time {
+async fn unlink_verified_expired_file(absolute: &Path, cutoff: i64) -> Result<Option<bool>> {
+    if !check_file_expired(absolute, cutoff).await? {
         return Ok(None);
     }
-    let size = metadata.len();
     match tokio::fs::remove_file(absolute).await {
-        Ok(()) => Ok(Some((true, size))),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Some((false, 0))),
+        Ok(()) => Ok(Some(true)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Some(false)),
         Err(error) => Err(Error::io_path("delete expired output", absolute, error)),
     }
 }

@@ -101,6 +101,42 @@ mod database_tests {
     async fn test_default_job_presets_are_seeded() {
         let pool = setup_test_db().await;
 
+        let (name, processor, config): (String, String, String) = sqlx::query_as(
+            "SELECT name, processor, config FROM job_presets WHERE id = 'preset-default-upload-baidupcs'",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("BaiduPCS-Go default preset missing");
+        assert_eq!(name, "baidupcs_upload");
+        assert_eq!(processor, "baidupcs");
+        let baidupcs_cfg: rust_srec::pipeline::BaiduPcsConfig =
+            serde_json::from_str(&config).expect("BaiduPCS-Go preset config should deserialize");
+        assert_eq!(
+            baidupcs_cfg.destination_root.as_deref(),
+            Some("/rust-srec/{streamer}/%Y-%m")
+        );
+        assert!(!baidupcs_cfg.remove_source_after_upload);
+
+        let (name, processor, config): (String, String, String) = sqlx::query_as(
+            "SELECT name, processor, config FROM job_presets WHERE id = 'preset-default-upload-aliyunpan'",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("Aliyunpan default preset missing");
+        assert_eq!(name, "aliyunpan_upload");
+        assert_eq!(processor, "aliyunpan");
+        let aliyunpan_cfg: rust_srec::pipeline::AliyunPanConfig =
+            serde_json::from_str(&config).expect("Aliyunpan preset config should deserialize");
+        assert_eq!(
+            aliyunpan_cfg.drive,
+            rust_srec::pipeline::AliyunPanDrive::Default
+        );
+        assert_eq!(
+            aliyunpan_cfg.destination_root.as_deref(),
+            Some("/rust-srec/{streamer}/%Y-%m")
+        );
+        assert!(!aliyunpan_cfg.remove_source_after_upload);
+
         for (id, expected_name, expected_area, expected_msgbox) in [
             (
                 "preset-danmu-bilibili-web",

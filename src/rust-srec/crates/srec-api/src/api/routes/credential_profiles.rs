@@ -1051,7 +1051,7 @@ mod tests {
                     |_| async {
                         Err::<crate::credentials::Extracted<()>, _>(
                             srec_recorder::RecorderError::Extractor(
-                                sentry_platform_api::extractor::error::ExtractorError::Authentication {
+                                platforms_parser::extractor::error::ExtractorError::Authentication {
                                     code: "account_restricted".into(),
                                 },
                             ),

@@ -1,5 +1,6 @@
 use crate::extractor::error::ExtractorError;
 use crate::extractor::platform_extractor::{Extractor, PlatformExtractor};
+use crate::extractor::utils::extras_get_str;
 use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
 use crate::proxy::ProxyTarget;
 use async_trait::async_trait;
@@ -140,11 +141,25 @@ impl StreamlinkConfig {
     }
 }
 
+/// A Twitch OAuth token, kept out of `Debug` output.
+#[derive(Clone)]
+struct TwitchToken(String);
+
+impl std::fmt::Debug for TwitchToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TwitchToken([redacted])")
+    }
+}
+
 #[derive(Clone)]
 pub struct StreamlinkExtractor {
     extractor: Extractor,
     config: StreamlinkConfig,
     cookie_string: Option<String>,
+    /// The `oauth_token` extra the native Twitch extractor reads, kept only
+    /// for a Twitch URL: Streamlink's Twitch plugin takes it as an API header,
+    /// not as a cookie.
+    twitch_token: Option<TwitchToken>,
     /// Streamlink runs as its own process, so the HTTP client's proxy does
     /// not reach it; its requests take this path instead.
     proxy: ProxyTarget,
@@ -159,6 +174,7 @@ impl std::fmt::Debug for StreamlinkExtractor {
                 "cookie_string",
                 &self.cookie_string.as_ref().map(|_| "[redacted]"),
             )
+            .field("twitch_token", &self.twitch_token)
             .field("proxy", &self.proxy)
             .finish()
     }
@@ -182,10 +198,12 @@ impl StreamlinkExtractor {
             return Err(ExtractorError::UnsupportedExtractor);
         }
 
+        let twitch_token = twitch_token(&url, cookies.as_deref(), extras.as_ref());
         Ok(Self {
             extractor: Extractor::new("Streamlink", url, client),
             config,
             cookie_string: cookies,
+            twitch_token,
             proxy: ProxyTarget::System,
         })
     }
@@ -212,10 +230,16 @@ impl StreamlinkExtractor {
 
     /// Account arguments for both the `--json` and `--stream-url` runs.
     fn build_auth_args(&self) -> Vec<String> {
-        self.cookie_string
+        let mut args = self
+            .cookie_string
             .as_deref()
             .map(Self::build_cookie_args)
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if let Some(TwitchToken(token)) = &self.twitch_token {
+            args.push("--twitch-api-header".to_owned());
+            args.push(format!("Authorization=OAuth {token}"));
+        }
+        args
     }
 
     fn build_cookie_args(cookie_string: &str) -> Vec<String> {
@@ -475,6 +499,22 @@ impl PlatformExtractor for StreamlinkExtractor {
     }
 }
 
+/// The token the native Twitch extractor would send, when `url` is a Twitch channel.
+fn twitch_token(
+    url: &str,
+    cookies: Option<&str>,
+    extras: Option<&serde_json::Value>,
+) -> Option<TwitchToken> {
+    if !crate::extractor::platforms::twitch::URL_REGEX.is_match(url) {
+        return None;
+    }
+    crate::extractor::platforms::twitch::resolve_oauth_token(
+        extras_get_str(extras, "oauth_token"),
+        cookies,
+    )
+    .map(TwitchToken)
+}
+
 fn infer_stream_format(stream_type: Option<&str>, url: &str) -> StreamFormat {
     let lower = url.to_lowercase();
     match stream_type.unwrap_or_default().to_lowercase().as_str() {
@@ -654,6 +694,7 @@ mod tests {
         extras: serde_json::Value,
     ) -> StreamlinkExtractor {
         StreamlinkExtractor {
+            twitch_token: twitch_token(url, cookies, Some(&extras)),
             extractor: Extractor::new(
                 "Streamlink",
                 url.to_owned(),
@@ -750,19 +791,63 @@ mod tests {
     }
 
     #[test]
-    fn only_cookies_are_passed() {
-        let with_cookies = extractor(
-            "https://www.youtube.com/@channel/live",
-            Some("a=1"),
+    fn a_twitch_token_becomes_an_api_header() {
+        let extractor = extractor(
+            "https://www.twitch.tv/channel",
+            Some("unique_id=abc"),
+            serde_json::json!({"oauth_token": "secret-token"}),
+        );
+        assert_eq!(
+            extractor.build_auth_args(),
+            [
+                "--http-cookie",
+                "unique_id=abc",
+                "--twitch-api-header",
+                "Authorization=OAuth secret-token",
+            ]
+        );
+        assert!(!format!("{extractor:?}").contains("secret-token"));
+    }
+
+    #[test]
+    fn a_browser_auth_token_cookie_becomes_an_api_header() {
+        let extractor = extractor(
+            "https://www.twitch.tv/channel",
+            Some("auth-token=cookie-token"),
             serde_json::json!({}),
         );
-        assert_eq!(with_cookies.build_auth_args(), ["--http-cookie", "a=1"]);
-        let no_cookies = extractor(
+        assert_eq!(
+            extractor.build_auth_args(),
+            [
+                "--http-cookie",
+                "auth-token=cookie-token",
+                "--twitch-api-header",
+                "Authorization=OAuth cookie-token",
+            ]
+        );
+    }
+
+    #[test]
+    fn without_a_token_only_cookies_are_passed() {
+        for extras in [
+            serde_json::json!({}),
+            serde_json::json!({"oauth_token": "  "}),
+        ] {
+            let extractor = extractor("https://www.twitch.tv/channel", Some("a=1"), extras);
+            assert_eq!(extractor.build_auth_args(), ["--http-cookie", "a=1"]);
+        }
+        let extractor = extractor("https://www.twitch.tv/channel", None, serde_json::json!({}));
+        assert!(extractor.build_auth_args().is_empty());
+    }
+
+    #[test]
+    fn a_token_is_never_sent_to_other_sites() {
+        let extractor = extractor(
             "https://www.youtube.com/@channel/live",
             None,
-            serde_json::json!({}),
+            serde_json::json!({"oauth_token": "secret-token"}),
         );
-        assert!(no_cookies.build_auth_args().is_empty());
+        assert!(extractor.build_auth_args().is_empty());
     }
 
     #[test]

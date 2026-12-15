@@ -63,11 +63,24 @@ const outputs = {
     [...outputs.all, 'session', sessionId] as const,
 };
 
+const workflows = {
+  all: [...pipelineAll, 'workflows'] as const,
+  list: (params: object) => [...workflows.all, 'list', params] as const,
+  infinite: (params: object) => [...workflows.all, 'infinite', params] as const,
+  detail: (id: string) => [...workflows.all, 'detail', id] as const,
+};
+
+const recipes = {
+  all: [...pipelineAll, 'recipes'] as const,
+  list: (params: object) => [...recipes.all, 'list', params] as const,
+};
+
 const pipeline = {
   all: pipelineAll,
   stats: () => [...pipelineAll, 'stats'] as const,
   stalledOperations: () => [...pipelineAll, 'stalled-operations'] as const,
   processorContracts: () => [...pipelineAll, 'processor-contracts'] as const,
+  lintReport: () => [...pipelineAll, 'lint-report'] as const,
   validations: () => [...pipelineAll, 'validation'] as const,
   validation: (stage: string, steps: string) =>
     [...pipelineAll, 'validation', stage, steps] as const,
@@ -76,6 +89,24 @@ const pipeline = {
   jobs,
   dags,
   outputs,
+  workflows,
+  recipes,
+};
+
+const jobPresets = {
+  all: ['job-presets'] as const,
+  list: (params: object) => [...jobPresets.all, 'list', params] as const,
+  infinite: (params: object) =>
+    [...jobPresets.all, 'infinite', params] as const,
+  detail: (id: string) => [...jobPresets.all, 'detail', id] as const,
+  byName: (name: string | null) =>
+    [...jobPresets.all, 'by-name', name] as const,
+};
+
+const templates = {
+  all: ['templates'] as const,
+  list: () => [...templates.all, 'list'] as const,
+  detail: (id: string) => [...templates.all, 'detail', id] as const,
 };
 
 const engines = {
@@ -122,6 +153,23 @@ const logging = {
     [...logging.all, 'files', from, to] as const,
 };
 
+const baiduPcs = {
+  all: ['baidupcs-status'] as const,
+  status: (binaryPath: string, configDir: string) =>
+    [...baiduPcs.all, binaryPath, configDir] as const,
+};
+
+const aliyunPan = {
+  all: ['aliyunpan-status'] as const,
+  status: (binaryPath: string, configDir: string) =>
+    [...aliyunPan.all, binaryPath, configDir] as const,
+};
+
+const cloudDrive2 = {
+  all: ['clouddrive2'] as const,
+  status: () => [...cloudDrive2.all, 'status'] as const,
+};
+
 const ffmpeg = {
   all: ['ffmpeg'] as const,
   capabilities: () => [...ffmpeg.all, 'capabilities'] as const,
@@ -141,10 +189,15 @@ export const queryKeys = {
   apiKeys: ['auth', 'api-keys'] as const,
   webPushPublicKey: ['web-push', 'public-key'] as const,
   platformDetection: (url: string) => ['platform-detection', url] as const,
+  baiduPcs,
+  aliyunPan,
+  cloudDrive2,
   ffmpeg,
   streamers,
   sessions,
   pipeline,
+  jobPresets,
+  templates,
   engines,
   config,
   platformConfigs,

@@ -1,9 +1,10 @@
 pub mod batch_status;
-pub mod default;
+mod default;
 pub mod error;
 pub mod factory;
 pub mod platform_configs;
 pub mod platform_extractor;
+pub mod platforms;
 pub mod streamlink_extractor;
 pub mod utils;
 
@@ -13,3 +14,6 @@ pub use default::{
 };
 
 pub mod hls_extractor;
+
+#[cfg(test)]
+mod test_support;

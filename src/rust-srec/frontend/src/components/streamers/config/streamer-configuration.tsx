@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
@@ -12,6 +13,8 @@ import { SharedConfigEditor } from '../../config/shared-config-editor';
 import type { ProxyRouteInherit } from '../../config/shared/proxy-route-picker';
 import { PlatformSpecificTab } from '../../config/platforms/tabs/platform-specific-tab';
 import { usePlatformDetection } from '@/hooks/use-platform-detection';
+import type { RecordDanmuLayer } from '../../config/shared/use-effective-record-danmu';
+import type { PipelineInheritLayer } from '../../config/shared/use-effective-pipelines';
 
 interface StreamerConfigurationProps {
   form: UseFormReturn<StreamerFormValues>;
@@ -21,6 +24,8 @@ interface StreamerConfigurationProps {
   platformConfigId?: string;
   /** The saved streamer's platform, whose accounts it selects from; keep it memoized. */
   credentialPlatform?: CredentialPlatform;
+  /** See `SharedConfigEditorProps.pipelineStage`. */
+  pipelineStage?: Stage;
 }
 
 export function StreamerConfiguration({
@@ -29,6 +34,7 @@ export function StreamerConfiguration({
   streamerId,
   platformConfigId,
   credentialPlatform,
+  pipelineStage,
 }: StreamerConfigurationProps) {
   // `streamer_specific_config` is a nested object in the form state; every path below hangs off it.
   const basePath = 'streamer_specific_config';
@@ -60,6 +66,36 @@ export function StreamerConfiguration({
     };
   }, [platformId, templateId]);
 
+  // Record Danmu resolves streamer, then template, then platform, then global. A streamer that
+  // is not saved yet has no known platform, so its inherited value stays unknown.
+  const recordDanmuInherits = useMemo((): RecordDanmuLayer[] => {
+    const layers: RecordDanmuLayer[] = [];
+    if (templateId && templateId !== 'none')
+      layers.push({ kind: 'template', id: templateId });
+    layers.push({ kind: 'platform', id: platformId }, { kind: 'global' });
+    return layers;
+  }, [platformId, templateId]);
+
+  const pipelineInherits = useMemo((): PipelineInheritLayer[] => {
+    const layers: PipelineInheritLayer[] = [];
+    const overridePlatform = credentialPlatform?.name ?? platform ?? undefined;
+    if (templateId && templateId !== 'none') {
+      if (overridePlatform) {
+        layers.push({
+          kind: 'template_override',
+          templateId,
+          platformName: overridePlatform,
+        });
+      }
+      layers.push({ kind: 'template', id: templateId });
+    }
+    layers.push(
+      { kind: 'platform', id: platformId, name: overridePlatform },
+      { kind: 'global' },
+    );
+    return layers;
+  }, [credentialPlatform?.name, platform, platformId, templateId]);
+
   // Memoized because the shared editor forwards it to a memoized card.
   const credentialScope = useMemo(
     (): CredentialOwner | undefined =>
@@ -70,6 +106,7 @@ export function StreamerConfiguration({
   return (
     <SharedConfigEditor
       form={form}
+      pipelineStage={pipelineStage}
       engines={engines}
       paths={{
         streamSelection: `${basePath}.stream_selection_config`,
@@ -80,8 +117,12 @@ export function StreamerConfiguration({
         limits: basePath, // limits are in structure
         danmu: basePath, // record_danmu is in structure
         danmuStatistics: basePath,
+        pipeline: `${basePath}.pipeline`,
+        sessionCompletePipeline: `${basePath}.session_complete_pipeline`,
+        pairedSegmentPipeline: `${basePath}.paired_segment_pipeline`,
         monitoring: basePath,
       }}
+      showPollSchedule
       extraTabs={[
         {
           value: 'platform',
@@ -106,7 +147,10 @@ export function StreamerConfiguration({
       credentialScope={credentialScope}
       credentialPlatform={credentialPlatform}
       danmuUnsupported={danmuSupported === false}
-      showPollSchedule
+      recordDanmuInherits={recordDanmuInherits}
+      pipelineInherits={pipelineInherits}
+      pipelineScope="streamer"
+      streamerId={streamerId}
     />
   );
 }

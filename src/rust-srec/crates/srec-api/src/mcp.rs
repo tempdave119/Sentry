@@ -100,11 +100,11 @@ impl McpToolGroup {
     pub(crate) const fn summary(self) -> &'static str {
         match self {
             Self::Config => {
-                "recording configuration (global -> platform -> streamer), download engines, and saved proxies"
+                "recording configuration (global -> platform -> template -> streamer), templates, download engines, and saved proxies"
             }
             Self::Streamers => "monitored streamers and recording filters",
             Self::Sessions => "recording sessions, segments, and danmu/chat statistics or XML",
-            Self::Pipeline => "post-processing jobs and DAGs",
+            Self::Pipeline => "post-processing jobs, DAGs, pipeline presets, and job presets",
             Self::Notifications => "notification channels, subscriptions, and delivery events",
             Self::System => "server health diagnostics and live URL extraction",
         }
@@ -486,11 +486,11 @@ impl SrecMcpServer {
         match options.mode {
             McpMode::Full => {
                 format!(
-                    "Sentry live recording workspace control server. {groups_summary} {access_note}"
+                    "rust-srec live stream recorder control server. {groups_summary} {access_note}"
                 )
             }
             McpMode::Lazy => format!(
-                "Sentry live recording workspace control server (lazy tool-loading mode). \
+                "rust-srec live stream recorder control server (lazy tool-loading mode). \
                  Tools are loaded on demand: call `tool_search` first to find matching tool names \
                  and JSON input schemas, then invoke them with `tool_call`. {groups_summary} {access_note}"
             ),
@@ -595,7 +595,7 @@ pub(crate) fn invalid_json_param(param: &str, error: serde_json::Error) -> Error
 impl ServerHandler for SrecMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("Sentry", env!("CARGO_PKG_VERSION")))
+            .with_server_info(Implementation::new("rust-srec", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 self.build_instructions(McpRequestOptions::default(), ToolAccess::Full),
             )

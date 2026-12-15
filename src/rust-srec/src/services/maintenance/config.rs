@@ -80,7 +80,6 @@ pub struct MaintenanceFailure {
 pub struct MaintenanceReport {
     pub outputs_deleted: u64,
     pub output_files_deleted: u64,
-    pub output_bytes_freed: u64,
     pub jobs_deleted: u64,
     pub dags_deleted: u64,
     pub upload_records_deleted: u64,
@@ -118,7 +117,6 @@ impl MaintenanceReport {
             elapsed_ms = elapsed.as_millis(),
             outputs_deleted = self.outputs_deleted,
             output_files_deleted = self.output_files_deleted,
-            output_bytes_freed = self.output_bytes_freed,
             jobs_deleted = self.jobs_deleted,
             dags_deleted = self.dags_deleted,
             upload_records_deleted = self.upload_records_deleted,

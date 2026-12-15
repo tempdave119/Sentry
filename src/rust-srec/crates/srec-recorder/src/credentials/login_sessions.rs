@@ -21,7 +21,7 @@ pub(crate) const QR_REQUEST_BUDGET: std::time::Duration = std::time::Duration::f
 fn provider_failure(error: super::CredentialError) -> Error {
     match error {
         super::CredentialError::RateLimited { retry_after } => {
-            sentry_platform_api::extractor::error::ExtractorError::RateLimited {
+            platforms_parser::extractor::error::ExtractorError::RateLimited {
                 code: None,
                 retry_after,
             }
@@ -682,6 +682,44 @@ mod tests {
         assert_eq!(
             service
                 .complete("principal-a", "login-b", &material("sid=b"))
+                .await
+                .unwrap()
+                .status,
+            "conflict"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_through_a_deleted_proxy_ends_in_conflict() {
+        let (pool, _repository, service) = fixture().await;
+        let gone = srec_sqlite::repositories::proxies::save_for_test(
+            &pool,
+            "gone",
+            "http://gone.example:8080",
+        )
+        .await;
+        let target = CredentialLoginTarget::Create {
+            platform_id: "platform-bilibili".into(),
+            label: "A".into(),
+            proxy_route: crate::proxies::ProxyRoute::Proxy { id: gone.clone() },
+        };
+        pending(&pool, "login-gone", &target, PENDING_TTL_MS).await;
+        srec_sqlite::repositories::proxies::delete(&mut pool.acquire().await.unwrap(), &gone, None)
+            .await
+            .unwrap();
+        // Polling resolves the route first and never signs in directly.
+        assert_eq!(
+            service
+                .poll("principal-a", "login-gone")
+                .await
+                .unwrap()
+                .status,
+            "conflict"
+        );
+        pending(&pool, "login-late", &target, PENDING_TTL_MS).await;
+        assert_eq!(
+            service
+                .complete("principal-a", "login-late", &material("sid=a"))
                 .await
                 .unwrap()
                 .status,

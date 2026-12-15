@@ -136,8 +136,7 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
   /**
    * Normalize form values into an API payload.
    *
-   * The hidden `template_id` field defaults to the streamer's stored value and is sent as `null`
-   * when absent; `'none'` is the legacy select sentinel.
+   * `template_id` uses the sentinel `'none'` in the select, which the API expects as `null`.
    */
   const toPayload = useCallback(
     (data: StreamerFormValues): StreamerPayload => ({

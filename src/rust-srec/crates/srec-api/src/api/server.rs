@@ -162,6 +162,8 @@ pub struct ApiServices {
     pub credential_blocks: Arc<crate::credentials::CredentialBlocks>,
     /// Streamers whose latest probe observed a non-fatal unrecordable room restriction.
     pub unrecordable_rooms: Arc<crate::monitor::UnrecordableRooms>,
+    /// Bigo's live-notification listener, for its status.
+    pub bigo_notifications: Arc<crate::monitor::BigoNotifications>,
     pub playback_contexts: Arc<crate::api::playback_context::PlaybackContextService>,
     /// Shared stateless extractor runner (pooled HTTP clients and proxy/tunnel setup).
     pub extractor_runner: Arc<crate::recorder::PlatformExtractorRunner>,

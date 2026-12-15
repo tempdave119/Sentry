@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
@@ -102,10 +103,12 @@ export function CredentialAttentionIndicator() {
 }
 
 function PlatformGroup({
+  platformId,
   platformName,
   accounts,
   onNavigate,
 }: {
+  platformId: string;
   platformName: string;
   accounts: CredentialAttention[];
   onNavigate: () => void;
@@ -124,10 +127,11 @@ function PlatformGroup({
           const lastCheck = account.health.last_check_at;
           return (
             <li key={account.profile.id}>
-              <button
-                type="button"
+              <Link
+                to="/config/platforms/$platformId"
+                params={{ platformId }}
                 onClick={onNavigate}
-                className="flex w-full min-w-0 flex-col px-4 py-2 text-left hover:bg-accent/60"
+                className="flex min-w-0 flex-col px-4 py-2 hover:bg-accent/60"
               >
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 truncate text-sm font-medium">
@@ -144,7 +148,7 @@ function PlatformGroup({
                       )
                     : i18n._(msg`Not checked yet`)}
                 </span>
-              </button>
+              </Link>
             </li>
           );
         })}

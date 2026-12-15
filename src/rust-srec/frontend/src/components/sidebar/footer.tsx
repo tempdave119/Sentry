@@ -26,8 +26,18 @@ export function Footer() {
     >
       <div className="mx-4 sm:mx-8 flex h-14 items-center">
         <p className="text-xs md:text-sm leading-loose text-muted-foreground text-left">
-          <Trans>Sentry</Trans>{' '}
-          <span className="mx-1 opacity-60 text-[10px]">|</span>{' '}
+          <Trans>
+            Powered by{' '}
+            <a
+              href="https://github.com/hua0512/rust-srec"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium underline underline-offset-4"
+            >
+              Rust-srec
+            </a>
+            .
+          </Trans>{' '}
           <Trans>Backend: {backendLabel}</Trans>{' '}
           <span className="mx-1 opacity-60 text-[10px]">|</span>{' '}
           <Trans>UI: {UI_BUILD}</Trans>

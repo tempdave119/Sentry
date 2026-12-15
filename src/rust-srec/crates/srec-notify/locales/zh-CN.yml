@@ -68,7 +68,7 @@ notification:
     description: "%{message}"
   streamer_checks_failing:
     title: "⚠️ %{streamer_name} 的检测持续失败"
-    description: "%{platform} 上已连续 %{count} 次尝试失败，Sentry 会逐步拉长重试间隔（最长 1 小时），直到成功为止。最后的错误：%{last_error}"
+    description: "%{platform} 上已连续 %{count} 次尝试失败，rust-srec 会逐步拉长重试间隔（最长 1 小时），直到成功为止。最后的错误：%{last_error}"
   streamer_checks_restored:
     title: "✅ %{streamer_name} 的检测已恢复"
     description: "连续失败后状态检测已成功，监控恢复正常间隔。"
@@ -84,7 +84,7 @@ notification:
 
   platform_throttled:
     title: "⏳ %{platform} 正在限制请求频率"
-    description: "%{platform} 要求 Sentry 降低经由%{route}的请求频率。该平台经由此连接的直播检测、凭据刷新与解析已暂停至 %{retry_at},之后将自动恢复;其他连接不受影响。如果频繁出现,请增大该平台的「获取延迟」。"
+    description: "%{platform} 要求 rust-srec 降低经由%{route}的请求频率。该平台经由此连接的直播检测、凭据刷新与解析已暂停至 %{retry_at},之后将自动恢复;其他连接不受影响。如果频繁出现,请增大该平台的「获取延迟」。"
     route:
       direct: "直连"
       system: "系统代理"
@@ -96,15 +96,15 @@ notification:
       disconnected: "🔕 Bigo 开播通知连接已断开"
     description:
       not_arriving: "BIGO 已确认关注,但检测发现的最近几次 Bigo 开播都没有收到开播通知,因此在收到通知之前 Bigo 主播改为轮询检测。请确认通知账号没有同时登录 BIGO App,并且其 BIGO 设置中已打开开播通知。"
-      disconnected: "Sentry 与 BIGO 开播通知的连接已断开超过 5 分钟,期间 Bigo 主播改为轮询检测。Sentry 会继续尝试重新连接,Bigo 平台设置中可查看状态。"
-      disconnected_with_error: "Sentry 与 BIGO 开播通知的连接已断开超过 5 分钟,期间 Bigo 主播改为轮询检测。Sentry 会继续尝试重新连接,Bigo 平台设置中可查看状态。最后的错误:%{message}"
+      disconnected: "rust-srec 与 BIGO 开播通知的连接已断开超过 5 分钟,期间 Bigo 主播改为轮询检测。rust-srec 会继续尝试重新连接,Bigo 平台设置中可查看状态。"
+      disconnected_with_error: "rust-srec 与 BIGO 开播通知的连接已断开超过 5 分钟,期间 Bigo 主播改为轮询检测。rust-srec 会继续尝试重新连接,Bigo 平台设置中可查看状态。最后的错误:%{message}"
   bigo_notifications_restored:
     title:
       not_arriving: "🔔 BIGO 已恢复发送开播通知"
       disconnected: "🔔 Bigo 开播通知已重新连接"
     description:
       not_arriving: "已收到 BIGO 的开播通知,Bigo 主播重新使用开播通知。"
-      disconnected: "Sentry 已重新连接到 BIGO 开播通知。"
+      disconnected: "rust-srec 已重新连接到 BIGO 开播通知。"
 
   # ============ 输出根写入门(#508) ============
   # 已在写入门 PR 中本地化并发布,保持不变。
@@ -114,13 +114,13 @@ notification:
       not_found: |-
         输出路径 %{path} 无法写入:目录或挂载已失效。
 
-        如果您是通过宿主机文件管理器(例如宝塔面板)清理的绑定挂载目录,Docker 挂载已变为孤儿状态,必须重启容器才能恢复。请改用 Sentry 界面或 `docker exec` 清理录制文件。
+        如果您是通过宿主机文件管理器(例如宝塔面板)清理的绑定挂载目录,Docker 挂载已变为孤儿状态,必须重启容器才能恢复。请改用 rust-srec 界面或 `docker exec` 清理录制文件。
 
         详见 Docker 部署文档中的故障排查章节。
       storage_full: |-
         输出路径 %{path} 磁盘空间不足,录制已暂停,直到有可用空间。
 
-        请通过 Sentry 界面、`docker exec` 或扩容底层卷来释放空间。空间恢复后,录制会在 30 秒内自动恢复。
+        请通过 rust-srec 界面、`docker exec` 或扩容底层卷来释放空间。空间恢复后,录制会在 30 秒内自动恢复。
       permission_denied: |-
         输出路径 %{path} 因权限错误无法写入。请检查容器内该目录的所有者和权限。
       read_only: |-

@@ -10,6 +10,11 @@ use srec_core::utils::http_client::{
     ClientCache, apply_proxy, build_client, install_rustls_provider,
 };
 
+/// The client provider calls use on `proxy`. It follows redirects.
+pub(crate) fn provider_client(proxy: &ProxyTarget) -> Result<reqwest::Client, ProxyError> {
+    client(proxy, true)
+}
+
 /// The client `provider`'s calls use on `proxy`: one that follows redirects,
 /// unless the provider follows them itself.
 pub(crate) fn provider_client_for(
@@ -67,16 +72,23 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_cookie_provider_follows_redirects() {
+    async fn only_providers_that_follow_redirects_themselves_see_them() {
         let base = redirecting_server().await;
-        let client =
-            provider_client_for(super::super::provider("douyin"), &ProxyTarget::Direct).unwrap();
-        let status =
-            tokio::time::timeout(std::time::Duration::from_secs(10), client.get(base).send())
-                .await
-                .expect("local request timed out")
-                .unwrap()
-                .status();
-        assert_eq!(status, reqwest::StatusCode::OK);
+        let status = |platform: &str| {
+            let client =
+                provider_client_for(super::super::provider(platform), &ProxyTarget::Direct)
+                    .unwrap();
+            let base = base.clone();
+            async move {
+                tokio::time::timeout(std::time::Duration::from_secs(10), client.get(base).send())
+                    .await
+                    .expect("local request timed out")
+                    .unwrap()
+                    .status()
+            }
+        };
+        assert_eq!(status("weibo").await, reqwest::StatusCode::FOUND);
+        assert_eq!(status("douyu").await, reqwest::StatusCode::OK);
+        assert_eq!(status("weibo").await, reqwest::StatusCode::FOUND);
     }
 }

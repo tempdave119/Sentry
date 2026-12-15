@@ -4,7 +4,7 @@ use std::future::Future;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use sentry_platform_api::extractor::error::ExtractorError;
+use platforms_parser::extractor::error::ExtractorError;
 use tokio::time::Instant;
 
 use crate::monitor::{MonitorConfig, RateLimiterConfig, RateLimiterManager};

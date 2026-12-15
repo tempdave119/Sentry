@@ -3,7 +3,7 @@
 use std::collections::{HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
-use sentry_platform_api::extractor::error::ExtractorError;
+use platforms_parser::extractor::error::ExtractorError;
 
 use crate::credentials::{
     CredentialBinding, CredentialError, CredentialOwner, CredentialProfile,

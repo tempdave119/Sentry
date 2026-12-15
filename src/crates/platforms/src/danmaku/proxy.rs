@@ -107,6 +107,16 @@ impl DanmuProxy {
             .map_err(|_| DanmakuError::connection("could not build the danmu proxy's HTTP client"))
     }
 
+    /// A non-pooled client through the same proxy so short-lived ticket
+    /// requests never reuse a stale keep-alive socket pinned to an earlier
+    /// exit node of a rotating proxy.
+    pub(crate) fn uncached_http_client(&self) -> Result<reqwest::Client> {
+        self.http_client_builder()?
+            .pool_max_idle_per_host(0)
+            .build()
+            .map_err(|_| DanmakuError::connection("could not build the danmu proxy's HTTP client"))
+    }
+
     fn http_client_builder(&self) -> Result<reqwest::ClientBuilder> {
         let proxy = self
             .endpoint

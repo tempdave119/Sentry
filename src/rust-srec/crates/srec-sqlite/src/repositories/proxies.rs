@@ -428,8 +428,24 @@ pub async fn all_references(
         entry.notification_channels.push(NamedReference { id, name });
     }
 
-    // Legacy stored pipelines keep upload-step routes in JSON, where no
-    // foreign key reaches; job presets are no longer surfaced.
+    // Upload steps keep their routes in JSON, where no foreign key reaches:
+    // job preset configs and the inline steps of stored pipelines.
+    let presets = sqlx::query_as::<_, (String, String, String, String)>(
+        "SELECT id, name, processor, config FROM job_presets ORDER BY name, id",
+    )
+    .fetch_all(&mut *connection)
+    .await?;
+    for (id, name, processor, config) in presets {
+        let Ok(mut config) = serde_json::from_str::<serde_json::Value>(&config) else {
+            continue;
+        };
+        if let Some(proxy_id) =
+            preset_route_mut(&processor, &mut config).and_then(|route| saved_proxy(route))
+        {
+            let entry = references.entry(proxy_id).or_default();
+            entry.job_presets.push(NamedReference { id, name });
+        }
+    }
     let owners = super::preset::pipeline_owners(connection, super::preset::Owners::All).await?;
     for mut owner in owners {
         let mut named: Vec<String> = owner

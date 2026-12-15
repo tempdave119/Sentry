@@ -3,7 +3,7 @@
 //! This module provides filtering and sorting logic to select the optimal
 //! stream based on user preferences (quality, format, CDN, bitrate, etc.).
 
-use sentry_platform_api::media::{StreamFormat, StreamInfo, formats::MediaFormat};
+use platforms_parser::media::{StreamFormat, StreamInfo, formats::MediaFormat};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use tracing::debug;

@@ -1,12 +1,11 @@
 //! Adapters bridging `ConfigService` and database repositories to the
 //! pipeline module's narrow ports.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use tracing::{debug, warn};
+use tracing::debug;
 
 use crate::config::ConfigService;
 use crate::database::models::{
@@ -97,21 +96,6 @@ where
             Err(RecorderError::Core(CoreError::NotFound { .. })) => Ok(None),
             Err(error) => Err(to_pipeline_error(error)),
         }
-    }
-}
-
-fn media_file_type_for_path(path: &str) -> Option<MediaFileType> {
-    let ext = Path::new(path)
-        .extension()
-        .and_then(|ext| ext.to_str())?
-        .to_ascii_lowercase();
-    match ext.as_str() {
-        "mp4" | "flv" | "mkv" | "webm" | "ts" | "mov" | "m4v" | "avi" | "mpg" | "mpeg" | "3gp"
-        | "m2ts" => Some(MediaFileType::Video),
-        "mp3" | "aac" | "m4a" | "wav" | "flac" | "ogg" | "opus" => Some(MediaFileType::Audio),
-        "xml" => Some(MediaFileType::DanmuXml),
-        "jpg" | "jpeg" | "png" | "webp" | "gif" => Some(MediaFileType::Thumbnail),
-        _ => None,
     }
 }
 
@@ -229,86 +213,6 @@ impl PipelineSessionPort for DatabasePipelineSessionPort {
         );
         self.session_repo.create_media_output(&output).await?;
         Ok(true)
-    }
-
-    async fn sync_session_outputs(
-        &self,
-        session_id: &str,
-        outputs: &[String],
-    ) -> PipelineResult<()> {
-        if strip_direct_download_correlation_id(session_id).is_some() {
-            return Ok(());
-        }
-        let existing = self
-            .session_repo
-            .get_media_outputs_for_session(session_id)
-            .await?;
-        let output_key = |path: &str| {
-            if cfg!(windows) {
-                path.to_ascii_lowercase()
-            } else {
-                path.to_string()
-            }
-        };
-        let mut known: std::collections::HashSet<String> = existing
-            .iter()
-            .map(|row| output_key(&row.file_path))
-            .collect();
-        for output_path in outputs {
-            let key = output_key(output_path);
-            if known.contains(&key) {
-                continue;
-            }
-            let metadata = match tokio::fs::metadata(output_path).await {
-                Ok(metadata) if metadata.is_file() => metadata,
-                Ok(_) => continue,
-                Err(error) => {
-                    debug!(
-                        session_id,
-                        output_path,
-                        %error,
-                        "Skipping pipeline output that is not a readable local file"
-                    );
-                    continue;
-                }
-            };
-            let Some(file_type) = media_file_type_for_path(output_path) else {
-                debug!(
-                    session_id,
-                    output_path, "Skipping pipeline output with an untracked file type"
-                );
-                continue;
-            };
-            let size_bytes = i64::try_from(metadata.len()).unwrap_or(i64::MAX);
-            let output = MediaOutputDbModel::new(session_id, output_path, file_type, size_bytes);
-            match self.session_repo.create_media_output(&output).await {
-                Ok(()) => {
-                    known.insert(key);
-                }
-                Err(error) => {
-                    warn!(
-                        session_id,
-                        output_path,
-                        %error,
-                        "Failed to register pipeline output for session"
-                    );
-                }
-            }
-        }
-        for row in &existing {
-            if Path::new(&row.file_path).exists() {
-                continue;
-            }
-            if let Err(error) = self.session_repo.delete_media_output(&row.id).await {
-                warn!(
-                    session_id,
-                    output_id = %row.id,
-                    %error,
-                    "Failed to drop stale session media output"
-                );
-            }
-        }
-        Ok(())
     }
 
     async fn mark_session_complete_dispatched(&self, session_id: &str) -> PipelineResult<()> {
@@ -617,108 +521,5 @@ impl RecorderPipelinePort for PipelineManagerRecorderPort {
             unsettled_sessions: drain.sessions.len(),
             outstanding_jobs: drain.jobs,
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::database::models::{LiveSessionDbModel, StreamerDbModel};
-    use crate::database::repositories::{SqlxSessionRepository, SqlxStreamerRepository};
-    use crate::database::{init_pool_with_size, run_migrations};
-
-    #[tokio::test]
-    async fn sync_session_outputs_registers_pipeline_files_and_drops_stale_rows() {
-        let pool = init_pool_with_size("sqlite::memory:", 1).await.unwrap();
-        run_migrations(&pool).await.unwrap();
-        let streamer_repo = SqlxStreamerRepository::new(pool.clone(), pool.clone());
-        let mut streamer =
-            StreamerDbModel::new("Sync", "https://example.com/sync", "platform-twitch");
-        streamer.id = "sync-streamer".to_string();
-        streamer_repo.create_streamer(&streamer).await.unwrap();
-
-        let session_repo: Arc<dyn SessionRepository> =
-            Arc::new(SqlxSessionRepository::new(pool.clone(), pool.clone()));
-        let mut session = LiveSessionDbModel::new("sync-streamer");
-        session.id = "sync-session".to_string();
-        session.end_time = Some(crate::database::time::now_ms());
-        session_repo.create_session(&session).await.unwrap();
-
-        let dir = tempfile::tempdir().unwrap();
-        let flv = dir.path().join("seg.flv");
-        let mp4 = dir.path().join("seg.mp4");
-        let xml = dir.path().join("seg.xml");
-        tokio::fs::write(&flv, b"flv-bytes").await.unwrap();
-        tokio::fs::write(&mp4, b"mp4-bytes!").await.unwrap();
-        tokio::fs::write(&xml, b"<xml/>").await.unwrap();
-        let flv_path = flv.to_string_lossy().to_string();
-        let mp4_path = mp4.to_string_lossy().to_string();
-        let xml_path = xml.to_string_lossy().to_string();
-        let stale_path = dir.path().join("removed.flv").to_string_lossy().to_string();
-        let missing_path = dir.path().join("missing.mp4").to_string_lossy().to_string();
-
-        session_repo
-            .create_media_output(&MediaOutputDbModel::new(
-                "sync-session",
-                &flv_path,
-                MediaFileType::Video,
-                9,
-            ))
-            .await
-            .unwrap();
-        session_repo
-            .create_media_output(&MediaOutputDbModel::new(
-                "sync-session",
-                &stale_path,
-                MediaFileType::Video,
-                1,
-            ))
-            .await
-            .unwrap();
-
-        let port = DatabasePipelineSessionPort::new(session_repo.clone());
-        port.sync_session_outputs(
-            "sync-session",
-            &[
-                flv_path.clone(),
-                mp4_path.clone(),
-                xml_path.clone(),
-                missing_path,
-            ],
-        )
-        .await
-        .unwrap();
-
-        let mut rows = session_repo
-            .get_media_outputs_for_session("sync-session")
-            .await
-            .unwrap();
-        rows.sort_by(|left, right| left.file_path.cmp(&right.file_path));
-        assert_eq!(rows.len(), 3);
-        assert_eq!(
-            rows.iter().filter(|row| row.file_path == flv_path).count(),
-            1
-        );
-        let mp4_row = rows
-            .iter()
-            .find(|row| row.file_path == mp4_path)
-            .expect("mp4 output row");
-        assert_eq!(mp4_row.file_type, MediaFileType::Video.as_str());
-        assert_eq!(mp4_row.size_bytes, 10);
-        let xml_row = rows
-            .iter()
-            .find(|row| row.file_path == xml_path)
-            .expect("xml output row");
-        assert_eq!(xml_row.file_type, MediaFileType::DanmuXml.as_str());
-        assert!(!rows.iter().any(|row| row.file_path == stale_path));
-
-        port.sync_session_outputs("sync-session", &[mp4_path])
-            .await
-            .unwrap();
-        let rows = session_repo
-            .get_media_outputs_for_session("sync-session")
-            .await
-            .unwrap();
-        assert_eq!(rows.len(), 3);
     }
 }

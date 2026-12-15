@@ -117,8 +117,11 @@ impl EmailChannel {
     /// Build the email subject.
     fn build_subject(&self, rendered: &RenderedEvent) -> String {
         match &rendered.severity_badge {
-            Some(badge) => format!("[Sentry · {badge}] {} {}", rendered.icon, rendered.heading),
-            None => format!("[Sentry] {} {}", rendered.icon, rendered.heading),
+            Some(badge) => format!(
+                "[rust-srec · {badge}] {} {}",
+                rendered.icon, rendered.heading
+            ),
+            None => format!("[rust-srec] {} {}", rendered.icon, rendered.heading),
         }
     }
 
@@ -309,7 +312,7 @@ impl EmailChannel {
       {actions_html}
     </div>
     <div style="padding:12px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;">
-      Sentry · {footer}
+      rust-srec · {footer}
     </div>
   </div>
 </body>

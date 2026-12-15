@@ -1,0 +1,360 @@
+//! Douyu (斗鱼) danmu provider.
+//!
+//! Implements danmu collection for the Douyu streaming platform using the generic
+//! WebSocket provider with STT (Serialized Text Transport) protocol for message encoding/decoding.
+
+use bytes::Bytes;
+use std::time::Duration;
+use tokio_tungstenite::tungstenite::protocol::Message;
+use tracing::debug;
+
+use crate::danmaku::error::{DanmakuError, Result};
+use crate::danmaku::websocket::ws_headers_origin_referer_ua;
+use crate::danmaku::websocket::{
+    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
+};
+use crate::danmaku::{DanmuItem, DanmuMessage};
+use crate::extractor::default::DEFAULT_UA;
+use crate::extractor::platforms::douyu::stt;
+use crate::extractor::utils::capture_group_1_owned;
+use tokio_tungstenite::tungstenite::http::HeaderMap;
+
+use super::URL_REGEX;
+use super::danmu_models::{
+    DouyuChatMessage, DouyuGiftMessage, DouyuMessageType, create_join_group_message,
+    create_login_message,
+};
+use super::stt::{SttMap, create_packet, parse_packets, stt_decode, stt_message_type};
+
+/// Douyu WebSocket server URL
+const DOUYU_WS_URL: &str = "wss://danmuproxy.douyu.com:8502/";
+
+/// Heartbeat interval in seconds (Douyu requires heartbeat every 45 seconds)
+const HEARTBEAT_INTERVAL_SECS: u64 = 45;
+
+/// Default group ID for joining the main danmu group
+const DEFAULT_GROUP_ID: i32 = -9999;
+
+/// Douyu Danmu Protocol Implementation
+#[derive(Clone, Default)]
+pub struct DouyuDanmuProtocol {
+    /// Optional cookies for authenticated sessions
+    cookies: Option<String>,
+}
+
+impl DouyuDanmuProtocol {
+    /// Create a new DouyuDanmuProtocol instance.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Create a new DouyuDanmuProtocol with cookies.
+    pub fn with_cookies(cookies: impl Into<String>) -> Self {
+        Self {
+            cookies: Some(cookies.into()),
+        }
+    }
+
+    /// Parse chat messages from STT payload.
+    fn parse_chat_message(map: &SttMap<'_>) -> Option<DanmuMessage> {
+        let chat = DouyuChatMessage::from_map(map)?;
+
+        let mut danmu = DanmuMessage::chat(&chat.id, &chat.uid, &chat.nickname, &chat.content)
+            .with_timestamp(jiff::Timestamp::now());
+
+        if let Some(color) = chat.color {
+            danmu = danmu.with_color(color);
+        }
+
+        // Add metadata
+        danmu = danmu
+            .with_metadata("level", serde_json::json!(chat.level))
+            .with_metadata("room_id", serde_json::json!(chat.room_id));
+
+        if let Some(badge_name) = chat.badge_name {
+            danmu = danmu.with_metadata("badge_name", serde_json::json!(badge_name));
+        }
+        if let Some(badge_level) = chat.badge_level {
+            danmu = danmu.with_metadata("badge_level", serde_json::json!(badge_level));
+        }
+        if let Some(platform) = chat.platform {
+            danmu = danmu.with_metadata("platform", serde_json::json!(platform));
+        }
+        if let Some(noble_level) = chat.noble_level {
+            danmu = danmu.with_metadata("noble_level", serde_json::json!(noble_level));
+        }
+
+        Some(danmu)
+    }
+
+    /// Parse gift messages from STT payload.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "retained for protocol variants and forward-compatible response handling"
+        )
+    )]
+    fn parse_gift_message(map: &SttMap<'_>) -> Option<DanmuMessage> {
+        let gift = DouyuGiftMessage::from_map(map)?;
+
+        let danmu = DanmuMessage::gift(
+            &gift.gift_id,
+            &gift.uid,
+            &gift.nickname,
+            &gift.gift_name,
+            gift.gift_count,
+        )
+        .with_timestamp(jiff::Timestamp::now())
+        .with_metadata("room_id", serde_json::json!(gift.room_id))
+        .with_metadata("hits", serde_json::json!(gift.hits));
+
+        Some(danmu)
+    }
+}
+
+impl DanmuProtocolFactory for DouyuDanmuProtocol {
+    type Protocol = Self;
+
+    fn platform(&self) -> &str {
+        "douyu"
+    }
+
+    fn supports_url(&self, url: &str) -> bool {
+        URL_REGEX.is_match(url)
+    }
+
+    fn extract_room_id(&self, url: &str) -> Option<String> {
+        capture_group_1_owned(&URL_REGEX, url)
+    }
+
+    fn create_protocol(&self) -> Self::Protocol {
+        self.clone()
+    }
+}
+
+impl DanmuProtocol for DouyuDanmuProtocol {
+    async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
+        Ok(DOUYU_WS_URL.to_string())
+    }
+
+    fn headers(&self, _room_id: &str) -> HeaderMap {
+        ws_headers_origin_referer_ua("https://www.douyu.com", "https://www.douyu.com", DEFAULT_UA)
+    }
+
+    fn cookies(&self) -> Option<String> {
+        self.cookies.clone()
+    }
+
+    fn send_cookie_header(&self) -> bool {
+        false
+    }
+
+    async fn handshake_messages(&mut self, room_id: &str) -> Result<Vec<Message>> {
+        // Create login and join group messages
+        let login_msg = create_login_message(room_id);
+        let join_group_msg = create_join_group_message(room_id, DEFAULT_GROUP_ID);
+
+        debug!("Douyu login message: {}", login_msg);
+        debug!("Douyu join group message: {}", join_group_msg);
+
+        // Create binary packets
+        let login_packet = create_packet(&login_msg);
+        let join_group_packet = create_packet(&join_group_msg);
+
+        Ok(vec![
+            Message::Binary(login_packet),
+            Message::Binary(join_group_packet),
+        ])
+    }
+
+    fn heartbeat_message(&self) -> Option<Message> {
+        Some(Message::Binary(Bytes::from(stt::HEARTBEAT)))
+    }
+
+    fn heartbeat_interval(&self) -> Duration {
+        Duration::from_secs(HEARTBEAT_INTERVAL_SECS)
+    }
+
+    async fn decode_message(
+        &mut self,
+        message: &Message,
+        _room_id: &str,
+    ) -> Result<DanmuProtocolOutput> {
+        match message {
+            Message::Binary(data) => {
+                let packets = parse_packets(data);
+                let mut items = Vec::new();
+
+                for payload in packets {
+                    // Only chat messages are decoded; every other type is
+                    // dispatched on its `type` field alone, so uenter, dgb,
+                    // ranklist and the like never build a map.
+                    let msg_type = stt_message_type(&payload)
+                        .map(DouyuMessageType::from_str)
+                        .unwrap_or(DouyuMessageType::Unknown);
+
+                    match msg_type {
+                        DouyuMessageType::ChatMsg => {
+                            let map = stt_decode(&payload);
+                            if let Some(danmu) = Self::parse_chat_message(&map) {
+                                items.push(DanmuItem::Message(danmu));
+                            }
+                        }
+                        // DouyuMessageType::Gift => {
+                        //     if let Some(danmu) = Self::parse_gift_message(&map) {
+                        //         items.push(DanmuItem::Message(danmu));
+                        //     }
+                        // }
+                        DouyuMessageType::LoginRes => {
+                            debug!("Douyu login response received");
+                        }
+                        DouyuMessageType::KeepAlive => {
+                            debug!("Douyu keepalive received");
+                        }
+                        // DouyuMessageType::UserEnter => {
+                        //     // Optionally handle user enter events
+                        //     debug!("User entered room: {:?}", map.get("nn"));
+                        // }
+                        _ => {
+                            // Ignore other message types
+                        }
+                    }
+                }
+
+                Ok(items.into())
+            }
+            Message::Text(text) => {
+                debug!("Received text message: {}", text);
+                Ok(DanmuProtocolOutput::default())
+            }
+            Message::Ping(_) => {
+                debug!("Received ping");
+                Ok(DanmuProtocolOutput::default())
+            }
+            Message::Pong(_) => {
+                debug!("Received pong");
+                Ok(DanmuProtocolOutput::default())
+            }
+            Message::Close(frame) => {
+                debug!("Received close frame: {:?}", frame);
+                Err(DanmakuError::connection("Connection closed by server"))
+            }
+            _ => Ok(DanmuProtocolOutput::default()),
+        }
+    }
+}
+
+/// Douyu danmu provider type alias.
+pub type DouyuDanmuProvider = WebSocketDanmuProvider<DouyuDanmuProtocol>;
+
+/// Creates a new Douyu danmu provider.
+pub fn create_douyu_danmu_provider() -> DouyuDanmuProvider {
+    WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol::default(), None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_chat_message() {
+        use super::super::stt::stt_decode;
+
+        let payload = "type@=chatmsg/rid@=123456/uid@=user123/nn@=TestUser/txt@=Hello World!/level@=10/cid@=msg001/col@=0/";
+        let map = stt_decode(payload);
+
+        let danmu = DouyuDanmuProtocol::parse_chat_message(&map).unwrap();
+
+        assert_eq!(danmu.id, "msg001");
+        assert_eq!(danmu.user_id, "user123");
+        assert_eq!(danmu.username, "TestUser");
+        assert_eq!(danmu.content, "Hello World!");
+    }
+
+    #[test]
+    fn test_parse_gift_message() {
+        use super::super::stt::stt_decode;
+
+        let payload = "type@=dgb/rid@=123456/uid@=user123/nn@=GiftUser/gfid@=gift001/gfname@=Rocket/gfcnt@=5/hits@=10/";
+        let map = stt_decode(payload);
+
+        let danmu = DouyuDanmuProtocol::parse_gift_message(&map).unwrap();
+
+        assert_eq!(danmu.user_id, "user123");
+        assert_eq!(danmu.username, "GiftUser");
+
+        let metadata = danmu.metadata.as_ref().unwrap();
+        assert_eq!(metadata.get("gift_name").unwrap(), "Rocket");
+        assert_eq!(metadata.get("gift_count").unwrap(), 5);
+    }
+
+    /// Real integration test - connects to an actual Douyu live room
+    /// Run with:
+    ///   cargo test -p platforms-parser douyu::danmu::tests::test_real_connection --features tls-native-fallback -- --ignored --nocapture
+    #[tokio::test]
+    #[ignore] // Requires network access and a live room
+    async fn test_real_connection() {
+        use crate::danmaku::provider::{ConnectionConfig, DanmuProvider};
+
+        tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::DEBUG)
+            .try_init()
+            .ok();
+
+        let provider = create_douyu_danmu_provider();
+        let room_id = "178432";
+
+        let stream = provider
+            .connect(room_id, ConnectionConfig::default())
+            .await
+            .expect("Failed to connect");
+        let mut connection = stream.connection;
+        let mut items = stream.items;
+
+        // Receive messages
+        let mut message_count = 0;
+        let max_messages = 20;
+        let timeout = tokio::time::Duration::from_secs(60);
+
+        let result = tokio::time::timeout(timeout, async {
+            loop {
+                match items.recv().await {
+                    Some(item) => match item {
+                        crate::danmaku::DanmuItem::Message(danmu) => {
+                            println!(
+                                "[{}] {}: {}",
+                                danmu.timestamp.strftime("%H:%M:%S"),
+                                danmu.username,
+                                danmu.content
+                            );
+                            message_count += 1;
+                        }
+                        crate::danmaku::DanmuItem::Control(control) => {
+                            println!("[control] {:?}", control);
+                        }
+                    },
+                    None => {
+                        println!("Stream closed by provider");
+                        break;
+                    }
+                }
+
+                if message_count >= max_messages {
+                    println!("Received {} messages, stopping", max_messages);
+                    break;
+                }
+            }
+        })
+        .await;
+
+        let _ = provider.disconnect(&mut connection).await;
+
+        match result {
+            Ok(_) => println!("Test completed successfully"),
+            Err(_) => println!("Test timed out after {:?}", timeout),
+        }
+
+        println!("Total messages received: {}", message_count);
+    }
+}

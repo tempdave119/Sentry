@@ -7,6 +7,7 @@ import {
   MesioConfigSchema,
   resolveDashSettings,
 } from '../engine';
+import { overridesWithoutDashTracks } from '@/components/config/templates/engine-override-checks';
 
 const schemas = [
   ['full config', MesioConfigSchema],
@@ -131,4 +132,22 @@ describe('Mesio DASH override semantics', () => {
     expect(dashOverrideDisablesBothTracks(engine, undefined)).toBe(false);
   });
 
+  it('checks only Mesio overrides against their own engine', () => {
+    const engines = [
+      {
+        id: 'a',
+        engine_type: 'MESIO',
+        config: { dash: { include_video: false } },
+      },
+      { id: 'b', engine_type: 'MESIO', config: {} },
+      { id: 'c', engine_type: 'FFMPEG', config: {} },
+    ];
+    const dash = { include_audio: false };
+    expect(
+      overridesWithoutDashTracks(
+        { a: { dash }, b: { dash }, c: { dash }, missing: { dash } },
+        engines,
+      ),
+    ).toEqual(['a']);
+  });
 });

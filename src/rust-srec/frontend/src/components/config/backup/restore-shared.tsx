@@ -9,6 +9,7 @@ import { invalidateCredentialQueries } from '@/api/credential-profiles';
 import { invalidateProxyQueries } from '@/api/proxies';
 import { queryKeys } from '@/api/query-keys';
 import type { ImportResult } from '@/api/schemas/cloud-backup';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -47,13 +48,18 @@ export function invalidateAfterConfigImport(queryClient: QueryClient): void {
   for (const queryKey of [
     queryKeys.config.all,
     queryKeys.streamers.all,
+    queryKeys.templates.all,
     queryKeys.engines.all,
     queryKeys.notifications.all,
+    queryKeys.jobPresets.all,
+    queryKeys.pipeline.workflows.all,
+    queryKeys.pipeline.recipes.all,
   ]) {
     void queryClient.invalidateQueries({ queryKey });
   }
   void invalidateProxyQueries(queryClient);
   void invalidateCredentialQueries(queryClient);
+  void invalidatePipelineChecks(queryClient);
 }
 
 /**

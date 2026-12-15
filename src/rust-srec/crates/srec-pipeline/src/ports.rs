@@ -83,13 +83,6 @@ pub trait PipelineSessionPort: Send + Sync {
         size_bytes: i64,
     ) -> Result<bool>;
 
-    /// Register pipeline leaf outputs for `session_id` as tracked media
-    /// outputs and drop rows whose files no longer exist after processing.
-    async fn sync_session_outputs(&self, session_id: &str, outputs: &[String]) -> Result<()> {
-        let _ = (session_id, outputs);
-        Ok(())
-    }
-
     /// Record that `session_id` needs no further session-complete dispatch.
     async fn mark_session_complete_dispatched(&self, session_id: &str) -> Result<()>;
 

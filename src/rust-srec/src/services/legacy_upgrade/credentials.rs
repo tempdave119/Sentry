@@ -21,7 +21,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use sentry_platform_api::extractor::platform_configs::merge_platform_extras;
+use platforms_parser::extractor::platform_configs::merge_platform_extras;
 use serde_json::Value;
 use sqlx::{SqliteConnection, SqlitePool};
 use tracing::{info, warn};
@@ -900,7 +900,7 @@ fn copy_account_extras(material: &mut CredentialMaterial, platform: &str, extras
             .and_then(Value::as_str)
             .unwrap_or("global")
             == "per_extractor"
-        && !sentry_platform_api::extractor::utils::parse_cookie_header(&material.cookies)
+        && !platforms_parser::extractor::utils::parse_cookie_header(&material.cookies)
             .iter()
             .any(|(name, _)| name == "ttwid")
     {
@@ -914,9 +914,9 @@ fn copy_account_extras(material: &mut CredentialMaterial, platform: &str, extras
             .and_then(Value::as_str)
             .unwrap_or("app")
             .eq_ignore_ascii_case("app")
-        && !sentry_platform_api::extractor::utils::extras_get_bool(Some(extras), "only_audio")
+        && !platforms_parser::extractor::utils::extras_get_bool(Some(extras), "only_audio")
             .or_else(|| {
-                sentry_platform_api::extractor::utils::extras_get_bool(Some(extras), "onlyAudio")
+                platforms_parser::extractor::utils::extras_get_bool(Some(extras), "onlyAudio")
             })
             .unwrap_or(false)
     {

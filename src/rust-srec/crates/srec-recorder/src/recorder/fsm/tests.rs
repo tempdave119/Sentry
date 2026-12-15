@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use jiff::{SignedDuration, Timestamp};
-use sentry_platform_api::media::StreamFormat;
-use sentry_platform_api::media::formats::MediaFormat;
+use platforms_parser::media::StreamFormat;
+use platforms_parser::media::formats::MediaFormat;
 
 use super::state::{FsmEffect, FsmInput, SessionSlot, StepContext, StreamerFsm};
 use crate::credentials::{

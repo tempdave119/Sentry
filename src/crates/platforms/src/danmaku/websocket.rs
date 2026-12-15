@@ -39,20 +39,20 @@ const MAX_WS_MESSAGE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_WS_FRAME_BYTES: usize = 2 * 1024 * 1024;
 
 /// Maximum decompressed size (4 MiB) accepted for a single compressed danmaku frame.
-pub const MAX_DECOMPRESSED_FRAME_BYTES: usize = 4 * 1024 * 1024;
+pub(crate) const MAX_DECOMPRESSED_FRAME_BYTES: usize = 4 * 1024 * 1024;
 
 /// Bounded FIFO set of recently seen message IDs for dropping server re-deliveries.
 ///
 /// Allocates lazily so shared protocol factories carry zero buffer overhead.
 #[derive(Clone, Debug)]
-pub struct BoundedIdSet<T> {
+pub(crate) struct BoundedIdSet<T> {
     order: VecDeque<T>,
     members: FxHashSet<T>,
     capacity: usize,
 }
 
 impl<T: Copy + Eq + Hash> BoundedIdSet<T> {
-    pub fn new(capacity: usize) -> Self {
+    pub(crate) fn new(capacity: usize) -> Self {
         Self {
             order: VecDeque::new(),
             members: FxHashSet::default(),
@@ -61,7 +61,7 @@ impl<T: Copy + Eq + Hash> BoundedIdSet<T> {
     }
 
     /// Records `id` and returns `true` when it was not already present.
-    pub fn insert(&mut self, id: T) -> bool {
+    pub(crate) fn insert(&mut self, id: T) -> bool {
         if self.capacity == 0 {
             return true;
         }
@@ -77,7 +77,7 @@ impl<T: Copy + Eq + Hash> BoundedIdSet<T> {
         true
     }
 
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.order.clear();
         self.members.clear();
     }
@@ -85,7 +85,7 @@ impl<T: Copy + Eq + Hash> BoundedIdSet<T> {
 
 /// Reads up to `limit` bytes from `reader`, returning a protocol error if the
 /// decompressed stream exceeds `limit`.
-pub fn read_bounded<R: Read>(reader: R, limit: usize, label: &str) -> Result<Vec<u8>> {
+pub(crate) fn read_bounded<R: Read>(reader: R, limit: usize, label: &str) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     reader
         .take((limit as u64).saturating_add(1))
@@ -101,9 +101,30 @@ pub fn read_bounded<R: Read>(reader: R, limit: usize, label: &str) -> Result<Vec
 const ENV_NATIVE_TLS_HOSTS: &str = "RUST_SREC_NATIVE_TLS_HOSTS";
 
 #[inline]
-pub fn ws_headers_origin_ua(origin: &'static str, user_agent: &'static str) -> HeaderMap {
+pub(crate) fn ws_headers_origin_referer(origin: &'static str, referer: &'static str) -> HeaderMap {
     let mut headers = HeaderMap::with_capacity(2);
     headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
+    headers.insert(header::REFERER, HeaderValue::from_static(referer));
+    headers
+}
+
+#[inline]
+pub(crate) fn ws_headers_origin_ua(origin: &'static str, user_agent: &'static str) -> HeaderMap {
+    let mut headers = HeaderMap::with_capacity(2);
+    headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
+    headers.insert(header::USER_AGENT, HeaderValue::from_static(user_agent));
+    headers
+}
+
+#[inline]
+pub(crate) fn ws_headers_origin_referer_ua(
+    origin: &'static str,
+    referer: &'static str,
+    user_agent: &'static str,
+) -> HeaderMap {
+    let mut headers = HeaderMap::with_capacity(3);
+    headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
+    headers.insert(header::REFERER, HeaderValue::from_static(referer));
     headers.insert(header::USER_AGENT, HeaderValue::from_static(user_agent));
     headers
 }

@@ -82,28 +82,3 @@ export function platformOverridesFormValue(
     }),
   );
 }
-
-/**
- * The value the platform editor submits. The base editor seeds Douyin's
- * effective display defaults so the switches show real values; values still
- * equal to a default are not user choices and must not become overrides.
- */
-export function platformOptionsSubmitValue(
-  platformName: string | undefined,
-  value: unknown,
-): unknown {
-  if (platformName?.toLowerCase() !== 'douyin' || !isRecord(value)) {
-    return value;
-  }
-  const stripped = Object.fromEntries(
-    Object.entries(value).filter(
-      ([key, entry]) =>
-        entry !== undefined &&
-        entry !==
-          DOUYIN_CONFIG_DISPLAY_DEFAULTS[
-            key as keyof typeof DOUYIN_CONFIG_DISPLAY_DEFAULTS
-          ],
-    ),
-  );
-  return Object.keys(stripped).length > 0 ? stripped : null;
-}

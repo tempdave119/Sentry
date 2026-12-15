@@ -40,8 +40,8 @@ export function DashboardHeader({
             sidebar takes part of the viewport. */}
         <div className="flex flex-wrap gap-4 items-center justify-between pb-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/70">
-              <Icon className="h-5 w-5 text-foreground/80" />
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/10">
+              <Icon className="h-6 w-6 text-primary" />
             </div>
             <div>
               <h1 className="text-xl font-semibold tracking-tight">{title}</h1>

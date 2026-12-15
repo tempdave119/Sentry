@@ -8,6 +8,8 @@
 //! - Supporting priority-based download scheduling
 //! - Stream selection based on quality, format, and CDN preferences
 
+mod bigo_native;
+pub(crate) mod bilibili_drm;
 pub use srec_engines as engine;
 
 mod manager;
