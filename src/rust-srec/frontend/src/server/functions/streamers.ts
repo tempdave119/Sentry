@@ -27,8 +27,6 @@ const StreamerFiltersSchema = z.object({
   limit: z.number().optional(),
   search: z.string().optional(),
   platform: z.string().optional(),
-  template: z.string().optional(),
-  templateUnassigned: z.boolean().optional(),
   state: z.string().optional(),
   priority: PrioritySchema.removeDefault().optional(),
   sortBy: z.enum(['name', 'priority', 'state', 'updated_at']).optional(),
@@ -98,8 +96,6 @@ export const listStreamers = createServerFn({ method: 'GET' })
     params.set('limit', limit.toString());
     if (data.search) params.set('search', data.search);
     if (data.platform) params.set('platform', data.platform);
-    if (data.template) params.set('template', data.template);
-    if (data.templateUnassigned) params.set('template_unassigned', 'true');
     if (data.state) params.set('state', data.state);
     if (data.priority) params.set('priority', data.priority);
     if (data.sortBy) params.set('sort_by', data.sortBy);

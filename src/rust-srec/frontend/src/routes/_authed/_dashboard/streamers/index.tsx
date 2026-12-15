@@ -11,7 +11,6 @@ const validateSearch = searchParamsValidator({
   ...PAGE_SEARCH_PARAMS,
   q: z.string().optional(),
   platform: z.string().optional(),
-  template: z.string().optional(),
   state: z.string().optional(),
   priority: PrioritySchema.removeDefault().optional(),
   exceptional: z.array(z.string()).optional(),

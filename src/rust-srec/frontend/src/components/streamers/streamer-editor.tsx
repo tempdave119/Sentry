@@ -29,7 +29,6 @@ import { useGoBack } from '@/hooks/use-go-back';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { extractMetadata } from '@/server/functions';
 import { platformConfigQueryOptions } from '@/api/platform-configs';
-import { templatesQueryOptions } from '@/api/templates';
 import { useStreamerForm, StreamerPayload } from '@/hooks/use-streamer-form';
 import { getStreamer } from '@/server/functions';
 
@@ -87,7 +86,6 @@ export function StreamerEditor({
     onInvalid,
   } = useStreamerForm({ streamer });
 
-  const { data: templates = [] } = useQuery(templatesQueryOptions);
   const { data: engines } = useQuery(enginesQueryOptions);
 
   // Accounts are selected from the saved streamer's platform, the one its
@@ -158,7 +156,6 @@ export function StreamerEditor({
         >
           <StreamerGeneralSettings
             form={form}
-            templates={templates}
             onAutofillName={handleAutofillName}
             isAutofilling={isAutofilling}
             // Collected in step 1 of the wizard.

@@ -100,7 +100,7 @@ impl McpToolGroup {
     pub(crate) const fn summary(self) -> &'static str {
         match self {
             Self::Config => {
-                "recording configuration (global -> platform -> template -> streamer), templates, download engines, and saved proxies"
+                "recording configuration (global -> platform -> streamer), download engines, and saved proxies"
             }
             Self::Streamers => "monitored streamers and recording filters",
             Self::Sessions => "recording sessions, segments, and danmu/chat statistics or XML",

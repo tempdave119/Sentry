@@ -1,6 +1,6 @@
-//! Configuration, template, and engine MCP tools.
+//! Configuration and engine MCP tools.
 //!
-//! Thin wrappers over the `api::routes::{config,templates,engines}` handlers.
+//! Thin wrappers over the `api::routes::{config,engines}` handlers.
 
 use axum::extract::{FromRef, State};
 use rmcp::{
@@ -10,13 +10,10 @@ use rmcp::{
 
 use super::{SrecMcpServer, invalid_json_param, tool_json};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
-use crate::api::models::{
-    CreateTemplateRequest, PaginationParams, UpdateGlobalConfigRequest, UpdateTemplateRequest,
-};
+use crate::api::models::{PaginationParams, UpdateGlobalConfigRequest};
 use crate::api::routes::config::{self, ConfigRouteState};
 use crate::api::routes::engines::{self, EngineRouteState, UpdateEngineRequest};
 use crate::api::routes::proxies::{self, ProxyRouteState};
-use crate::api::routes::templates::{self, TemplateRouteState};
 
 #[derive(serde::Deserialize, schemars::JsonSchema)]
 pub struct IdParams {
@@ -62,25 +59,6 @@ pub struct UpdatePlatformConfigParams {
     /// omitted optional fields are cleared. The `id` field may be omitted
     /// (it is filled from the `id` parameter).
     pub config: serde_json::Value,
-}
-
-#[derive(serde::Deserialize, schemars::JsonSchema)]
-pub struct CreateTemplateParams {
-    /// Template object. Same shape as `POST /api/templates`
-    /// (CreateTemplateRequest in the OpenAPI spec): requires "name";
-    /// optional overrides like output_folder, record_danmu, proxy_route,
-    /// platform_overrides, engines_override, ... Accounts are chosen with
-    /// `platform_overrides.<platform>.credential_selection`.
-    pub template: serde_json::Value,
-}
-
-#[derive(serde::Deserialize, schemars::JsonSchema)]
-pub struct UpdateTemplateParams {
-    /// Template ID
-    pub id: String,
-    /// Partial update object. Same shape as `PUT /api/templates/{id}`
-    /// (UpdateTemplateRequest in the OpenAPI spec).
-    pub updates: serde_json::Value,
 }
 
 #[derive(serde::Deserialize, schemars::JsonSchema)]
@@ -205,106 +183,6 @@ impl SrecMcpServer {
         self.require_full_access(&context)?;
         let state = ProxyRouteState::from_ref(&self.app_state);
         tool_json(proxies::list_proxies(State(state)).await)
-    }
-
-    #[tool(
-        name = "template_list",
-        description = "List reusable configuration templates (paginated). Requires a full-access API key.",
-        annotations(read_only_hint = true, open_world_hint = false)
-    )]
-    pub async fn template_list(
-        &self,
-        Parameters(params): Parameters<PageParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_full_access(&context)?;
-        let state = TemplateRouteState::from_ref(&self.app_state);
-        tool_json(templates::list_templates(State(state), ApiQuery(params.to_pagination())).await)
-    }
-
-    #[tool(
-        name = "template_get",
-        description = "Get one template by ID. Requires a full-access API key.",
-        annotations(read_only_hint = true, open_world_hint = false)
-    )]
-    pub async fn template_get(
-        &self,
-        Parameters(params): Parameters<IdParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_full_access(&context)?;
-        let state = TemplateRouteState::from_ref(&self.app_state);
-        tool_json(templates::get_template(State(state), ApiPath(params.id)).await)
-    }
-
-    #[tool(
-        name = "template_create",
-        description = "Create a configuration template. Requires a full-access API key.",
-        annotations(
-            read_only_hint = false,
-            destructive_hint = false,
-            idempotent_hint = false,
-            open_world_hint = false
-        )
-    )]
-    pub async fn template_create(
-        &self,
-        Parameters(params): Parameters<CreateTemplateParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_write(&context)?;
-        let request: CreateTemplateRequest = serde_json::from_value(params.template)
-            .map_err(|error| invalid_json_param("template", error))?;
-        let state = TemplateRouteState::from_ref(&self.app_state);
-        tool_json(
-            templates::create_template(State(state), ApiJson(request))
-                .await
-                .map(|(_, body)| body),
-        )
-    }
-
-    #[tool(
-        name = "template_update",
-        description = "Update a configuration template. Requires a full-access API key.",
-        annotations(
-            read_only_hint = false,
-            destructive_hint = true,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    pub async fn template_update(
-        &self,
-        Parameters(params): Parameters<UpdateTemplateParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_write(&context)?;
-        let request: UpdateTemplateRequest = serde_json::from_value(params.updates)
-            .map_err(|error| invalid_json_param("updates", error))?;
-        let state = TemplateRouteState::from_ref(&self.app_state);
-        tool_json(
-            templates::update_template(State(state), ApiPath(params.id), ApiJson(request)).await,
-        )
-    }
-
-    #[tool(
-        name = "template_delete",
-        description = "Delete a configuration template (fails if streamers still use it). Requires a full-access API key.",
-        annotations(
-            read_only_hint = false,
-            destructive_hint = true,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    pub async fn template_delete(
-        &self,
-        Parameters(params): Parameters<IdParams>,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
-        self.require_write(&context)?;
-        let state = TemplateRouteState::from_ref(&self.app_state);
-        tool_json(templates::delete_template(State(state), ApiPath(params.id)).await)
     }
 
     #[tool(

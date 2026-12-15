@@ -68,7 +68,7 @@ pub struct CliInvocation {
 /// Parse DanmakuFactory-compatible CLI arguments (excluding `argv[0]`).
 ///
 /// Pass `default_config_file` (`Some(&path)`) when the caller wants to merge an implicit
-/// `DanmakuFactoryConfig.json` (e.g. resolved beside the binary in `danmaku-cli`), or `None`
+/// `DanmakuFactoryConfig.json`, or `None`
 /// for hermetic in-process argument parsing.
 pub fn parse_args<I, S>(args: I, default_config_file: Option<&Path>) -> CliResult<CliAction>
 where

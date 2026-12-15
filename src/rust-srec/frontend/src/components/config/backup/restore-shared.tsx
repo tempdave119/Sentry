@@ -47,7 +47,6 @@ export function invalidateAfterConfigImport(queryClient: QueryClient): void {
   for (const queryKey of [
     queryKeys.config.all,
     queryKeys.streamers.all,
-    queryKeys.templates.all,
     queryKeys.engines.all,
     queryKeys.notifications.all,
   ]) {

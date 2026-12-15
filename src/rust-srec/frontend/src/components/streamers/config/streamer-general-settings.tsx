@@ -1,12 +1,11 @@
 import type { UseFormReturn } from 'react-hook-form';
 import { Separator } from '@/components/ui/separator';
-import { Template, StreamerFormValues } from '@/api/schemas';
+import type { StreamerFormValues } from '@/api/schemas';
 import { StreamerIdentityFields } from './streamer-identity-fields';
 import { StreamerRecordingFields } from './streamer-recording-fields';
 
 interface StreamerGeneralSettingsProps {
   form: UseFormReturn<StreamerFormValues>;
-  templates?: Template[];
   onAutofillName?: () => void;
   isAutofilling?: boolean;
   /**
@@ -19,7 +18,6 @@ interface StreamerGeneralSettingsProps {
 /** General configuration: who the streamer is, and how it is recorded. */
 export function StreamerGeneralSettings({
   form,
-  templates,
   onAutofillName,
   isAutofilling = false,
   hideIdentityFields = false,
@@ -36,7 +34,7 @@ export function StreamerGeneralSettings({
           <Separator />
         </>
       )}
-      <StreamerRecordingFields form={form} templates={templates} />
+      <StreamerRecordingFields form={form} />
     </div>
   );
 }

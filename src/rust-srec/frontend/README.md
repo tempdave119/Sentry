@@ -1,8 +1,7 @@
-# Rust-Srec frontend
+# Sentry frontend
 
-React frontend for Rust-Srec, built with TanStack Router, TanStack Start,
-Tailwind CSS, and Zustand. The web build uses SSR; the Tauri desktop build
-uses a separate client-only entry point.
+Web UI for Sentry, built with TanStack Router/Start, Tailwind CSS, and Zustand. The web build
+uses SSR; output files are served by the frontend container.
 
 Use the Node version in [`.nvmrc`](../../.nvmrc) and the pnpm version in
 [`package.json`](package.json). Run these commands from this directory:
@@ -21,9 +20,6 @@ pnpm lint                  # oxlint, including type-aware rules
 pnpm fmt:check             # oxfmt
 pnpm typecheck
 pnpm build                 # production web build
-pnpm build:desktop         # production desktop frontend
 ```
 
-See [AGENTS.md](AGENTS.md) for source layout, generated-file boundaries,
-and validation guidance, and [CONTRIBUTING.md](../../CONTRIBUTING.md) for
-repository setup.
+See [AGENTS.md](AGENTS.md) for source layout, generated-file boundaries, and validation guidance.

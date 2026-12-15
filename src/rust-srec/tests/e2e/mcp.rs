@@ -142,7 +142,6 @@ async fn tools_list_filters_by_key_access_and_write_tools_need_a_full_key() {
         "config_get_global",
         "config_update_global",
         "config_list_platforms",
-        "template_list",
         "engine_list",
         "streamer_list",
         "streamer_create",

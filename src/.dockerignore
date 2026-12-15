@@ -1,6 +1,5 @@
 # Build outputs and VCS
 target/
-rust-srec/src-tauri/target/
 crates/mp4/fuzz/target/
 .git/
 .github/
@@ -31,28 +30,14 @@ rust-srec/logs/
 **/node_modules/
 **/dist/
 
-# Backend Docker images build from the repo root; frontend and docs have their own contexts.
+# Backend Docker images build from the repo root; frontend has its own context.
 rust-srec/frontend/
-rust-srec/docs/
 
-# Non-build docs, plans, and container files (keep rust-srec/scripts/ for runtime).
+# Non-build docs and container files (keep rust-srec/scripts/ for runtime).
 **/*.md
 **/Dockerfile*
 **/docker-compose*.yml
 rust-srec/rust-srec.service
-plans/
-rust-srec/plans/
-
-# Unrelated workspace members: keep only Cargo.toml so Cargo loads the workspace
-# manifest while edits to CLI/desktop sources never invalidate backend builds.
-mesio-cli/*
-!mesio-cli/Cargo.toml
-strev-cli/*
-!strev-cli/Cargo.toml
-danmaku-cli/*
-!danmaku-cli/Cargo.toml
-rust-srec/src-tauri/*
-!rust-srec/src-tauri/Cargo.toml
 
 # Integration tests, examples, fuzzers, crate docs, and proto schemas (generated
 # Rust code is committed). Avoid `**/tests/` or `**/proto/` because unit-test

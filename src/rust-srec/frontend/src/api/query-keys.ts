@@ -78,12 +78,6 @@ const pipeline = {
   outputs,
 };
 
-const templates = {
-  all: ['templates'] as const,
-  list: () => [...templates.all, 'list'] as const,
-  detail: (id: string) => [...templates.all, 'detail', id] as const,
-};
-
 const engines = {
   all: ['engines'] as const,
   list: () => [...engines.all, 'list'] as const,
@@ -151,7 +145,6 @@ export const queryKeys = {
   streamers,
   sessions,
   pipeline,
-  templates,
   engines,
   config,
   platformConfigs,

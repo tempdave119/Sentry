@@ -10,7 +10,6 @@ import { queryKeys } from '@/api/query-keys';
 import { batchUpdateStreamers } from '@/server/functions';
 import { platformConfigsQueryOptions } from '@/api/platform-configs';
 import type { BatchStreamerAction } from '@/api/schemas';
-import { templatesQueryOptions } from '@/api/templates';
 import { streamersListQueryOptions } from '@/api/streamers';
 
 import { Button } from '@/components/ui/button';
@@ -23,7 +22,6 @@ import {
   AlertTriangle,
   Ban,
   Radio,
-  LayoutTemplate,
   ListFilter,
   RotateCcw,
   ListChecks,
@@ -106,7 +104,6 @@ function StreamersPage() {
   });
   const debouncedSearch = search.q ?? '';
   const platformFilter = search.platform ?? 'all';
-  const templateFilter = search.template ?? 'all';
   const stateFilter = search.state ?? 'all';
   const priorityFilter: PriorityFilter = search.priority ?? 'all';
   const exceptionalStates = search.exceptional ?? [];
@@ -151,16 +148,6 @@ function StreamersPage() {
     [updateSearch],
   );
 
-  const handleTemplateChange = useCallback(
-    (value: string) => {
-      updateSearch({
-        template: value === 'all' ? undefined : value,
-        page: undefined,
-      });
-    },
-    [updateSearch],
-  );
-
   const handleExceptionalStateChange = useCallback(
     (value: string, checked: boolean) => {
       const next = checked
@@ -191,8 +178,6 @@ function StreamersPage() {
     ...platformConfigsQueryOptions,
     staleTime: 60000,
   });
-
-  const { data: templates = [] } = useQuery(templatesQueryOptions);
 
   // Fetch Streamers
   const {
@@ -235,7 +220,6 @@ function StreamersPage() {
       pageSize,
       debouncedSearch,
       platformFilter,
-      templateFilter,
       stateFilter,
       priorityFilter,
       exceptionalStates.join(','),
@@ -332,7 +316,7 @@ function StreamersPage() {
             })}
           </nav>
 
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto_auto] gap-1 sm:contents">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-1 sm:contents">
             <Select value={platformFilter} onValueChange={handlePlatformChange}>
               <SelectTrigger
                 aria-label={i18n._(msg`Platform`)}
@@ -362,43 +346,6 @@ function StreamersPage() {
                 {platforms.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={templateFilter} onValueChange={handleTemplateChange}>
-              <SelectTrigger
-                aria-label={i18n._(msg`Template`)}
-                className={`h-8 w-full rounded-full border-0 px-2.5 shadow-none transition-colors hover:bg-background/60 focus-visible:ring-2 sm:w-40 ${
-                  templateFilter === 'all'
-                    ? 'text-muted-foreground dark:bg-transparent'
-                    : 'bg-background text-foreground shadow-xs dark:bg-background'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <LayoutTemplate
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      templateFilter === 'all'
-                        ? 'text-muted-foreground'
-                        : 'text-primary'
-                    }`}
-                  />
-                  <span className="truncate">
-                    <SelectValue placeholder={i18n._(msg`Template`)} />
-                  </span>
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  <Trans>All Templates</Trans>
-                </SelectItem>
-                <SelectItem value="__unassigned__">
-                  <Trans>No template assigned</Trans>
-                </SelectItem>
-                {templates.map((template) => (
-                  <SelectItem key={template.id} value={template.id}>
-                    {template.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -706,7 +653,6 @@ function StreamersPage() {
             selectedCount={selectedIds.size}
             pageCount={streamers.length}
             allPageSelected={allPageSelected}
-            templates={templates}
             isPending={batchMutation.isPending}
             onSelectPage={selectPage}
             onClearSelection={clearSelection}

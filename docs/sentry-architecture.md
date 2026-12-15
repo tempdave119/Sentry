@@ -158,3 +158,10 @@ UI 与配置不再暴露“extractor / processor / pipeline / recipe / DAG”等
 - 前端：导航收口为值守台 / 直播预览 / 主播 / 录制历史 / 通知 / 设置；通知页与渠道表单只保留 Telegram / Email；下线工作流、下载、引擎、模板、API Key、桌面入口并重定向；全局设置收敛为录制与存储 / 检测与网络 / 弹幕；平台与主播编辑器移除通用管道编辑器；清理未引用组件与测试。
 - 后端：移除 `/api/job/presets`、`/api/pipeline/presets`、`/api/pipeline/recipes`、`/api/pipeline/lint-report` 路由及 MCP 预设查询工具；移除 `/api/tools/{baidupcs,aliyunpan,clouddrive2}` 路由、BaiduPCS/CloudDrive2 启动凭据接线与前端对应 API 模块；`PipelineManager` 不再注册 rclone / rship / baidupcs / aliyunpan / clouddrive2 上传处理器，`/api/pipeline/processors` 只返回 Sentry 后处理处理器；代理引用不再统计 job presets。
 - 兼容边界：未修改历史迁移与数据库 schema；旧迁移已写入的预设种子与上传记录表仍保留在数据库中以兼容已有部署，仅停止对外入口与处理器注册。若需物理删除种子行，需另立数据库数据迁移审批。
+
+## 9. Phase 2 收口补充：CLI / 桌面 / 文档站 / 模板 UI（2026-12-15）
+
+- 构建成员：移除 `mesio-cli`、`strev-cli`、`danmaku-cli`、`rust-srec/src-tauri`、`rust-srec/docs` 以及上游 `.github`、`plans`、`scripts`、`examples`、旧 `rust-srec/docker-compose.yml` 与 systemd 单元（备份在 `tmp/trimmed-phase2-20261215/`）；workspace `default-members` 仅保留 `rust-srec`；Dockerfile 去掉 CLI/desktop stub 逻辑；移除不再使用的 `indicatif` workspace 依赖；`domain_boundaries` 移除 desktop 约束测试。
+- 模板 UI：删除前端 `config/templates` 路由、`api/templates`、模板 schema/服务端函数/query key，主播编辑器移除模板下拉，主播列表移除模板筛选，批量操作移除指派模板；`OwnerLink` 的模板条目不再链接已下线页面；MCP 移除 `template_*` 工具。后端 `/api/templates` 与 `streamer.template_id` 配置继承保留为内部兼容（既有数据库种子与 e2e 配置继承用例仍依赖），产品 Web 面与 MCP 不再暴露模板管理。
+- 文档：`src/README.md`、`src/CONTRIBUTING.md`、`src/AGENTS.md`、`src/crates/AGENTS.md`、`src/rust-srec/AGENTS.md`、前端 `README.md`/`AGENTS.md` 去除 CLI、桌面壳、文档站与上游发布流程引用。
+- 验证：前端 `typecheck`、`lint`、生产构建通过，测试 107 文件 / 616 用例通过（改动文件格式检查通过；仓库存在 24 个此前已存在的 oxfmt 差异，未纳入本次改动）；后端 `cargo fmt --all --check`、`cargo check --locked --workspace --lib`、`srec-api` 测试与 `--tests` 编译通过。
