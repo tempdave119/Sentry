@@ -1,0 +1,45 @@
+# QNAP Container Station / docker compose 专用编排
+# 差异：不依赖 .env 变量插值、不使用顶层 name、挂载 NAS 绝对路径，可直接粘贴到 Container Station 应用程序 YAML。
+# 使用前必须替换 REPLACE_ME_JWT / REPLACE_ME_SESSION 为 openssl rand -hex 32 生成的值。
+services:
+  backend:
+    image: ghcr.io/tempdave119/sentry-backend:latest
+    container_name: sentry-backend
+    restart: unless-stopped
+    ports:
+      - "12555:8080"
+    volumes:
+      - /share/Container/sentry/data:/app/data
+      - /share/Container/sentry/config:/app/config
+      - /share/Apps/sentry:/app/output
+      - /share/Container/sentry/logs:/app/logs
+    environment:
+      TZ: Asia/Shanghai
+      RUST_LOG: info
+      DATABASE_URL: sqlite:///app/data/rust-srec.db
+      OUTPUT_DIR: /app/output
+      API_PORT: "8080"
+      API_BIND_ADDRESS: 0.0.0.0
+      RUST_SREC_LOCALE: zh-CN
+      JWT_SECRET: REPLACE_ME_JWT
+      JWT_ISSUER: sentry
+      JWT_AUDIENCE: sentry-api
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: ghcr.io/tempdave119/sentry-frontend:latest
+    container_name: sentry-frontend
+    restart: unless-stopped
+    ports:
+      - "15275:80"
+    environment:
+      TZ: Asia/Shanghai
+      BACKEND_URL: http://backend:8080
+      SESSION_SECRET: REPLACE_ME_SESSION
+    depends_on:
+      - backend
