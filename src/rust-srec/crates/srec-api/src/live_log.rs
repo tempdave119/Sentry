@@ -51,7 +51,7 @@ enum PhaseKind {
 #[derive(Debug, Clone)]
 struct Phase {
     kind: PhaseKind,
-    gen: u64,
+    generation: u64,
     next_check_ms: i64,
     session_id: Option<String>,
     online_at_ms: Option<i64>,
@@ -131,7 +131,7 @@ impl LiveLogService {
                             streamer_id.clone(),
                             Phase {
                                 next_check_ms: now_ms + online_delay_ms(config, now_ms),
-                                gen: phase.gen.wrapping_add(1),
+                                generation: phase.generation.wrapping_add(1),
                                 ..phase.clone()
                             },
                         ));
@@ -141,7 +141,7 @@ impl LiveLogService {
                     let config_service = Arc::clone(&self.config_service);
                     let admission = Arc::clone(&self.platform_admission);
                     let execution = Arc::clone(&self.credential_execution);
-                    let gen = phase.gen;
+                    let generation = phase.generation;
                     let id = streamer_id.clone();
                     in_flight.insert(id.clone());
                     debug!(%streamer_id, phase = ?phase.kind, "Live Hours: probing");
@@ -154,7 +154,7 @@ impl LiveLogService {
                             execution,
                         )
                         .await;
-                        (id, gen, live)
+                        (id, generation, live)
                     });
                 }
                 earliest = Some(
@@ -175,11 +175,11 @@ impl LiveLogService {
                 _ = cancel.cancelled() => break,
                 joined = tasks.join_next(), if !tasks.is_empty() => {
                     match joined {
-                        Some(Ok((streamer_id, gen, live))) => {
+                        Some(Ok((streamer_id, generation, live))) => {
                             in_flight.remove(&streamer_id);
                             let now_ms = Timestamp::now().as_millisecond();
                             if let Err(error) = self
-                                .handle_probe_result(&mut states, &configs, &streamer_id, gen, live, now_ms)
+                                .handle_probe_result(&mut states, &configs, &streamer_id, generation, live, now_ms)
                                 .await
                             {
                                 warn!(%streamer_id, %error, "Live Hours: failed to commit probe result");
@@ -191,7 +191,7 @@ impl LiveLogService {
                             // clear in-flight markers and invalidate stale results.
                             in_flight.clear();
                             for phase in states.values_mut() {
-                                phase.gen = phase.gen.wrapping_add(1);
+                                phase.generation = phase.generation.wrapping_add(1);
                             }
                         }
                         None => {}
@@ -215,7 +215,7 @@ impl LiveLogService {
                 config.streamer_id.clone(),
                 Phase {
                     kind: PhaseKind::WaitingOnline,
-                    gen: 0,
+                    generation: 0,
                     next_check_ms: now_ms,
                     session_id: None,
                     online_at_ms: None,
@@ -233,7 +233,7 @@ impl LiveLogService {
                 session.streamer_id.clone(),
                 Phase {
                     kind: PhaseKind::WaitingOffline,
-                    gen: 0,
+                    generation: 0,
                     next_check_ms: now_ms + offline_delay_ms(config),
                     session_id: Some(session.id),
                     online_at_ms: Some(session.online_at),
@@ -263,7 +263,7 @@ impl LiveLogService {
                     id.clone(),
                     Phase {
                         kind: PhaseKind::WaitingOnline,
-                        gen: 0,
+                        generation: 0,
                         next_check_ms: now_ms,
                         session_id: None,
                         online_at_ms: None,
@@ -281,14 +281,14 @@ impl LiveLogService {
         states: &mut HashMap<String, Phase>,
         configs: &HashMap<String, LiveLogConfigDbModel>,
         streamer_id: &str,
-        gen: u64,
+        generation: u64,
         live: bool,
         now_ms: i64,
     ) -> Result<(), String> {
         let Some(phase) = states.get(streamer_id) else {
             return Ok(());
         };
-        if phase.gen != gen {
+        if phase.generation != generation {
             return Ok(());
         }
         let phase = phase.clone();
@@ -312,7 +312,7 @@ impl LiveLogService {
                         streamer_id.to_owned(),
                         Phase {
                             kind: PhaseKind::WaitingOffline,
-                            gen: phase.gen.wrapping_add(1),
+                            generation: phase.generation.wrapping_add(1),
                             next_check_ms: now_ms + offline_delay_ms(config),
                             session_id: Some(id),
                             online_at_ms: Some(now_ms),
@@ -324,7 +324,7 @@ impl LiveLogService {
                         streamer_id.to_owned(),
                         Phase {
                             next_check_ms: now_ms + online_delay_ms(config, now_ms),
-                            gen: phase.gen.wrapping_add(1),
+                            generation: phase.generation.wrapping_add(1),
                             ..phase
                         },
                     );
@@ -334,7 +334,7 @@ impl LiveLogService {
                 let next = if live {
                     Phase {
                         next_check_ms: now_ms + offline_delay_ms(config),
-                        gen: phase.gen.wrapping_add(1),
+                        generation: phase.generation.wrapping_add(1),
                         ..phase
                     }
                 } else {
@@ -342,7 +342,7 @@ impl LiveLogService {
                         kind: PhaseKind::ConfirmingOffline,
                         next_check_ms: now_ms + OFFLINE_CONFIRM_INTERVAL_MS,
                         confirm_remaining: OFFLINE_CONFIRM_CHECKS,
-                        gen: phase.gen.wrapping_add(1),
+                        generation: phase.generation.wrapping_add(1),
                         ..phase
                     }
                 };
@@ -356,7 +356,7 @@ impl LiveLogService {
                             kind: PhaseKind::WaitingOffline,
                             next_check_ms: now_ms + offline_delay_ms(config),
                             confirm_remaining: 0,
-                            gen: phase.gen.wrapping_add(1),
+                            generation: phase.generation.wrapping_add(1),
                             ..phase
                         },
                     );
@@ -368,7 +368,7 @@ impl LiveLogService {
                         Phase {
                             next_check_ms: now_ms + OFFLINE_CONFIRM_INTERVAL_MS,
                             confirm_remaining: phase.confirm_remaining - 1,
-                            gen: phase.gen.wrapping_add(1),
+                            generation: phase.generation.wrapping_add(1),
                             ..phase
                         },
                     );
@@ -391,7 +391,7 @@ impl LiveLogService {
                     streamer_id.to_owned(),
                     Phase {
                         kind: PhaseKind::WaitingOnline,
-                        gen: phase.gen.wrapping_add(1),
+                        generation: phase.generation.wrapping_add(1),
                         next_check_ms: now_ms + online_delay_ms(config, now_ms),
                         session_id: None,
                         online_at_ms: None,
