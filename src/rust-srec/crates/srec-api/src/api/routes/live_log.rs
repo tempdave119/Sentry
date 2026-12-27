@@ -229,7 +229,7 @@ async fn list_sessions(
             offline_at: row.offline_at,
             duration_secs: row
                 .duration_secs
-                .unwrap_or_else(|| (now_ms - row.online_at).max(0) / 1000),
+                .or_else(|| Some((now_ms - row.online_at).max(0) / 1000)),
         })
         .collect();
     Ok(Json(result))
