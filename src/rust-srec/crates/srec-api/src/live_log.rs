@@ -9,7 +9,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-use jiff::{Timestamp, TimeZone, civil::{Date, Weekday}};
+use jiff::Timestamp;
+use jiff::civil::{Date, Weekday};
+use jiff::tz::TimeZone;
 use srec_core::domain::credential::{
     CredentialOwner, CredentialSelection, ResolvedCredentialPolicy,
 };
@@ -172,20 +174,27 @@ impl LiveLogService {
                 biased;
                 _ = cancel.cancelled() => break,
                 joined = tasks.join_next(), if !tasks.is_empty() => {
-                    if let Some(Ok((streamer_id, gen, live))) = joined {
-                        in_flight.remove(&streamer_id);
-                        let now_ms = Timestamp::now().as_millisecond();
-                        if let Err(error) = self.handle_probe_result(&mut states, &configs, &streamer_id, gen, live, now_ms).await {
-                            warn!(%streamer_id, %error, "Live Hours: failed to commit probe result");
+                    match joined {
+                        Some(Ok((streamer_id, gen, live))) => {
+                            in_flight.remove(&streamer_id);
+                            let now_ms = Timestamp::now().as_millisecond();
+                            if let Err(error) = self
+                                .handle_probe_result(&mut states, &configs, &streamer_id, gen, live, now_ms)
+                                .await
+                            {
+                                warn!(%streamer_id, %error, "Live Hours: failed to commit probe result");
+                            }
                         }
-                    } else if let Some(Err(error)) = joined {
-                        warn!(%error, "Live Hours: probe task failed");
-                        // A panicked task has no streamer ID on its JoinError;
-                        // clear in-flight markers and invalidate stale results.
-                        in_flight.clear();
-                        for phase in states.values_mut() {
-                            phase.gen = phase.gen.wrapping_add(1);
+                        Some(Err(error)) => {
+                            warn!(%error, "Live Hours: probe task failed");
+                            // A panicked task has no streamer ID on its JoinError;
+                            // clear in-flight markers and invalidate stale results.
+                            in_flight.clear();
+                            for phase in states.values_mut() {
+                                phase.gen = phase.gen.wrapping_add(1);
+                            }
                         }
+                        None => {}
                     }
                 }
                 _ = wake => {}
@@ -567,8 +576,8 @@ async fn probe_live(
         .map(|executed| executed.value)
     {
         Ok(LiveStatus::Live { .. }) => true,
-        Ok(other) => {
-            debug!(streamer_id = %streamer.id, status = %other, "Live Hours: not live");
+        Ok(_) => {
+            debug!(streamer_id = %streamer.id, "Live Hours: not live");
             false
         }
         Err(error) => {
