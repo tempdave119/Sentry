@@ -131,7 +131,7 @@ msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Avail
 msgstr "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 
 #. placeholder {0}: filteredEventTypes?.length || 0
-#: src/components/notifications/subscription-manager.tsx:467
+#: src/components/notifications/subscription-manager.tsx:477
 msgid "{0, plural, one {# available} other {# available}}"
 msgstr "{0, plural, one {# available} other {# available}}"
 
@@ -219,7 +219,7 @@ msgid "{0, plural, one {# Segment} other {# Segments}} ({1, plural, one {# File}
 msgstr "{0, plural, one {# Segment} other {# Segments}} ({1, plural, one {# File} other {# Files}})"
 
 #. placeholder {0}: selectedEvents.length
-#: src/components/notifications/subscription-manager.tsx:462
+#: src/components/notifications/subscription-manager.tsx:472
 msgid "{0, plural, one {# selected} other {# selected}}"
 msgstr "{0, plural, one {# selected} other {# selected}}"
 
@@ -1111,7 +1111,7 @@ msgstr "Action is required"
 #: src/components/layout/site-header.tsx:79
 #: src/components/pipeline/workflows/step-library.tsx:752
 #: src/components/proxies/proxy-references.tsx:164
-#: src/lib/menu-list.ts:88
+#: src/lib/menu-list.ts:89
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:211
 msgid "Action presets"
 msgstr "Action presets"
@@ -1215,6 +1215,10 @@ msgstr "Add a stream to start your viewing session."
 #: src/components/streamers/streamer-editor.tsx:224
 msgid "Add a streamer"
 msgstr "Add a streamer"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:312
+msgid "Add a streamer first."
+msgstr "Add a streamer first."
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1189
 msgid "Add a streamer to start"
@@ -1507,7 +1511,7 @@ msgstr "Album"
 msgid "Alert"
 msgstr "Alert"
 
-#: src/components/notifications/subscription-manager.tsx:176
+#: src/components/notifications/subscription-manager.tsx:186
 msgid "Alerts when disk space is running low."
 msgstr "Alerts when disk space is running low."
 
@@ -1619,6 +1623,10 @@ msgstr "All selected accounts need a new login. Log in again to one of them or r
 #: src/components/pipeline/stage-visuals.ts:46
 msgid "All stream files"
 msgstr "All stream files"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:176
+msgid "All streamers"
+msgstr "All streamers"
 
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:396
 msgid "All Templates"
@@ -2411,7 +2419,7 @@ msgstr "Baidu Netdisk login failed"
 msgid "Baidu Netdisk logout failed"
 msgstr "Baidu Netdisk logout failed"
 
-#: src/lib/notification-event-types.ts:50
+#: src/lib/notification-event-types.ts:52
 msgid "Baidu Netdisk re-login failed"
 msgstr "Baidu Netdisk re-login failed"
 
@@ -2561,11 +2569,11 @@ msgstr "Bigo live notifications are disconnected"
 msgid "Bigo live notifications are enabled, so routine checks of offline streamers are handled by push with a 10-minute safety check. Streamer Check only applies to fallback polling or streamers with Batch Detection turned off; Offline Check and Offline Detection Count still confirm stream ends."
 msgstr "Bigo live notifications are enabled, so routine checks of offline streamers are handled by push with a 10-minute safety check. Streamer Check only applies to fallback polling or streamers with Batch Detection turned off; Offline Check and Offline Detection Count still confirm stream ends."
 
-#: src/lib/notification-event-types.ts:42
+#: src/lib/notification-event-types.ts:44
 msgid "Bigo live notifications failing"
 msgstr "Bigo live notifications failing"
 
-#: src/lib/notification-event-types.ts:43
+#: src/lib/notification-event-types.ts:45
 msgid "Bigo live notifications restored"
 msgstr "Bigo live notifications restored"
 
@@ -2850,7 +2858,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/logging/module-log-levels-card.tsx:1251
 #: src/components/notifications/channel-card.tsx:178
 #: src/components/notifications/channel-form.tsx:511
-#: src/components/notifications/subscription-manager.tsx:477
+#: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/interrupted-output-list.tsx:259
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:118
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:176
@@ -4484,19 +4492,19 @@ msgstr "Creating..."
 msgid "Creating…"
 msgstr "Creating…"
 
-#: src/lib/notification-event-types.ts:48
+#: src/lib/notification-event-types.ts:50
 msgid "Credential expiring soon"
 msgstr "Credential expiring soon"
 
-#: src/lib/notification-event-types.ts:46
+#: src/lib/notification-event-types.ts:48
 msgid "Credential invalid"
 msgstr "Credential invalid"
 
-#: src/lib/notification-event-types.ts:45
+#: src/lib/notification-event-types.ts:47
 msgid "Credential refresh failed"
 msgstr "Credential refresh failed"
 
-#: src/lib/notification-event-types.ts:44
+#: src/lib/notification-event-types.ts:46
 msgid "Credential refreshed"
 msgstr "Credential refreshed"
 
@@ -4516,7 +4524,7 @@ msgstr "Credentials remembered for automatic re-login"
 msgid "Credentials saved successfully"
 msgstr "Credentials saved successfully"
 
-#: src/lib/notification-event-types.ts:47
+#: src/lib/notification-event-types.ts:49
 msgid "Credentials unavailable"
 msgstr "Credentials unavailable"
 
@@ -4534,15 +4542,15 @@ msgctxt "priority"
 msgid "Critical"
 msgstr "Critical"
 
-#: src/components/notifications/subscription-manager.tsx:183
+#: src/components/notifications/subscription-manager.tsx:193
 msgid "Critical alert when the GPU becomes unavailable to the container (most often the NVIDIA Container Toolkit cgroup-v2 issue), so NVENC remux/transcode jobs would fail."
 msgstr "Critical alert when the GPU becomes unavailable to the container (most often the NVIDIA Container Toolkit cgroup-v2 issue), so NVENC remux/transcode jobs would fail."
 
-#: src/components/notifications/subscription-manager.tsx:188
+#: src/components/notifications/subscription-manager.tsx:198
 msgid "Critical alert when the processing queue is full."
 msgstr "Critical alert when the processing queue is full."
 
-#: src/components/notifications/subscription-manager.tsx:179
+#: src/components/notifications/subscription-manager.tsx:189
 msgid "Critical alert when the recording output filesystem becomes unwritable and recordings cannot continue."
 msgstr "Critical alert when the recording output filesystem becomes unwritable and recordings cannot continue."
 
@@ -4550,7 +4558,7 @@ msgstr "Critical alert when the recording output filesystem becomes unwritable a
 msgid "Critical Only"
 msgstr "Critical Only"
 
-#: src/components/notifications/subscription-manager.tsx:174
+#: src/components/notifications/subscription-manager.tsx:184
 msgid "Critical system errors or streamer failures."
 msgstr "Critical system errors or streamer failures."
 
@@ -4859,7 +4867,7 @@ msgid "Dark"
 msgstr "Dark"
 
 #: src/components/layout/site-header.tsx:50
-#: src/lib/menu-list.ts:48
+#: src/lib/menu-list.ts:49
 msgid "Dashboard"
 msgstr "Dashboard"
 
@@ -5396,7 +5404,7 @@ msgstr "Description (optional)"
 msgid "Description is managed by the system"
 msgstr "Description is managed by the system"
 
-#: src/components/notifications/subscription-manager.tsx:374
+#: src/components/notifications/subscription-manager.tsx:384
 msgid "Deselect All"
 msgstr "Deselect All"
 
@@ -5903,7 +5911,7 @@ msgstr "Downloading {0}"
 msgid "Downloading..."
 msgstr "Downloading..."
 
-#: src/lib/menu-list.ts:72
+#: src/lib/menu-list.ts:73
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:425
 msgid "Downloads"
 msgstr "Downloads"
@@ -5995,6 +6003,7 @@ msgstr "Duplicate to customise"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:620
 #: src/components/streamers/edit/active-download-card.tsx:185
 #: src/components/streamers/progress-indicator.tsx:94
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:249
 msgid "Duration"
 msgstr "Duration"
 
@@ -6348,6 +6357,7 @@ msgstr "End-to-end encrypted configuration snapshots for safe cross-device migra
 
 #: src/components/player/playback-state.ts:21
 #: src/components/sessions/overview-tab.tsx:289
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:291
 msgid "Ended"
 msgstr "Ended"
 
@@ -7435,7 +7445,7 @@ msgstr "Failed to update skipped version preference."
 msgid "Failed to update streamer"
 msgstr "Failed to update streamer"
 
-#: src/components/notifications/subscription-manager.tsx:253
+#: src/components/notifications/subscription-manager.tsx:263
 msgid "Failed to update subscriptions"
 msgstr "Failed to update subscriptions"
 
@@ -7542,7 +7552,7 @@ msgstr "Fastest"
 
 #: src/components/streamers/edit/status-check-history.tsx:443
 #: src/components/streamers/edit/status-check-history.tsx:464
-#: src/lib/notification-event-types.ts:33
+#: src/lib/notification-event-types.ts:35
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:119
 msgid "Fatal error"
 msgstr "Fatal error"
@@ -8259,7 +8269,7 @@ msgstr "GPU HQ Archive"
 msgid "GPU Standard"
 msgstr "GPU Standard"
 
-#: src/lib/notification-event-types.ts:38
+#: src/lib/notification-event-types.ts:40
 msgid "GPU unavailable"
 msgstr "GPU unavailable"
 
@@ -9124,7 +9134,7 @@ msgid "Job Timeouts"
 msgstr "Job Timeouts"
 
 #: src/components/layout/site-header.tsx:77
-#: src/lib/menu-list.ts:98
+#: src/lib/menu-list.ts:99
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
 msgstr "Jobs"
@@ -9588,6 +9598,7 @@ msgstr "live"
 #: src/components/streamers/edit/status-check-history.tsx:456
 #: src/components/streamers/edit/status-check-history.tsx:525
 #: src/components/streamers/edit/streamer-header.tsx:89
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:287
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:160
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
 msgid "Live"
@@ -9620,6 +9631,28 @@ msgstr "Live edge"
 msgid "Live Gap Strategy"
 msgstr "Live Gap Strategy"
 
+#: src/lib/menu-list.ts:119
+#: src/lib/menu-list.ts:123
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:148
+msgid "Live Hours"
+msgstr "Live Hours"
+
+#: src/components/notifications/subscription-manager.tsx:157
+msgid "Live Hours: end time and duration recorded for a streamer."
+msgstr "Live Hours: end time and duration recorded for a streamer."
+
+#: src/lib/notification-event-types.ts:21
+msgid "Live hours: ended"
+msgstr "Live hours: ended"
+
+#: src/components/notifications/subscription-manager.tsx:154
+msgid "Live Hours: start time recorded for a streamer."
+msgstr "Live Hours: start time recorded for a streamer."
+
+#: src/lib/notification-event-types.ts:20
+msgid "Live hours: started"
+msgstr "Live hours: started"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:330
 #: src/components/streamers/card/monitoring-method-badge.tsx:84
 msgid "Live notifications"
@@ -9636,6 +9669,10 @@ msgstr "Live notifications are off"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:197
 msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 msgstr "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:215
+msgid "Live now"
+msgstr "Live now"
 
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:79
 msgid "Live page HTML"
@@ -9965,7 +10002,7 @@ msgstr "Manage specialized extraction and identification options."
 msgid "Manage storage paths and file formats."
 msgstr "Manage storage paths and file formats."
 
-#: src/components/notifications/subscription-manager.tsx:323
+#: src/components/notifications/subscription-manager.tsx:333
 msgid "Manage Subscriptions"
 msgstr "Manage Subscriptions"
 
@@ -10997,6 +11034,10 @@ msgstr "No license"
 msgid "No limit"
 msgstr "No limit"
 
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:263
+msgid "No live time records yet. Enable a streamer below to start."
+msgstr "No live time records yet. Enable a streamer below to start."
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:157
 msgid "No local copies left"
 msgstr "No local copies left"
@@ -11017,7 +11058,7 @@ msgstr "No logs to display"
 msgid "No matching downloads"
 msgstr "No matching downloads"
 
-#: src/components/notifications/subscription-manager.tsx:393
+#: src/components/notifications/subscription-manager.tsx:403
 msgid "No matching events found"
 msgstr "No matching events found"
 
@@ -11555,7 +11596,7 @@ msgid "Notification Service"
 msgstr "Notification Service"
 
 #: src/components/layout/site-header.tsx:60
-#: src/lib/menu-list.ts:132
+#: src/lib/menu-list.ts:145
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:96
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
@@ -11565,6 +11606,10 @@ msgstr "Notifications"
 msgctxt "monitoring method"
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:431
+msgid "Notify"
+msgstr "Notify"
 
 #: src/components/streamers/edit/status-check-history.tsx:159
 msgid "Now"
@@ -11674,6 +11719,10 @@ msgstr "Offline"
 msgid "OFFLINE"
 msgstr "OFFLINE"
 
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:246
+msgid "Offline at"
+msgstr "Offline at"
+
 #: src/components/config/global/network-system-card.tsx:104
 #: src/components/config/global/network-system-card.tsx:107
 #: src/components/config/platforms/platform-card.tsx:109
@@ -11689,6 +11738,10 @@ msgstr "Offline Detection"
 #: src/components/config/shared/monitoring-check-card.tsx:124
 msgid "Offline Detection Count"
 msgstr "Offline Detection Count"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:400
+msgid "Offline interval (s)"
+msgstr "Offline interval (s)"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:533
 msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
@@ -11762,10 +11815,26 @@ msgstr "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
 msgid "Online"
 msgstr "Online"
 
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:151
+msgid "Online and offline timestamps only. No video is recorded."
+msgstr "Online and offline timestamps only. No video is recorded."
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:243
+msgid "Online at"
+msgstr "Online at"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:378
+msgid "Online fallback (s)"
+msgstr "Online fallback (s)"
+
 #: src/components/config/license/license-panel.tsx:720
 msgctxt "license-verification"
 msgid "Online refresh"
 msgstr "Online refresh"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:358
+msgid "Online windows"
+msgstr "Online windows"
 
 #: src/components/notifications/forms/telegram-form.tsx:242
 msgid "Only alert on Critical"
@@ -11954,7 +12023,7 @@ msgctxt "log-module-group"
 msgid "Other Modules"
 msgstr "Other Modules"
 
-#: src/lib/notification-event-types.ts:36
+#: src/lib/notification-event-types.ts:38
 msgid "Out of disk space"
 msgstr "Out of disk space"
 
@@ -12026,7 +12095,7 @@ msgstr "Output Folder"
 msgid "Output Folder (Optional)"
 msgstr "Output Folder (Optional)"
 
-#: src/lib/notification-event-types.ts:37
+#: src/lib/notification-event-types.ts:39
 msgid "Output folder unavailable"
 msgstr "Output folder unavailable"
 
@@ -12070,7 +12139,7 @@ msgstr "Output Settings"
 
 #: src/components/layout/site-header.tsx:78
 #: src/components/sessions/overview-tab.tsx:162
-#: src/lib/menu-list.ts:103
+#: src/lib/menu-list.ts:104
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:439
 msgid "Outputs"
 msgstr "Outputs"
@@ -12480,6 +12549,10 @@ msgstr "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; co
 msgid "Per-Streamer"
 msgstr "Per-Streamer"
 
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:306
+msgid "Per-streamer polling"
+msgstr "Per-streamer polling"
+
 #: src/components/sessions/overview-tab.tsx:260
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:546
 msgid "Performance"
@@ -12517,7 +12590,7 @@ msgstr "Pick one or more ready-made recipes, or answer a few quick questions to 
 
 #: src/components/config/shared-config-editor.tsx:425
 #: src/components/layout/site-header.tsx:59
-#: src/lib/menu-list.ts:78
+#: src/lib/menu-list.ts:79
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:95
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1408
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1466
@@ -12525,7 +12598,7 @@ msgstr "Pick one or more ready-made recipes, or answer a few quick questions to 
 msgid "Pipeline"
 msgstr "Pipeline"
 
-#: src/lib/notification-event-types.ts:30
+#: src/lib/notification-event-types.ts:32
 msgid "Pipeline cancelled"
 msgstr "Pipeline cancelled"
 
@@ -12537,11 +12610,11 @@ msgstr "Pipeline deleted successfully"
 msgid "Pipeline Execution"
 msgstr "Pipeline Execution"
 
-#: src/lib/notification-event-types.ts:29
+#: src/lib/notification-event-types.ts:31
 msgid "Pipeline failed"
 msgstr "Pipeline failed"
 
-#: src/lib/notification-event-types.ts:28
+#: src/lib/notification-event-types.ts:30
 msgid "Pipeline finished"
 msgstr "Pipeline finished"
 
@@ -12595,15 +12668,15 @@ msgstr "Pipeline name is required"
 msgid "Pipeline not found"
 msgstr "Pipeline not found"
 
-#: src/lib/notification-event-types.ts:31
+#: src/lib/notification-event-types.ts:33
 msgid "Pipeline queue backing up"
 msgstr "Pipeline queue backing up"
 
-#: src/lib/notification-event-types.ts:32
+#: src/lib/notification-event-types.ts:34
 msgid "Pipeline queue critical"
 msgstr "Pipeline queue critical"
 
-#: src/lib/notification-event-types.ts:27
+#: src/lib/notification-event-types.ts:29
 msgid "Pipeline started"
 msgstr "Pipeline started"
 
@@ -12680,7 +12753,7 @@ msgstr "Platform Override Settings"
 msgid "Platform Overrides"
 msgstr "Platform Overrides"
 
-#: src/lib/notification-event-types.ts:41
+#: src/lib/notification-event-types.ts:43
 msgid "Platform rate limited"
 msgstr "Platform rate limited"
 
@@ -12740,7 +12813,7 @@ msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "Playback stalled while seeking. Retry to reload the video."
 
 #: src/components/layout/site-header.tsx:62
-#: src/lib/menu-list.ts:110
+#: src/lib/menu-list.ts:111
 msgid "Player"
 msgstr "Player"
 
@@ -13476,11 +13549,11 @@ msgstr "Real-time status of all system components and resources."
 msgid "Reason"
 msgstr "Reason"
 
-#: src/components/notifications/subscription-manager.tsx:148
+#: src/components/notifications/subscription-manager.tsx:152
 msgid "Receive a notification when a stream ends."
 msgstr "Receive a notification when a stream ends."
 
-#: src/components/notifications/subscription-manager.tsx:146
+#: src/components/notifications/subscription-manager.tsx:150
 msgid "Receive a notification when a streamer goes live."
 msgstr "Receive a notification when a streamer goes live."
 
@@ -13530,7 +13603,7 @@ msgstr "recipes"
 #: src/components/config/backup/restore-shared.tsx:237
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
-#: src/lib/menu-list.ts:83
+#: src/lib/menu-list.ts:84
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:105
 msgid "Recipes"
 msgstr "Recipes"
@@ -13619,11 +13692,11 @@ msgctxt "settings-nav-group"
 msgid "Recording"
 msgstr "Recording"
 
-#: src/lib/notification-event-types.ts:23
+#: src/lib/notification-event-types.ts:25
 msgid "Recording cancelled"
 msgstr "Recording cancelled"
 
-#: src/lib/notification-event-types.ts:22
+#: src/lib/notification-event-types.ts:24
 msgid "Recording error"
 msgstr "Recording error"
 
@@ -13632,7 +13705,7 @@ msgstr "Recording error"
 msgid "Recording Filters"
 msgstr "Recording Filters"
 
-#: src/lib/notification-event-types.ts:21
+#: src/lib/notification-event-types.ts:23
 msgid "Recording finished"
 msgstr "Recording finished"
 
@@ -13648,7 +13721,7 @@ msgstr "Recording metadata"
 msgid "Recording Protection"
 msgstr "Recording Protection"
 
-#: src/lib/notification-event-types.ts:24
+#: src/lib/notification-event-types.ts:26
 msgid "Recording rejected"
 msgstr "Recording rejected"
 
@@ -13661,7 +13734,7 @@ msgid "Recording split successfully."
 msgstr "Recording split successfully."
 
 #: src/components/sessions/timeline-tab.tsx:323
-#: src/lib/notification-event-types.ts:20
+#: src/lib/notification-event-types.ts:22
 msgid "Recording started"
 msgstr "Recording started"
 
@@ -14627,6 +14700,7 @@ msgid "Saturday"
 msgstr "Saturday"
 
 #: src/components/downloads/download-card.tsx:477
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:458
 msgid "Save"
 msgstr "Save"
 
@@ -14683,12 +14757,16 @@ msgstr "Save changes"
 #: src/components/config/settings-card.tsx:237
 #: src/components/config/templates/template-editor.tsx:213
 #: src/components/logging/module-log-levels-card.tsx:1401
-#: src/components/notifications/subscription-manager.tsx:487
+#: src/components/notifications/subscription-manager.tsx:497
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:95
 #: src/components/pipeline/workflows/step-config-dialog.tsx:848
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:592
 msgid "Save Changes"
 msgstr "Save Changes"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:126
+msgid "Save failed"
+msgstr "Save failed"
 
 #: src/components/downloads/download-card.tsx:578
 #: src/components/downloads/download-card.tsx:583
@@ -14738,6 +14816,10 @@ msgstr "Save Workflow"
 #: src/components/config/backup/cloud-backup-dialogs.tsx:167
 msgid "Save your one-time recovery key"
 msgstr "Save your one-time recovery key"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:120
+msgid "Saved"
+msgstr "Saved"
 
 #. placeholder {0}: created.name
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:55
@@ -14936,8 +15018,8 @@ msgstr "Search downloads..."
 msgid "Search engines..."
 msgstr "Search engines..."
 
-#: src/components/notifications/subscription-manager.tsx:358
-#: src/components/notifications/subscription-manager.tsx:359
+#: src/components/notifications/subscription-manager.tsx:368
+#: src/components/notifications/subscription-manager.tsx:369
 msgid "Search events..."
 msgstr "Search events..."
 
@@ -15037,7 +15119,7 @@ msgstr "See all recipes"
 msgid "Segment downloads"
 msgstr "Segment downloads"
 
-#: src/lib/notification-event-types.ts:26
+#: src/lib/notification-event-types.ts:28
 msgid "Segment finished"
 msgstr "Segment finished"
 
@@ -15050,7 +15132,7 @@ msgstr "Segment Retries"
 msgid "Segment Retry Deadline (ms)"
 msgstr "Segment Retry Deadline (ms)"
 
-#: src/lib/notification-event-types.ts:25
+#: src/lib/notification-event-types.ts:27
 msgid "Segment started"
 msgstr "Segment started"
 
@@ -15105,7 +15187,7 @@ msgid "Select a streamer"
 msgstr "Select a streamer"
 
 #: src/components/notifications/desktop-channel-dialog.tsx:177
-#: src/components/notifications/subscription-manager.tsx:377
+#: src/components/notifications/subscription-manager.tsx:387
 msgid "Select All"
 msgstr "Select All"
 
@@ -15224,7 +15306,7 @@ msgid "Select the days required for this filter to apply."
 msgstr "Select the days required for this filter to apply."
 
 #. placeholder {0}: channel.name
-#: src/components/notifications/subscription-manager.tsx:326
+#: src/components/notifications/subscription-manager.tsx:336
 msgid "Select the events that should trigger notifications for <0>{0}</0>."
 msgstr "Select the events that should trigger notifications for <0>{0}</0>."
 
@@ -15330,7 +15412,7 @@ msgstr "Session"
 msgid "Session {sessionLabel}"
 msgstr "Session {sessionLabel}"
 
-#: src/lib/notification-event-types.ts:49
+#: src/lib/notification-event-types.ts:51
 msgid "Session cookies not saved"
 msgstr "Session cookies not saved"
 
@@ -15396,7 +15478,7 @@ msgid "Session thumbnail"
 msgstr "Session thumbnail"
 
 #: src/components/layout/site-header.tsx:51
-#: src/lib/menu-list.ts:66
+#: src/lib/menu-list.ts:67
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:254
 msgid "Sessions"
@@ -15453,7 +15535,7 @@ msgstr "Setting up another device or restoring? Unlock your existing cloud backu
 #: src/components/layout/site-header.tsx:52
 #: src/components/layout/site-header.tsx:54
 #: src/components/sidebar/settings-menu.tsx:156
-#: src/lib/menu-list.ts:127
+#: src/lib/menu-list.ts:140
 msgid "Settings"
 msgstr "Settings"
 
@@ -16020,6 +16102,7 @@ msgid "Stats overlay"
 msgstr "Stats overlay"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:214
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:252
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:419
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:154
@@ -16238,6 +16321,8 @@ msgstr "Stream Variant"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:284
 #: src/components/notifications/events/payload-preview.tsx:28
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:161
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:240
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:238
 msgid "Streamer"
 msgstr "Streamer"
@@ -16266,11 +16351,11 @@ msgstr "Streamer Check"
 msgid "Streamer check history"
 msgstr "Streamer check history"
 
-#: src/lib/notification-event-types.ts:34
+#: src/lib/notification-event-types.ts:36
 msgid "Streamer checks failing"
 msgstr "Streamer checks failing"
 
-#: src/lib/notification-event-types.ts:35
+#: src/lib/notification-event-types.ts:37
 msgid "Streamer checks restored"
 msgstr "Streamer checks restored"
 
@@ -16333,7 +16418,7 @@ msgstr "Streamer updated successfully"
 #: src/components/layout/site-header.tsx:53
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
-#: src/lib/menu-list.ts:60
+#: src/lib/menu-list.ts:61
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:291
 msgid "Streamers"
@@ -16405,7 +16490,7 @@ msgstr "Subscribed streamers"
 msgid "Subscriptions"
 msgstr "Subscriptions"
 
-#: src/components/notifications/subscription-manager.tsx:246
+#: src/components/notifications/subscription-manager.tsx:256
 msgid "Subscriptions updated"
 msgstr "Subscriptions updated"
 
@@ -16535,7 +16620,7 @@ msgstr "Sync passphrase updated"
 
 #: src/components/layout/site-header.tsx:63
 #: src/components/sidebar/mode-toggle.tsx:57
-#: src/lib/menu-list.ts:118
+#: src/lib/menu-list.ts:131
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:97
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:61
 msgid "System"
@@ -16554,7 +16639,7 @@ msgstr "SYSTEM"
 msgid "System & alerts topic ID"
 msgstr "System & alerts topic ID"
 
-#: src/lib/menu-list.ts:122
+#: src/lib/menu-list.ts:135
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:659
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:126
 msgid "System Health"
@@ -16570,11 +16655,11 @@ msgstr "System Overview"
 msgid "System proxy"
 msgstr "System proxy"
 
-#: src/lib/notification-event-types.ts:40
+#: src/lib/notification-event-types.ts:42
 msgid "System shutting down"
 msgstr "System shutting down"
 
-#: src/lib/notification-event-types.ts:39
+#: src/lib/notification-event-types.ts:41
 msgid "System started"
 msgstr "System started"
 
@@ -17097,6 +17182,10 @@ msgstr "This license is managed by a server environment variable and cannot be r
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "This media format is not supported by your browser. Choose another format or browser."
 
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:205
+msgid "This month"
+msgstr "This month"
+
 #: src/components/config/backup/cloud-backup-panel.tsx:1023
 msgid "This permanently deletes the selected encrypted snapshot from cloud storage. This action cannot be undone."
 msgstr "This permanently deletes the selected encrypted snapshot from cloud storage. This action cannot be undone."
@@ -17226,6 +17315,10 @@ msgstr "This token is limited to the folder {rootDir}. Uploads through a token l
 msgid "This tool was not found on the server."
 msgstr "This tool was not found on the server."
 
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:192
+msgid "This week"
+msgstr "This week"
+
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:232
 msgid "This will cancel all pending and processing jobs in this pipeline."
 msgstr "This will cancel all pending and processing jobs in this pipeline."
@@ -17292,6 +17385,10 @@ msgstr "Time Placeholders (Local Time)"
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:210
 msgid "Time Range"
 msgstr "Time Range"
+
+#: src/routes/_authed/_dashboard/live-hours/index.lazy.tsx:232
+msgid "Time records"
+msgstr "Time records"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:81
 #: src/components/config/engines/forms/streamlink-form.tsx:98
@@ -17577,55 +17674,55 @@ msgstr "Treat interactive game streams (互动玩法) as offline."
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "Treat interactive games as offline platforms during extraction checks."
 
-#: src/components/notifications/subscription-manager.tsx:154
+#: src/components/notifications/subscription-manager.tsx:164
 msgid "Triggered when a download fails with an error."
 msgstr "Triggered when a download fails with an error."
 
-#: src/components/notifications/subscription-manager.tsx:160
+#: src/components/notifications/subscription-manager.tsx:170
 msgid "Triggered when a download is manually cancelled."
 msgstr "Triggered when a download is manually cancelled."
 
-#: src/components/notifications/subscription-manager.tsx:163
+#: src/components/notifications/subscription-manager.tsx:173
 msgid "Triggered when a download is rejected (e.g., circuit breaker)."
 msgstr "Triggered when a download is rejected (e.g., circuit breaker)."
 
-#: src/components/notifications/subscription-manager.tsx:152
+#: src/components/notifications/subscription-manager.tsx:162
 msgid "Triggered when a download successfully completes."
 msgstr "Triggered when a download successfully completes."
 
-#: src/components/notifications/subscription-manager.tsx:158
+#: src/components/notifications/subscription-manager.tsx:168
 msgid "Triggered when a file segment is finished."
 msgstr "Triggered when a file segment is finished."
 
-#: src/components/notifications/subscription-manager.tsx:150
+#: src/components/notifications/subscription-manager.tsx:160
 msgid "Triggered when a new download recording begins."
 msgstr "Triggered when a new download recording begins."
 
-#: src/components/notifications/subscription-manager.tsx:156
+#: src/components/notifications/subscription-manager.tsx:166
 msgid "Triggered when a new file segment is created."
 msgstr "Triggered when a new file segment is created."
 
-#: src/components/notifications/subscription-manager.tsx:170
+#: src/components/notifications/subscription-manager.tsx:180
 msgid "Triggered when a pipeline job fails."
 msgstr "Triggered when a pipeline job fails."
 
-#: src/components/notifications/subscription-manager.tsx:168
+#: src/components/notifications/subscription-manager.tsx:178
 msgid "Triggered when a pipeline job finishes successfully."
 msgstr "Triggered when a pipeline job finishes successfully."
 
-#: src/components/notifications/subscription-manager.tsx:172
+#: src/components/notifications/subscription-manager.tsx:182
 msgid "Triggered when a pipeline job is cancelled."
 msgstr "Triggered when a pipeline job is cancelled."
 
-#: src/components/notifications/subscription-manager.tsx:166
+#: src/components/notifications/subscription-manager.tsx:176
 msgid "Triggered when a post-processing pipeline job starts."
 msgstr "Triggered when a post-processing pipeline job starts."
 
-#: src/components/notifications/subscription-manager.tsx:192
+#: src/components/notifications/subscription-manager.tsx:202
 msgid "Triggered when the application shuts down."
 msgstr "Triggered when the application shuts down."
 
-#: src/components/notifications/subscription-manager.tsx:190
+#: src/components/notifications/subscription-manager.tsx:200
 msgid "Triggered when the application starts up."
 msgstr "Triggered when the application starts up."
 
@@ -18627,7 +18724,7 @@ msgstr "Waiting for slot"
 msgid "Waiting since"
 msgstr "Waiting since"
 
-#: src/components/notifications/subscription-manager.tsx:186
+#: src/components/notifications/subscription-manager.tsx:196
 msgid "Warning when the processing queue gets too long."
 msgstr "Warning when the processing queue gets too long."
 
@@ -18849,7 +18946,7 @@ msgstr "workflows"
 #: src/components/layout/site-header.tsx:80
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:755
-#: src/lib/menu-list.ts:93
+#: src/lib/menu-list.ts:94
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:135
 msgid "Workflows"
 msgstr "Workflows"

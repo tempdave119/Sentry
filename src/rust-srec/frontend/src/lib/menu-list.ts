@@ -14,6 +14,7 @@ import {
   Bell,
   BookOpen,
   Download,
+  Clock,
 } from 'lucide-react';
 import { msg } from '@lingui/core/macro';
 import { type I18n } from '@lingui/core';
@@ -109,6 +110,18 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
           href: '/player',
           label: i18n._(msg`Player`),
           icon: Play,
+          submenus: [],
+        },
+      ],
+    },
+
+    {
+      groupLabel: i18n._(msg`Live Hours`),
+      menus: [
+        {
+          href: '/live-hours',
+          label: i18n._(msg`Live Hours`),
+          icon: Clock,
           submenus: [],
         },
       ],

@@ -11,6 +11,13 @@ notification:
       with_duration: "本场直播时长：%{duration}"
       plain: "直播已结束"
 
+  live_log_started:
+    title: "🔴 %{streamer_name} 开播（直播时间）"
+    description: "已记录开播时间"
+  live_log_ended:
+    title: "⚫ %{streamer_name} 下播（直播时间）"
+    description: "本场直播时长：%{duration}"
+
   # ============ 录制事件 ============
   download_started:
     title: "⬇️ 开始录制 %{streamer_name}"
@@ -236,6 +243,8 @@ notification:
   event_label:
     stream_online: "开播"
     stream_offline: "下播"
+    live_log_started: "直播时间·开播"
+    live_log_ended: "直播时间·下播"
     download_started: "开始录制"
     download_completed: "录制完成"
     download_error: "录制出错"

@@ -174,6 +174,21 @@ pub enum NotificationEvent {
         platform: Option<String>,
     },
 
+    // ========== Live Hours Events ==========
+    /// Independent live-time logger observed a start.
+    LiveLogStarted {
+        streamer_id: String,
+        streamer_name: String,
+        timestamp: Timestamp,
+    },
+    /// Independent live-time logger confirmed an end.
+    LiveLogEnded {
+        streamer_id: String,
+        streamer_name: String,
+        duration_secs: i64,
+        timestamp: Timestamp,
+    },
+
     // ========== Download Events ==========
     /// Download started.
     DownloadStarted {
@@ -429,6 +444,8 @@ impl NotificationEvent {
             // Stream events
             Self::StreamOnline { .. } => NotificationPriority::Normal,
             Self::StreamOffline { .. } => NotificationPriority::Low,
+            Self::LiveLogStarted { .. } => NotificationPriority::Normal,
+            Self::LiveLogEnded { .. } => NotificationPriority::Low,
 
             // Download events
             Self::DownloadStarted { .. } => NotificationPriority::Low,
@@ -518,6 +535,8 @@ impl NotificationEvent {
         match self {
             Self::StreamOnline { .. } => "stream_online",
             Self::StreamOffline { .. } => "stream_offline",
+            Self::LiveLogStarted { .. } => "live_log_started",
+            Self::LiveLogEnded { .. } => "live_log_ended",
             Self::DownloadStarted { .. } => "download_started",
             Self::DownloadCompleted { .. } => "download_completed",
             Self::DownloadError { .. } => "download_error",
@@ -552,6 +571,8 @@ impl NotificationEvent {
         match self {
             Self::StreamOnline { timestamp, .. }
             | Self::StreamOffline { timestamp, .. }
+            | Self::LiveLogStarted { timestamp, .. }
+            | Self::LiveLogEnded { timestamp, .. }
             | Self::DownloadStarted { timestamp, .. }
             | Self::DownloadCompleted { timestamp, .. }
             | Self::DownloadError { timestamp, .. }
@@ -586,6 +607,8 @@ impl NotificationEvent {
         match self {
             Self::StreamOnline { streamer_id, .. }
             | Self::StreamOffline { streamer_id, .. }
+            | Self::LiveLogStarted { streamer_id, .. }
+            | Self::LiveLogEnded { streamer_id, .. }
             | Self::DownloadStarted { streamer_id, .. }
             | Self::DownloadCompleted { streamer_id, .. }
             | Self::DownloadError { streamer_id, .. }
@@ -658,9 +681,10 @@ impl NotificationEvent {
     /// Broad category used for topic routing.
     pub fn category(&self) -> NotificationEventCategory {
         match self {
-            Self::StreamOnline { .. } | Self::StreamOffline { .. } => {
-                NotificationEventCategory::Stream
-            }
+            Self::StreamOnline { .. }
+            | Self::StreamOffline { .. }
+            | Self::LiveLogStarted { .. }
+            | Self::LiveLogEnded { .. } => NotificationEventCategory::Stream,
             Self::DownloadStarted { .. }
             | Self::DownloadCompleted { .. }
             | Self::DownloadError { .. }

@@ -53,6 +53,16 @@ impl NotificationEvent {
                 "notification.stream_offline.title",
                 streamer_name = streamer_name.as_str(),
             ),
+            Self::LiveLogStarted { streamer_name, .. } => t_str_in!(
+                locale,
+                "notification.live_log_started.title",
+                streamer_name = streamer_name.as_str(),
+            ),
+            Self::LiveLogEnded { streamer_name, .. } => t_str_in!(
+                locale,
+                "notification.live_log_ended.title",
+                streamer_name = streamer_name.as_str(),
+            ),
             Self::DownloadStarted { streamer_name, .. } => t_str_in!(
                 locale,
                 "notification.download_started.title",
@@ -248,6 +258,14 @@ impl NotificationEvent {
                 ),
                 None => t_str_in!(locale, "notification.stream_offline.description.plain"),
             },
+            Self::LiveLogStarted { .. } => {
+                t_str_in!(locale, "notification.live_log_started.description")
+            }
+            Self::LiveLogEnded { duration_secs, .. } => t_str_in!(
+                locale,
+                "notification.live_log_ended.description",
+                duration = format_duration(*duration_secs as f64).as_str(),
+            ),
             Self::DownloadStarted { session_id, .. } => t_str_in!(
                 locale,
                 "notification.download_started.description",

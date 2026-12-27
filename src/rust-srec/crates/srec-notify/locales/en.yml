@@ -11,6 +11,13 @@ notification:
       with_duration: "Stream duration: %{duration}"
       plain: "Stream ended"
 
+  live_log_started:
+    title: "🔴 %{streamer_name} is now live (Live Hours)"
+    description: "Start time recorded"
+  live_log_ended:
+    title: "⚫ %{streamer_name} went offline (Live Hours)"
+    description: "Stream duration: %{duration}"
+
   # ============ Download events ============
   download_started:
     title: "⬇️ Started recording %{streamer_name}"
@@ -236,6 +243,8 @@ notification:
   event_label:
     stream_online: "Stream Online"
     stream_offline: "Stream Offline"
+    live_log_started: "Live Hours: Started"
+    live_log_ended: "Live Hours: Ended"
     download_started: "Recording Started"
     download_completed: "Recording Completed"
     download_error: "Recording Error"

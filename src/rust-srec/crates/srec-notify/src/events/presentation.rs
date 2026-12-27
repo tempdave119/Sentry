@@ -265,6 +265,8 @@ pub fn localized_event_label(event_type: &str, locale: &str) -> String {
     let key = match event_type {
         "stream_online" => "notification.event_label.stream_online",
         "stream_offline" => "notification.event_label.stream_offline",
+        "live_log_started" => "notification.event_label.live_log_started",
+        "live_log_ended" => "notification.event_label.live_log_ended",
         "download_started" => "notification.event_label.download_started",
         "download_completed" => "notification.event_label.download_completed",
         "download_error" => "notification.event_label.download_error",
@@ -307,6 +309,8 @@ fn event_icon_and_tone(event: &NotificationEvent) -> (&'static str, EventTone) {
     match event {
         NotificationEvent::StreamOnline { .. } => ("🔴", EventTone::Live),
         NotificationEvent::StreamOffline { .. } => ("⚫", EventTone::Neutral),
+        NotificationEvent::LiveLogStarted { .. } => ("🔴", EventTone::Live),
+        NotificationEvent::LiveLogEnded { .. } => ("⚫", EventTone::Neutral),
         NotificationEvent::DownloadStarted { .. } => ("⬇️", EventTone::Info),
         NotificationEvent::DownloadCompleted { .. } => ("✅", EventTone::Success),
         NotificationEvent::DownloadError { recoverable, .. } => {
@@ -473,6 +477,16 @@ pub(crate) fn build_presentation(
     let mut actions: Vec<RenderedAction> = Vec::new();
 
     match event {
+        NotificationEvent::LiveLogStarted { streamer_id, .. }
+        | NotificationEvent::LiveLogEnded { streamer_id, .. } => {
+            push_console_action(
+                &mut actions,
+                ctx,
+                locale,
+                "notification.actions.view_streamer",
+                &format!("/streamers/{streamer_id}/edit"),
+            );
+        }
         NotificationEvent::StreamOnline {
             streamer_id,
             title: stream_title,

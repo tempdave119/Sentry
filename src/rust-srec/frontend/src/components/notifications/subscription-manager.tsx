@@ -67,6 +67,10 @@ const getEventIcon = (eventType: string) => {
       return { icon: Radio, color: 'text-green-500', bg: 'bg-green-500/10' };
     case 'stream_offline':
       return { icon: Radio, color: 'text-slate-400', bg: 'bg-slate-500/10' };
+    case 'live_log_started':
+      return { icon: Radio, color: 'text-green-500', bg: 'bg-green-500/10' };
+    case 'live_log_ended':
+      return { icon: Radio, color: 'text-slate-400', bg: 'bg-slate-500/10' };
 
     // Download
     case 'download_started':
@@ -146,6 +150,12 @@ const getEventDescription = (eventType: string, i18n: I18n) => {
       return i18n._(msg`Receive a notification when a streamer goes live.`);
     case 'stream_offline':
       return i18n._(msg`Receive a notification when a stream ends.`);
+    case 'live_log_started':
+      return i18n._(msg`Live Hours: start time recorded for a streamer.`);
+    case 'live_log_ended':
+      return i18n._(
+        msg`Live Hours: end time and duration recorded for a streamer.`,
+      );
     case 'download_started':
       return i18n._(msg`Triggered when a new download recording begins.`);
     case 'download_completed':

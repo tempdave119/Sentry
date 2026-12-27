@@ -411,6 +411,19 @@ impl ServiceContainer {
         self.actor_registry.start();
         info!("Recorder actor registry started");
 
+        let live_log_service = srec_api::live_log::LiveLogService::new(
+            srec_api::live_log::repository::LiveLogRepository::new(self.write_pool.clone()),
+            self.notification_service.clone(),
+            self.streamer_repository.clone(),
+            self.config_service.clone(),
+            self.platform_admission.clone(),
+            self.credential_execution.clone(),
+        );
+        let live_log_cancel = self.cancellation_token.child_token();
+        self.task_supervisor.spawn("live hours logger", async move {
+            live_log_service.run(live_log_cancel).await;
+        });
+
         // After the control plane starts, so `ActorRegistry::retire_streamer` can
         // observe active actors on its first pass.
         self.spawn_streamer_reaper();

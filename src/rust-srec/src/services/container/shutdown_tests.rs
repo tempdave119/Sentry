@@ -75,6 +75,9 @@ async fn fixture() -> (
         credential_login_sessions: container.credential_login_sessions.clone(),
         config_backup: crate::backend::build_config_backup(&container, false),
         actor_registry: container.actor_registry.clone(),
+        live_log_repository: srec_api::live_log::repository::LiveLogRepository::new(
+            container.write_pool.clone(),
+        ),
     });
     let mut row = StreamerDbModel::new(
         "Before shutdown",

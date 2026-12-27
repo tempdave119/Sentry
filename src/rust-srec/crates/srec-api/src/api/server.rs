@@ -175,6 +175,8 @@ pub struct ApiServices {
     /// which stands down the streamer actor, download, danmu, and pipeline
     /// owners before the `streamers` row can be removed.
     pub actor_registry: Arc<crate::recorder::ActorRegistry>,
+    /// Independent live-window time logger repository.
+    pub live_log_repository: crate::live_log::repository::LiveLogRepository,
 }
 
 /// Shared application state.

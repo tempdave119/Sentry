@@ -16,6 +16,7 @@ pub mod ffmpeg;
 pub mod filters;
 pub mod health;
 pub mod job;
+pub mod live_log;
 pub mod logging;
 pub mod media;
 pub mod notifications;
@@ -133,6 +134,7 @@ pub fn create_router(state: AppState) -> Router {
         .nest("/api/job", job::router())
         .nest("/api/pipeline", pipeline::router())
         .nest("/api/sessions", sessions::router())
+        .nest("/api/live-log", live_log::router())
         .nest(
             "/api/direct-downloads",
             direct_downloads::protected_router(),

@@ -6,6 +6,7 @@
 
 pub mod api;
 pub mod error;
+pub mod live_log;
 pub mod logging;
 mod mcp;
 pub mod metrics;

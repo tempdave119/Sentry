@@ -24,6 +24,7 @@ import { Route as AuthedDashboardConfigGlobalRouteImport } from './routes/_authe
 import { Route as AuthedDashboardConfigLanguageRouteImport } from './routes/_authed/_dashboard/config/language'
 import { Route as AuthedDashboardConfigThemeRouteImport } from './routes/_authed/_dashboard/config/theme'
 import { Route as AuthedDashboardDownloadsIndexRouteImport } from './routes/_authed/_dashboard/downloads/index'
+import { Route as AuthedDashboardLiveHoursIndexRouteImport } from './routes/_authed/_dashboard/live-hours/index'
 import { Route as AuthedDashboardNotificationsEventsRouteImport } from './routes/_authed/_dashboard/notifications/events'
 import { Route as AuthedDashboardPipelineIndexRouteImport } from './routes/_authed/_dashboard/pipeline/index'
 import { Route as AuthedDashboardPipelineOutputsRouteImport } from './routes/_authed/_dashboard/pipeline/outputs'
@@ -259,6 +260,16 @@ const AuthedDashboardDownloadsIndexRoute =
     getParentRoute: () => AuthedDashboardRoute,
   } as any).lazy(() =>
     import('./routes/_authed/_dashboard/downloads/index.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthedDashboardLiveHoursIndexRoute =
+  AuthedDashboardLiveHoursIndexRouteImport.update({
+    id: '/live-hours/',
+    path: '/live-hours/',
+    getParentRoute: () => AuthedDashboardRoute,
+  } as any).lazy(() =>
+    import('./routes/_authed/_dashboard/live-hours/index.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -593,6 +604,7 @@ export interface FileRoutesByFullPath {
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
   '/downloads/': typeof AuthedDashboardDownloadsIndexRoute
+  '/live-hours/': typeof AuthedDashboardLiveHoursIndexRoute
   '/pipeline/': typeof AuthedDashboardPipelineIndexRoute
   '/player/': typeof AuthedDashboardPlayerIndexRoute
   '/sessions/': typeof AuthedDashboardSessionsIndexRoute
@@ -643,6 +655,7 @@ export interface FileRoutesByTo {
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
   '/downloads': typeof AuthedDashboardDownloadsIndexRoute
+  '/live-hours': typeof AuthedDashboardLiveHoursIndexRoute
   '/pipeline': typeof AuthedDashboardPipelineIndexRoute
   '/player': typeof AuthedDashboardPlayerIndexRoute
   '/sessions': typeof AuthedDashboardSessionsIndexRoute
@@ -697,6 +710,7 @@ export interface FileRoutesById {
   '/_authed/_dashboard/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/_authed/_dashboard/system/health': typeof AuthedDashboardSystemHealthLazyRoute
   '/_authed/_dashboard/downloads/': typeof AuthedDashboardDownloadsIndexRoute
+  '/_authed/_dashboard/live-hours/': typeof AuthedDashboardLiveHoursIndexRoute
   '/_authed/_dashboard/pipeline/': typeof AuthedDashboardPipelineIndexRoute
   '/_authed/_dashboard/player/': typeof AuthedDashboardPlayerIndexRoute
   '/_authed/_dashboard/sessions/': typeof AuthedDashboardSessionsIndexRoute
@@ -749,6 +763,7 @@ export interface FileRouteTypes {
     | '/streamers/new'
     | '/system/health'
     | '/downloads/'
+    | '/live-hours/'
     | '/pipeline/'
     | '/player/'
     | '/sessions/'
@@ -799,6 +814,7 @@ export interface FileRouteTypes {
     | '/streamers/new'
     | '/system/health'
     | '/downloads'
+    | '/live-hours'
     | '/pipeline'
     | '/player'
     | '/sessions'
@@ -852,6 +868,7 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/streamers/new'
     | '/_authed/_dashboard/system/health'
     | '/_authed/_dashboard/downloads/'
+    | '/_authed/_dashboard/live-hours/'
     | '/_authed/_dashboard/pipeline/'
     | '/_authed/_dashboard/player/'
     | '/_authed/_dashboard/sessions/'
@@ -1027,6 +1044,13 @@ declare module '@tanstack/react-router' {
       path: '/downloads'
       fullPath: '/downloads/'
       preLoaderRoute: typeof AuthedDashboardDownloadsIndexRouteImport
+      parentRoute: typeof AuthedDashboardRoute
+    }
+    '/_authed/_dashboard/live-hours/': {
+      id: '/_authed/_dashboard/live-hours/'
+      path: '/live-hours'
+      fullPath: '/live-hours/'
+      preLoaderRoute: typeof AuthedDashboardLiveHoursIndexRouteImport
       parentRoute: typeof AuthedDashboardRoute
     }
     '/_authed/_dashboard/notifications/': {
@@ -1318,6 +1342,7 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardStreamersNewLazyRoute: typeof AuthedDashboardStreamersNewLazyRoute
   AuthedDashboardSystemHealthLazyRoute: typeof AuthedDashboardSystemHealthLazyRoute
   AuthedDashboardDownloadsIndexRoute: typeof AuthedDashboardDownloadsIndexRoute
+  AuthedDashboardLiveHoursIndexRoute: typeof AuthedDashboardLiveHoursIndexRoute
   AuthedDashboardPipelineIndexRoute: typeof AuthedDashboardPipelineIndexRoute
   AuthedDashboardPlayerIndexRoute: typeof AuthedDashboardPlayerIndexRoute
   AuthedDashboardSessionsIndexRoute: typeof AuthedDashboardSessionsIndexRoute
@@ -1350,6 +1375,7 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
   AuthedDashboardStreamersNewLazyRoute: AuthedDashboardStreamersNewLazyRoute,
   AuthedDashboardSystemHealthLazyRoute: AuthedDashboardSystemHealthLazyRoute,
   AuthedDashboardDownloadsIndexRoute: AuthedDashboardDownloadsIndexRoute,
+  AuthedDashboardLiveHoursIndexRoute: AuthedDashboardLiveHoursIndexRoute,
   AuthedDashboardPipelineIndexRoute: AuthedDashboardPipelineIndexRoute,
   AuthedDashboardPlayerIndexRoute: AuthedDashboardPlayerIndexRoute,
   AuthedDashboardSessionsIndexRoute: AuthedDashboardSessionsIndexRoute,

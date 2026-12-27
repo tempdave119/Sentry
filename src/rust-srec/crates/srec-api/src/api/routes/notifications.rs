@@ -28,6 +28,8 @@ const SUPPORTED_CHANNEL_TYPES: [ChannelType; 2] = [ChannelType::Telegram, Channe
 /// Event types exposed in Sentry's notification subscription UI.
 const SENTRY_EVENT_TYPES: &[&str] = &[
     "stream_online",
+    "live_log_started",
+    "live_log_ended",
     "download_completed",
     "download_error",
     "pipeline_failed",

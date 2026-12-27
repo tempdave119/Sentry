@@ -27,6 +27,18 @@ const NOTIFICATION_EVENT_TYPES: &[NotificationEventTypeInfo] = &[
         aliases: &["stream_offline", "streamer.offline", "StreamOffline"],
     },
     NotificationEventTypeInfo {
+        event_type: "live_log_started",
+        label: "Live Hours: started",
+        priority: NotificationPriority::Normal,
+        aliases: &["live_log_started"],
+    },
+    NotificationEventTypeInfo {
+        event_type: "live_log_ended",
+        label: "Live Hours: ended",
+        priority: NotificationPriority::Low,
+        aliases: &["live_log_ended"],
+    },
+    NotificationEventTypeInfo {
         event_type: "download_started",
         label: "Download Started",
         priority: NotificationPriority::Low,

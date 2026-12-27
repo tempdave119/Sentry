@@ -243,6 +243,9 @@ pub(crate) fn build_api_runtime(
         credential_login_sessions: container.credential_login_sessions.clone(),
         config_backup,
         actor_registry: container.actor_registry.clone(),
+        live_log_repository: srec_api::live_log::repository::LiveLogRepository::new(
+            container.write_pool.clone(),
+        ),
     };
 
     Ok(ApiServerRuntime {

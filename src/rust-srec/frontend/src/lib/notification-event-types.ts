@@ -17,6 +17,8 @@ import type { MessageDescriptor } from '@lingui/core';
 const EVENT_TYPE_LABELS: Record<string, MessageDescriptor> = {
   stream_online: msg`Stream online`,
   stream_offline: msg`Stream offline`,
+  live_log_started: msg`Live hours: started`,
+  live_log_ended: msg`Live hours: ended`,
   download_started: msg`Recording started`,
   download_completed: msg`Recording finished`,
   download_error: msg`Recording error`,
